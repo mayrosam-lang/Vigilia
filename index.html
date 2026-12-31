@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Vigília: defenda a vila</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1d2a4a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <script>addEventListener('error',function(e){var d=document.getElementById('erro')||document.body&&document.body.appendChild(document.createElement('div'));if(!d)return;d.id='erro';d.style.cssText='position:fixed;left:4px;right:4px;top:4px;z-index:99;background:#800;color:#fff;padding:6px;font:12px sans-serif';d.textContent='Erro: '+e.message;d.onclick=function(){d.remove()}})</script>
 <meta name="claude:search" content="Jogo 3D de defesa de vila em terceira pessoa. O jogador escolhe uma classe, melhora as defesas da vila e sobrevive a ondas de inimigos com um chefe a cada 10. Mistura RPG de ação e tower defense, sozinho ou em modo coop com um host.">
@@ -1699,5 +1700,9 @@ function juntaLojas(n){const k=[.65,.65,.75,.75,.88,1][n-1];for(const l of LOJAS
  const carrega=load;load=function(d){era=0;carrega(d)};
  const painel=basePanel;basePanel=function(){painel();const l=inv.querySelector('.scroll');if(l){const p=document.createElement('p');p.innerHTML=`<b>${ERAS[S.base-1]}</b>${S.base<6?' · próxima: '+ERAS[S.base]:''}`;l.prepend(p)}}}
 montaBase(1);juntaLojas(1);
+</script>
+<script>
+// app instalável: o sw.js busca sempre a versão nova e guarda uma cópia para jogar sem internet
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body></html>
