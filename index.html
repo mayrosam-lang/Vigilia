@@ -539,7 +539,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}
  for(const e of enemies){if(e.dead)continue;const t=e.t,p=e.m.position;if(e.v===undefined){e.v=.85+Math.random()*.3;e.sp=Math.random()*9;e.abil=4+Math.random()*4;e.stag=0;e.rush=0;e.called=0}
   e.cd-=dt;e.slow-=dt;e.pulse-=dt;e.stag-=dt;e.abil-=dt;e.rush-=dt;e.stun=(e.stun||0)-dt;e.sp+=dt*6;
   if(e.burn>0){e.burn-=dt;hit(e,power()*.25*dt);if(e.dead)continue}
-  const k=e.hp/e.max,dmg=t.dmg*(1+.05*(S.wave-1));e.m.scale.setScalar(t.s*(e.pulse>0?1.08:1));
+  const k=e.hp/e.max,dmg=t.dmg*(1+.05*(S.wave-1));e.m.scale.setScalar(t.s*(e.tam||(e.boss?1.25:1))*(e.pulse>0?1.08:1));
   e.m.rotation.x=e.stag>0?-e.stag*1.6:e.rush>0?.35:t.sp>2.5?.14:0;e.m.rotation.z=k<.3?Math.sin(e.sp)*.09:0;
   if(k<.35&&Math.random()<dt*3)smoke(p,.7,1.2*t.s,0x7a2a22);
   if(e.stun>0||e.stag>.1)continue;
@@ -1326,7 +1326,7 @@ const uiB=ui;ui=function(){uiB();const h=hero.position,N=['Acampamento','Acampam
  let alvo=enemies.find(e=>e.boss),bd=13;if(!alvo)for(const e of enemies){const d=e.m.position.distanceTo(h);if(d<bd){bd=d;alvo=e}}
  alvoAro.visible=!!alvo;if(alvo){alvoAro.position.set(alvo.m.position.x,.14,alvo.m.position.z);alvoAro.scale.setScalar(.8+.45*alvo.t.s)}
  const perto8=[...enemies].sort((a,b)=>a.m.position.distanceTo(h)-b.m.position.distanceTo(h));
- nomes.forEach((d,i)=>{const e=perto8[i],q=e&&tela(e.m.position,3*e.t.s+.2);d.hidden=!q;if(q){txtH(d,e.boss?bossName(S.wave):e.champ?(e.mini?'💀 Mini chefe':'⚔️ Campeão'):typeOf(e).replace(/^./,c=>c.toUpperCase()));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
+ nomes.forEach((d,i)=>{const e=perto8[i],q=e&&tela(e.m.position,3*e.t.s*(e.tam||(e.boss?1.25:1))+.2);d.hidden=!q;if(q){txtH(d,e.boss?bossName(S.wave):e.champ?(e.mini?'💀 Mini chefe':'⚔️ Campeão'):typeOf(e).replace(/^./,c=>c.toUpperCase()));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
  for(const k in aros){const a=aros[k];a.visible=!!buffs[k]&&!dead;if(a.visible){a.position.set(h.x,.16,h.z);a.material.opacity=.55+.35*Math.sin(performance.now()/150)}}
  const q=tela(h,-.5),lista=Object.entries(buffs);efx.hidden=!q||!lista.length||dead>0;if(!efx.hidden){txtH(efx,lista.map(([k,b])=>`<span>${BT[k][0]} ${BT[k][1]} ${Math.ceil(b.t)}s</span>`).join(''));efx.style.left=q[0]+'px';efx.style.top=Math.min(q[1],$('g').clientHeight-175)+'px'}};
 const menuB=menu;menu=function(){menuB();alvoAro.visible=false;Object.values(aros).forEach(a=>a.visible=false);nomes.forEach(d=>d.hidden=true);efx.hidden=true};
@@ -1711,7 +1711,7 @@ if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWor
 {const antes=hurtHero;hurtHero=function(d){antes(d*Math.min(2.2,1.2+.03*(S.wave-1)))}}
 // campeões: inimigos gigantes que valem muito mais (um garantido a cada 5 waves)
 let campeaoNaWave=0,miniFeito=null;
-const viraCampeao=(e,mini)=>{e.champ=true;e.mini=mini;e.m.scale.multiplyScalar(mini?2:1.45)};
+const viraCampeao=(e,mini)=>{e.champ=true;e.mini=mini;e.tam=mini?1.7:1.35;e.m.scale.multiplyScalar(e.tam)};
 {const nascer=spawn;spawn=function(){nascer();const e=enemies[enemies.length-1];if(e.boss||S.wave<3)return;
  if(S.wave>=10&&S.wave%5==0&&miniFeito!==queue&&queue.length<=12){miniFeito=queue;viraCampeao(e,true);e.hp*=8;e.max*=8;msg('💀 Mini chefe chegou!',3);return}
  const garantido=S.wave<10&&S.wave%5==0&&campeaoNaWave!=S.wave;if(!garantido&&Math.random()>.05)return;
@@ -1722,10 +1722,10 @@ const viraCampeao=(e,mini)=>{e.champ=true;e.mini=mini;e.m.scale.multiplyScalar(m
  while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero()}msg(`🏆 ${e.mini?'Mini chefe derrotado':'Campeão derrotado'}! +${ouro} ouro · +${cri} 💎`,3)}}
 {const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(coRole=='h')me.mn=enemies.filter(e=>e.champ&&!e.dead&&e.id).map(e=>e.id+':'+(e.mini?2:1)).join(',')};
  const aplica=coApply;coApply=function(h){aplica(h);for(const par of String(h.mn||'').split(',')){const[id,t]=par.split(':').map(Number),e=enemies.find(o=>o.id==id);if(e&&!e.champ)viraCampeao(e,t==2)}}}
-// vitória perfeita: núcleo sem nenhum arranhão na wave
-{let inicio=null;const antes=update;update=function(dt){if(!coGuest()&&running&&(!inicio||inicio.w!=S.wave||inicio.S!==S))inicio={w:S.wave,S,core:S.core,hp:S.core};
+// vitória perfeita: wave com chefe ou mini chefe derrotado e núcleo sem dano (no máximo 1 por wave)
+{let inicio=null;const golpe=hit;hit=function(e,d){const vivo=!e.dead;golpe(e,d);if(vivo&&e.dead&&(e.boss||e.mini)&&inicio)inicio.chefe=true};const antes=update;update=function(dt){if(!coGuest()&&running&&(!inicio||inicio.w!=S.wave||inicio.S!==S))inicio={w:S.wave,S,core:S.core,hp:S.core};
  if(inicio&&running&&inicio.w==S.wave)inicio.min=Math.min(inicio.min??S.core,S.core);
  antes(dt);
- if(inicio&&!coGuest()&&playing&&inicio.S===S&&S.wave==inicio.w+1){if((inicio.min??inicio.core)>=inicio.core){const ouro=Math.round(waveGold(inicio.w)*.5),cri=4;S.gold+=ouro;S.cri=(S.cri||0)+cri;if(coRole=='h')S.tg=(S.tg||0)+ouro;store();msg(`⭐ Vitória perfeita! +${ouro} ouro · +${cri} 💎`,3.5)}inicio=null}}}
+ if(inicio&&!coGuest()&&playing&&inicio.S===S&&S.wave==inicio.w+1){if(inicio.chefe&&(inicio.min??inicio.core)>=inicio.core){const ouro=Math.round(waveGold(inicio.w)*.5),cri=4;S.gold+=ouro;S.cri=(S.cri||0)+cri;if(coRole=='h')S.tg=(S.tg||0)+ouro;store();msg(`⭐ Vitória perfeita! +${ouro} ouro · +${cri} 💎`,3.5)}inicio=null}}}
 </script>
 </body></html>
