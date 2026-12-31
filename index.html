@@ -1545,4 +1545,70 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].incl
 let preso=false;addEventListener('pointerup',()=>{if(playing&&!preso){history.pushState(null,'',location.href);preso=true}});
 addEventListener('popstate',()=>{if(playing){history.pushState(null,'',location.href);msg('Para sair, use ⚙️ > Sair para o menu',4)}else preso=false});
 addEventListener('beforeunload',e=>{if(playing){e.preventDefault();e.returnValue=''}});
-</script><style>html,body{overscroll-behavior:none;-webkit-touch-callout:none}#top{z-index:9}</style></body></html>
+</script><style>html,body{overscroll-behavior:none;-webkit-touch-callout:none}#top{z-index:9}</style><style>
+#top{left:262px;right:6px;top:6px;flex-wrap:wrap;justify-content:flex-end;align-content:flex-start}
+#top button{min-height:34px}
+#wave{left:auto;right:6px;top:88px}
+#tgt{top:88px}#cmb{top:136px}#loc{display:none}
+</style><script>
+// ===== coop: ganhos iguais, evolução compartilhada e personagens salvos =====
+{bCheia.hidden=true;coConvite.textContent='📨';coConvite.setAttribute('aria-label','Convidar');
+const CHAVE='vigilia_conv';
+const lidos=()=>{try{return JSON.parse(localStorage.getItem(CHAVE))||{}}catch(e){return{}}};
+const grava=o=>{try{localStorage.setItem(CHAVE,JSON.stringify(o))}catch(e){}};
+let base=null,pedido=null,painel=null,vistos={},nivel='';
+function salvar(){if(!playing||!S||!S.coop)return;
+ if(coRole=='g'){const o=lidos();o[coCode+':'+S.cls]={...S,b:[],vila:0,sala:coCode};grava(o)}else if(coRole=='h')store()}
+setInterval(salvar,3000);addEventListener('pagehide',salvar);
+addEventListener('visibilitychange',()=>{if(document.hidden)salvar()});
+const sai=coLeave;coLeave=function(){salvar();sai()};
+// cada save do host mantém o mesmo código; o convidado recupera o personagem daquela sala
+const inicia=coStart;coStart=function(role,code,data){
+ if(role=='h')code=data.sala=data.sala||code;
+ else{const g=lidos()[code+':'+data.cls];if(g)data=g}
+ base=pedido=painel=null;vistos={};return inicia(role,code,data)};
+const menuCoop=coMenu;coMenu=function(){menuCoop();const m=$('menu');
+ for(const sv of Object.values(lidos()).reverse()){const b=document.createElement('button');
+  b.innerHTML=`Voltar à sala <b>${sv.sala.toUpperCase()}</b>: ${CLASSES[sv.cls].n}<br><small>nível ${sv.lvl}, ${sv.gold} de ouro</small>`;
+  b.onclick=()=>coStart('g',sv.sala,JSON.parse(JSON.stringify(sv)));m.insertBefore(b,m.querySelector('h3'))}};
+// ouro e XP: o host soma o que a equipe ganhou e cada convidado recebe o mesmo
+function soma(o,x){S.tg=(S.tg||0)+o;S.tx=(S.tx||0)+x}
+const golpe=hit;hit=function(e,d){const antes=e.dead;golpe(e,d);
+ if(coRole=='h'&&!antes&&e.dead)soma(Math.round(e.t.g*(1+.07*(S.wave-1))),Math.round(e.t.xp*(1+.15*(S.wave-1))))};
+const passo=update;update=function(dt){const w=S.wave;passo(dt);if(coRole=='h'&&playing&&S.wave>w){soma(waveGold(w),50*w);store()}};
+const aplica=coApply;coApply=function(h){
+ // tira os mortos antes, para o código antigo não pagar valores diferentes
+ const ids=new Set((h.e||'').split(';').filter(Boolean).map(r=>parseInt(r.split('.')[0],36)));
+ enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];return false});
+ if(JSON.stringify(h.d)!=JSON.stringify(S.def))coSig='';
+ const lojas=h.fc&&(h.fc[0]!=S.forj||h.fc[1]!=S.cab);if(h.fc)[S.forj,S.cab]=h.fc;
+ aplica(h);if(lojas)applyBase();
+ if(h.tot){if(base){S.gold+=Math.max(0,h.tot[0]-base[0]);S.xp+=Math.max(0,h.tot[1]-base[1]);
+   while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero();msg('Nível '+S.lvl+'!')}}base=h.tot}
+ const n=JSON.stringify([h.b,h.d,h.fc]);if(nivel&&n!=nivel&&painel&&!inv.hidden){painel();painel=null}nivel=n};
+// evolução: qualquer jogador pede, o host paga com os cristais da equipe e todos recebem
+const NOMES={base:'Base',forj:'Forja',cab:'Shopping',...PN};
+function dados(k){const lv=k in PN?S.def[k]:S[k],max=k=='base'?6:k in PN?5:Math.min(5,S.base+1),
+ custo=k=='base'?Math.round(80*Math.pow(lv,1.8)):(k in PN?50:90)*lv*lv;
+ return{lv,max,custo,pode:!running&&lv<max&&(S.cri||0)>=custo}}
+function evolui(k){const d=dados(k);if(!d.pode)return;S.cri-=d.custo;
+ if(k in PN){S.def[k]++;for(const s of structs)if(PARTE[s.d.t]==k){s.d.l=S.def[k];s.hp=maxS(s);skin(s)}}
+ else{S[k]++;if(k=='base'){S.core=coreMax();expandir()}applyBase()}
+ changed();store();msg(NOMES[k]+' evoluiu para o nível '+(d.lv+1))}
+function pede(k,redesenha){if(coRole=='h'){evolui(k);redesenha()}else{pedido=[Date.now(),k];painel=redesenha;msg('Evoluindo…')}}
+const html=k=>{const d=dados(k);return`<b>Evoluir ${NOMES[k]}</b> nível ${d.lv}<br><small>${d.lv>=5&&k!='base'||d.lv>=6?'Nível máximo':d.lv>=d.max?'Evolua a Base primeiro':d.custo+' 💎 cristais'+(running?' (entre as waves)':'')}</small>`};
+function botao(l,k,redesenha){btn(l,html(k),()=>pede(k,redesenha),false,'it').disabled=!dados(k).pode}
+const lojaAntiga=buildShop;buildShop=function(k,h){return S.coop?[html(k),!dados(k).pode,()=>pede(k,()=>shop(h))]:lojaAntiga(k,h)};
+const baseAntiga=basePanel;basePanel=function(){if(!S.coop)return baseAntiga();frame('Base');botao(el('div',inv,`<p>Cristais: ${S.cri||0}</p>`,'scroll'),'base',basePanel)};
+const oficinaAntiga=oficina;oficina=function(){if(!S.coop)return oficinaAntiga();frame('Oficina');
+ const l=el('div',inv,`<p>Cristais: ${S.cri||0}</p>`,'scroll'),{falta,custo}=consertar();
+ btn(l,`<b>Reparar tudo</b><br><small>${custo} de ouro (só o host)</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it').disabled=coGuest()||!custo||running||S.gold<custo;
+ for(const k in PN)botao(l,k,oficina)};
+const entra=coEntra;coEntra=async function(role,code){const sala=await entra(role,code),envia=sala.presence.bind(sala);
+ sala.presence=me=>{if(coRole=='h'){me.tot=[S.tg||0,S.tx||0];me.fc=[S.forj,S.cab]}else if(pedido&&Date.now()-pedido[0]<3000)me.up=pedido;return envia(me)};return sala};
+setInterval(()=>{if(coRole!='h'||!coRoom||!playing)return;
+ for(const p of coRoom.peers()){const u=!p.sameTab&&coAceitos.includes(p.peer)&&p.presence&&p.presence.up;
+  if(u&&vistos[p.peer]!=u[0]){vistos[p.peer]=u[0];if(u[1] in NOMES)evolui(u[1])}}},200);
+}
+</script>
+</body></html>
