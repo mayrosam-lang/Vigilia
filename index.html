@@ -710,7 +710,7 @@ const dr8=drop;drop=function(a){if(a.pooled){scene.remove(a.o);if(POOL.length<80
 mb.hidden=true;$('bGfx').hidden=true;
 function config(){const top=frame('Configurações'),l=el('div',inv,'','scroll');const add_=(t,f)=>btn(l,t,f,false,'it');
  add_('💾 Salvar o jogo',()=>{if(running)return msg('Salve entre as waves');store();msg('Jogo salvo')});add_(`🔊 Som: ${mute?'desligado':'ligado'}`,()=>{mute=!mute;config()});add_(`🖼️ Gráficos: ${high?'altos':'leves'}`,()=>{$('bGfx').onclick();config()});
- add_('⛶ Tela cheia',()=>{const d=document.documentElement;d&&d.requestFullscreen&&d.requestFullscreen().catch(()=>msg('Tela cheia indisponível'))});add_('🚪 Sair para o menu',()=>{if(!running)store();inv.hidden=true;running=false;menu()})}
+ add_('⛶ Tela cheia',()=>telaCheia());add_('🚪 Sair para o menu',()=>{if(!running)store();inv.hidden=true;running=false;menu()})}
 $('bCfg').onclick=()=>playing&&config();
 const u8=update;let lodT=0;update=function(dt){u8(dt);if(!playing)return;
  if(splT>0&&(splT-=dt)<=0)splash.style.opacity=0;
@@ -1320,7 +1320,7 @@ const MAXJ=6;
 function coJoin(role,code){return new Promise((ok,falha)=>{
  const ID='vigilia-coop-'+code,peer=role=='h'?new Peer(ID):new Peer(),conns=new Map(),pres=new Map();let pronto=false,saiu=false;coPeer=peer;
  const t=setTimeout(()=>erro('tempo'),15000),erro=m=>{clearTimeout(t);saiu=true;peer.destroy();falha(m)};
- const envia=(c,d)=>{if(c.open)c.send(d)};
+ const envia=(c,d)=>{if(c.open&&!(c.dataChannel&&c.dataChannel.bufferedAmount>32768))c.send(d)};
  const room={peers:()=>[...pres].map(([id,presence])=>({peer:id,presence,sameTab:false})),
   leave(){saiu=true;peer.destroy()},
   presence(me){if(role=='g')conns.forEach(c=>envia(c,{p:me}));else conns.forEach((c,id)=>envia(c,{l:[[ID,me],...[...pres].filter(x=>x[0]!=id).map(([i,q])=>[i,{r:q.r,c:q.c,x:q.x,z:q.z,a:q.a,n:q.n,k:q.k,g:q.g,ev:q.ev,bl:q.bl,al:q.al}])]}));return Promise.resolve()}};
@@ -1349,7 +1349,7 @@ async function coStart(role,code,data){if(!coPronto&&typeof Peer=='undefined')re
   const max=role=='g'&&e=='peer-unavailable'?8:3;if(n<max&&['network','server-error','socket-error','socket-closed','tempo','peer-unavailable'].includes(e)&&(role=='g'||e!='peer-unavailable')){msg(`Procurando a sala (${n+1}/${max})…`,15);await new Promise(r=>setTimeout(r,2000));continue}
   return msg(coPronto?'Coop indisponível: entre com sua conta Claude. O dono do jogo precisa convidar seu e-mail pelo botão Share (link público não conecta)':e=='peer-unavailable'?'Sala não encontrada. Confira o código e se o host está com o jogo aberto':e=='browser-incompatible'?'Este navegador não suporta o Coop. Use Chrome ou Safari':!/^https?:$/.test(location.protocol)?`Sem conexão (${e}). Abra o jogo pelo link https, não pelo arquivo`:`Sem conexão (${e}). Teste outra rede`,8)}}
  if(tent!=coTent)return room.leave();
- coRoom=room;coRole=role;coCode=code;coLast=performance.now();load(data);coAcorda();if(role=='h'){store();msg('Código da sala: '+code.toUpperCase(),8)}else msg('Entrando na vila…',4)}
+ coRoom=room;coRole=role;coCode=code;coLast=performance.now();load(data);coLeve();coAcorda();if(role=='h'){store();msg('Código da sala: '+code.toUpperCase(),8)}else msg('Entrando na vila…',4)}
 const coT=['muro','flechas','gelo','armadilha','portao','canhao'];
 const coData=c=>Object.assign(fresh(c),{coop:1,cri:0});
 const coBar=document.createElement('div');coBar.style.cssText='position:absolute;left:240px;top:6px;color:#9fefff;text-shadow:0 1px 3px #000;font-size:12px;pointer-events:none';$('g').append(coBar);
@@ -1390,6 +1390,7 @@ addEventListener('hashchange',coRota);
 const coVisual=()=>JSON.stringify(Object.entries(S.gear||{}).map(([k,it])=>[k,it.slot,it.r,nm(it),it.special?it.req:0,it.col||0]));
 function coBoneco(q){const eu=S,heroi=hero,morto=dead;let g;try{const gear={};for(const[k,slot,r,name,req,col]of JSON.parse(q.g||'[]'))gear[k]={slot,r,name:String(name),req,special:req?1:0,col,st:{},up:0};
   S={cls:q.c,lvl:+q.n||1,tal:{},eq:{},gear,inv:[],up:{},runes:{}};hero=null;dead=0;buildHero();g=hero}catch(e){console.error(e);g=figure(CLASSES[q.c].c,1)}finally{S=eu;hero=heroi;dead=morto}
+ mergeFig(g);
  const c=document.createElement('canvas');c.width=256;c.height=48;const x=c.getContext('2d');x.font='bold 28px Georgia';x.textAlign='center';x.lineWidth=5;const t=CLASSES[q.c].n+' Nv '+(+q.n||1);x.strokeText(t,128,34);x.fillStyle='#9fefff';x.fillText(t,128,34);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.position.y=3;sp.scale.set(2.8,.52,1);g.add(sp);return g}
 const coMove=update;update=function(dt){coMove(dt);for(const id in coFig){const f=coFig[id],p=f.m.position,k=Math.min(1,dt*10);p.x+=(f.x-p.x)*k;p.z+=(f.z-p.z)*k;f.m.rotation.y=f.a;anim(f.m,dt);const u=f.m.userData;if(u.limbs&&u.limbs.length>3){if(u.swing>0&&DUAS.includes(f.c))u.limbs[2].rotation.x=-2.4*Math.sin(Math.min(1,u.swing/.22)*Math.PI);else if(f.bl)u.limbs[2].rotation.x=-1.4}
@@ -1411,7 +1412,7 @@ const coUp=update;update=function(dt){if(coGuest()){const r=running;running=fals
 function coApply(h){const t=performance.now();coLast=t;const nb=h.b!=S.base;S.base=h.b;S.def=h.d;S.wave=h.w;running=!!h.run;S.core=Math.max(1,h.core);S.cri=h.cri;
  if(h.s!==coSig||nb){coSig=h.s;structs.forEach(s=>scene.remove(s.m));structs=[];lote=true;for(const v of h.s.match(/.{3}/g)||[]){const[k,x,z]=[...v].map(c=>parseInt(c,36));makeStruct({t:coT[k],x:(x-18)*2,z:(z-18)*2,l:1})}lote=false;relink();if(nb)applyBase()}
  const ids=new Set();for(const reg of h.e?h.e.split(';'):[]){const[id,k,x,z,v,max]=reg.split('.').map(n=>parseInt(n,36));ids.add(id);let e=enemies.find(o=>o.id==id);if(!e){const ty=ENEMY[coK[k]];e={id,t:ty,m:figure(ty.c,ty.s),cd:0,slow:0,boss:ty==ENEMY.chefe};e.m.position.set(x/10,0,z/10);enemies.push(e)}
-  const p=e.m.position,dx=x/10-p.x,dz=z/10-p.z;if(Math.hypot(dx,dz)>.05)e.m.rotation.y=Math.atan2(dx,dz);p.x=x/10;p.z=z/10;e.hp=v;e.max=max}
+  const p=e.m.position,dx=x/10-p.x,dz=z/10-p.z;if(Math.hypot(dx,dz)>.05)e.m.rotation.y=Math.atan2(dx,dz);e.tx=x/10;e.tz=z/10;if(Math.hypot(dx,dz)>6){p.x=e.tx;p.z=e.tz}e.hp=v;e.max=max}
  enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];S.gold+=e.t.g;S.xp+=Math.round(e.t.xp*(1+.15*(S.wave-1)));while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero()}return false})}
 setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={r:coRole,c:S.cls,x:+hero.position.x.toFixed(1),z:+hero.position.z.toFixed(1),a:+hero.rotation.y.toFixed(2),n:S.lvl,k:dead>0?1:0,w:0,g:coVisual(),ev:coEv.filter(e=>performance.now()-e[5]<2500).map(e=>e.slice(0,5)),bl:block?1:0,al:[...allies.map(a=>[coR(a.m.position.x),coR(a.m.position.z),a.m.scale.x>1.5?1:0]),...(window.coClones?coClones():[]).map(c=>[coR(c.m.position.x),coR(c.m.position.z),2])].join(';')};
  const others=coRoom.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.r&&CLASSES[p.presence.c]),seen=new Set();
@@ -1427,7 +1428,7 @@ setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={r:coRole,c:S
  else me.dm=Object.entries(coPend).map(x=>x.join(':')).join(';');
  if(coPronto)coCabe(me);
  coRoom.presence(me).catch(()=>{});
- if(coGuest()&&performance.now()-coLast>12000){const cheia=coFull;menu();msg(cheia?'Sala cheia':'O host saiu ou a conexão caiu',4)}},120);
+ if(coGuest()&&performance.now()-coLast>12000){const cheia=coFull;menu();msg(cheia?'Sala cheia':'O host saiu ou a conexão caiu',4)}},150);
 const coUi=ui;ui=function(){coUi();coConvite.hidden=!coRoom;if(coGuest())$('start').hidden=true};
 // no coop, vila e base custam cristais e só o host evolui
 function coUpg(l,t,lv,max,cost,fn){const b=btn(l,`<b>${t}</b> nível ${lv}<br><small>${lv>=max?'Nível máximo':cost+' 💎 cristais'}</small>`,()=>{S.cri-=cost;fn()},false,'it');b.disabled=coGuest()||running||lv>=max||(S.cri||0)<cost}
@@ -1483,4 +1484,30 @@ function coTropa(f,lista){const l=typeof lista=='string'&&lista?lista.split(';')
  l.forEach((s,j)=>{const[x,z,t]=s.split(',').map(Number);let g=f.al[j];if(!g||g.userData.tipo!==t){if(g)scene.remove(g);g=t==2?figure(CLASSES.shinobi.c,1):figure(t==1?0x6d8a5a:0xd8d4c0,t==1?1.9:.9);g.userData.tipo=t;g.position.set(x,0,z);scene.add(g);f.al[j]=g}g.userData.dx=x;g.userData.dz=z})}
 function coTira(f){scene.remove(f.m);(f.al||[]).forEach(g=>scene.remove(g));f.al=[]}
 menu();coRota();
-</script></body></html>
+</script><script>
+// ===== coop leve =====
+let coAntes=null;
+function coLeve(){coAntes=coAntes||{high,low,nivelG,sombra:sun.castShadow,razao:ren.getPixelRatio()};high=false;low=true;nivelG=4;sun.castShadow=false;ren.setPixelRatio(Math.min(devicePixelRatio,1));$('bGfx').textContent='Gráficos: leve';resize()}
+const coSai=coLeave;coLeave=function(){coSai();if(!coAntes)return;({high,low,nivelG}=coAntes);sun.castShadow=coAntes.sombra;ren.setPixelRatio(coAntes.razao);ren.shadowMap.needsUpdate=true;$('bGfx').textContent='Gráficos: '+(high?'alto':'leve');coAntes=null;resize()};
+const gfxClique=$('bGfx').onclick;$('bGfx').onclick=()=>{gfxClique();if(high){sun.castShadow=true;ren.shadowMap.needsUpdate=true}};
+const upSuave=update;update=function(dt){if(coGuest()){const k=Math.min(1,dt*10);for(const e of enemies)if(e.tx!==undefined){e.m.position.x+=(e.tx-e.m.position.x)*k;e.m.position.z+=(e.tz-e.m.position.z)*k}}upSuave(dt)};
+// ===== tela cheia e proteção contra toques =====
+const cheiaEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+async function telaCheia(){const d=document.documentElement,pede=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(cheiaEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+ if(!pede)return msg('No iPhone: Compartilhar > Adicionar à Tela de Início e abra pelo ícone',8);
+ try{await pede.call(d,{navigationUI:'hide'})}catch(e){return msg('Tela cheia indisponível aqui. Abra o jogo direto no navegador',6)}
+ try{await screen.orientation.lock('landscape')}catch(e){}try{await navigator.keyboard.lock(['Escape'])}catch(e){}}
+const bCheia=document.createElement('button');bCheia.textContent='⛶ Tela cheia';$('top').prepend(bCheia);bCheia.onclick=telaCheia;
+for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{bCheia.textContent=cheiaEl()?'⛶ Sair da tela cheia':'⛶ Tela cheia';setTimeout(()=>dispatchEvent(new Event('resize')),300)});
+const campo=t=>t.closest&&t.closest('input,select,textarea'),controle=t=>t.closest&&t.closest('button,input,select,textarea,a');
+let toque=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-toque<400&&!controle(e.target)&&e.cancelable)e.preventDefault();toque=n},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+for(const ev of['dblclick','contextmenu','selectstart','dragstart','gesturestart','gesturechange'])document.addEventListener(ev,e=>{if(!campo(e.target))e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
+// voltar ou fechar sem querer durante a partida
+let preso=false;addEventListener('pointerup',()=>{if(playing&&!preso){history.pushState(null,'',location.href);preso=true}});
+addEventListener('popstate',()=>{if(playing){history.pushState(null,'',location.href);msg('Para sair, use ⚙️ > Sair para o menu',4)}else preso=false});
+addEventListener('beforeunload',e=>{if(playing){e.preventDefault();e.returnValue=''}});
+</script><style>html,body{overscroll-behavior:none;-webkit-touch-callout:none}#top{z-index:9}</style></body></html>
