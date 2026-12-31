@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Vigília: defenda a vila</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1d2a4a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d2a4a"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>addEventListener('error',function(e){var d=document.getElementById('erro')||document.body&&document.body.appendChild(document.createElement('div'));if(!d)return;d.id='erro';d.style.cssText='position:fixed;left:4px;right:4px;top:4px;z-index:99;background:#800;color:#fff;padding:6px;font:12px sans-serif';d.textContent='Erro: '+e.message;d.onclick=function(){d.remove()}})</script>
 <meta name="claude:search" content="Jogo 3D de defesa de vila em terceira pessoa. O jogador escolhe uma classe, melhora as defesas da vila e sobrevive a ondas de inimigos com um chefe a cada 10. Mistura RPG de ação e tower defense, sozinho ou em modo coop com um host.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1291,7 +1291,7 @@ const barra=(v,max,c,t)=>`<div class="br"><i style="width:${Math.max(0,Math.min(
 const uiC=ui;ui=function(){uiC();bars.hidden=true;const put=(k,v)=>txtH(hudN[k],v),boss=enemies.find(e=>e.boss),P=hero.position;let t=boss,bd=13;if(!t)for(const e of enemies){const d=e.m.position.distanceTo(P);if(d<bd){bd=d;t=e}}
  put('ph',`<img src="${portrait(S.cls)}" alt=""><div><b>${CLASSES[S.cls].n}</b> Lv ${S.lvl} · XP ${(100*S.xp/need()).toFixed(1)}% <br><span style="color:#ffd23f">🪙 ${S.gold} ouro</span> &nbsp; <span style="color:#9fefff">💎 ${S.cri||0} cristais</span>${barra(hp,maxHp(),'#d0362e',Math.ceil(100*hp/maxHp())+'% · '+Math.ceil(hp)+' / '+Math.round(maxHp()))}${barra(mana,maxMana(),'#2f6fe0',Math.floor(100*mana/maxMana())+'% · '+Math.round(mana)+' / '+Math.round(maxMana()))}${barra(sta,100,'#3fae4a','')}</div>`);
  put('qst',`<em>[Principal] Wave ${S.wave}</em><br>${running?'Derrote os inimigos (restam '+(queue.length+enemies.length)+')':'Próxima: '+plan(S.wave).length+' inimigos · prêmio '+waveGold(S.wave)}<br><u>[Defesa] Proteja o núcleo</u><br>${Math.ceil(S.core)} / ${coreMax()}${S.coop?`<br><u>Sala ${coCode.toUpperCase()}</u> · ${coPeers+1}/${MAXJ} jogadores`:''}`);
- put('tgt',t?`☠ <b>${t.boss?bossName(S.wave):typeOf(t).replace(/^./,c=>c.toUpperCase())}</b> Lv ${S.wave}${barra(t.hp,t.max,'#e08a1a',Math.ceil(t.hp)+' / '+Math.ceil(t.max))}`:'');
+ put('tgt',t?`☠ <b>${t.boss?bossName(S.wave):(t.champ?(t.mini?'Mini chefe ':'Campeão '):'')+typeOf(t).replace(/^./,c=>c.toUpperCase())}</b> Lv ${S.wave}${barra(t.hp,t.max,'#e08a1a',Math.ceil(t.hp)+' / '+Math.ceil(t.max))}`:'');
  put('cmb',combo>1?`<em>${combo}</em> Combo<small>Dano +${3*combo}%</small>`:'');put('xp',`<i style="width:${100*S.xp/need()}%"></i>`);$('g').dataset.xp=(100*S.xp/need()).toFixed(2)};
 // ===== efeitos temporários das habilidades =====
 let buffs={};
@@ -1326,7 +1326,7 @@ const uiB=ui;ui=function(){uiB();const h=hero.position,N=['Acampamento','Acampam
  let alvo=enemies.find(e=>e.boss),bd=13;if(!alvo)for(const e of enemies){const d=e.m.position.distanceTo(h);if(d<bd){bd=d;alvo=e}}
  alvoAro.visible=!!alvo;if(alvo){alvoAro.position.set(alvo.m.position.x,.14,alvo.m.position.z);alvoAro.scale.setScalar(.8+.45*alvo.t.s)}
  const perto8=[...enemies].sort((a,b)=>a.m.position.distanceTo(h)-b.m.position.distanceTo(h));
- nomes.forEach((d,i)=>{const e=perto8[i],q=e&&tela(e.m.position,3*e.t.s+.2);d.hidden=!q;if(q){txtH(d,e.boss?bossName(S.wave):typeOf(e).replace(/^./,c=>c.toUpperCase()));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
+ nomes.forEach((d,i)=>{const e=perto8[i],q=e&&tela(e.m.position,3*e.t.s+.2);d.hidden=!q;if(q){txtH(d,e.boss?bossName(S.wave):e.champ?(e.mini?'💀 Mini chefe':'⚔️ Campeão'):typeOf(e).replace(/^./,c=>c.toUpperCase()));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
  for(const k in aros){const a=aros[k];a.visible=!!buffs[k]&&!dead;if(a.visible){a.position.set(h.x,.16,h.z);a.material.opacity=.55+.35*Math.sin(performance.now()/150)}}
  const q=tela(h,-.5),lista=Object.entries(buffs);efx.hidden=!q||!lista.length||dead>0;if(!efx.hidden){txtH(efx,lista.map(([k,b])=>`<span>${BT[k][0]} ${BT[k][1]} ${Math.ceil(b.t)}s</span>`).join(''));efx.style.left=q[0]+'px';efx.style.top=Math.min(q[1],$('g').clientHeight-175)+'px'}};
 const menuB=menu;menu=function(){menuB();alvoAro.visible=false;Object.values(aros).forEach(a=>a.visible=false);nomes.forEach(d=>d.hidden=true);efx.hidden=true};
@@ -1630,7 +1630,7 @@ setInterval(()=>{if(coRole!='h'||!coRoom||!playing)return;
 <script>
 // ===== inimigos mais fortes =====
 for(const t of Object.values(ENEMY)){t.dmg=Math.round(t.dmg*1.5);t.sp=+(t.sp*1.1).toFixed(2)}
-{const nascer=spawn;spawn=function(){nascer();const e=enemies[enemies.length-1],k=(1.8+.05*Math.min(S.wave-1,50))*(e.boss?1.4:1);e.hp*=k;e.max*=k}}
+{const nascer=spawn;spawn=function(){nascer();const e=enemies[enemies.length-1],k=(2.4+.15*Math.min(S.wave-1,60))*(e.boss?1.5:1);e.hp*=k;e.max*=k}}
 
 // ===== armas secundárias =====
 const SEC_TIPOS=[['machado',/Machadinha/,'🪓'],['grimorio',/Grimório/,'📖'],['lanterna',/Lanterna/,'🏮'],['totem',/Totem/,'🗿'],['foice',/Foice/,'🌙'],['pistola',/Pistola/,'🔫'],['tocha',/Tocha/,'🔥'],['varinha',/Varinha/,'🪄'],['orbe',/Orbe/,'🔮'],['aljava',/Aljava/,'🏹'],['adaga',/./,'🗡️']];
@@ -1704,23 +1704,28 @@ montaBase(1);juntaLojas(1);
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <script>
-// ===== instalar como aplicativo (Android e iPhone) =====
-{let aviso=null;
-const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-const interno=/FBAN|FBAV|Instagram|Line\/|; wv\)|TikTok|Snapchat|GSA\//i.test(ua);
-const noApp=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!document.fullscreenElement;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();aviso=e});
-function passos(){const m=$('menu');
- const l=interno?['Este navegador não instala apps.','Toque no menu (⋮ ou •••) e escolha <b>Abrir no '+(ios?'Safari':'Chrome')+'</b>.','Depois toque de novo em Instalar.']
- :ios?['Abra este link no <b>Safari</b>.','Toque em <b>Compartilhar</b> (quadrado com seta para cima). Se não aparecer, toque em ••• primeiro.','Role e toque em <b>Adicionar à Tela de Início</b>.','Toque em <b>Adicionar</b>.']
- :['Toque no menu <b>⋮</b> do Chrome.','Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.','Confirme em <b>Instalar</b>.','Se o ícone não estiver na tela inicial, procure <b>Vigília</b> na lista de apps. Se já instalou antes, ele está lá.'];
- m.innerHTML='<h2>Instalar o jogo</h2>'+l.map((t,i)=>`<p style="text-align:left">${i+1}. ${t}</p>`).join('');
- const v=document.createElement('button');v.textContent='Voltar';v.onclick=()=>menu();m.append(v);m.scrollTop=0}
-async function instalar(){if(!aviso)return passos();const e=aviso;aviso=null;
- try{await e.prompt();const r=await e.userChoice;if(r.outcome=='accepted')msg('Instalando… em instantes o ícone Vigília aparece na lista de apps do celular',8)}catch(x){passos()}}
-addEventListener('appinstalled',()=>{aviso=null;msg('Vigília instalado. Procure o ícone na lista de apps',8)});
-function botao(){if(noApp()||$('instalar')||playing)return;const b=document.createElement('button');b.id='instalar';b.innerHTML='<b>📲 Instalar aplicativo</b>';b.onclick=instalar;$('menu').append(b)}
-const antes=menu;menu=function(){antes();botao()};
-if(!location.hash)botao()}
+// ===== desafio e conquista =====
+// mais inimigos por wave
+{const antes=plan;plan=function(w){const q=antes(w),base=q.filter(k=>k!='chefe'),n=Math.round(base.length*.3);for(let i=0;i<n;i++)q.splice(Math.floor((i+1)*q.length/(n+1)),0,base[(i*3)%base.length]);return q}}
+// golpes nos heróis doem mais a cada wave
+{const antes=hurtHero;hurtHero=function(d){antes(d*Math.min(2.2,1.2+.03*(S.wave-1)))}}
+// campeões: inimigos gigantes que valem muito mais (um garantido a cada 5 waves)
+let campeaoNaWave=0,miniFeito=null;
+const viraCampeao=(e,mini)=>{e.champ=true;e.mini=mini;e.m.scale.multiplyScalar(mini?2:1.45)};
+{const nascer=spawn;spawn=function(){nascer();const e=enemies[enemies.length-1];if(e.boss||S.wave<3)return;
+ if(S.wave>=10&&S.wave%5==0&&miniFeito!==queue&&queue.length<=12){miniFeito=queue;viraCampeao(e,true);e.hp*=8;e.max*=8;msg('💀 Mini chefe chegou!',3);return}
+ const garantido=S.wave<10&&S.wave%5==0&&campeaoNaWave!=S.wave;if(!garantido&&Math.random()>.05)return;
+ campeaoNaWave=S.wave;viraCampeao(e,false);e.hp*=3.5;e.max*=3.5;msg('⚔️ Um campeão apareceu!',2)}}
+{const golpe=hit;hit=function(e,d){const vivo=!e.dead;golpe(e,d);if(!vivo||!e.dead||!e.champ||coGuest())return;
+ const f=e.mini?8:3,ouro=Math.round(e.t.g*f*(1+.07*(S.wave-1))),xp=Math.round(e.t.xp*f*(1+.15*(S.wave-1))),cri=(3+Math.floor(S.wave/5))*(e.mini?3:1);
+ S.gold+=ouro;S.xp+=xp;S.cri=(S.cri||0)+cri;if(coRole=='h'){S.tg=(S.tg||0)+ouro;S.tx=(S.tx||0)+xp}
+ while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero()}msg(`🏆 ${e.mini?'Mini chefe derrotado':'Campeão derrotado'}! +${ouro} ouro · +${cri} 💎`,3)}}
+{const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(coRole=='h')me.mn=enemies.filter(e=>e.champ&&!e.dead&&e.id).map(e=>e.id+':'+(e.mini?2:1)).join(',')};
+ const aplica=coApply;coApply=function(h){aplica(h);for(const par of String(h.mn||'').split(',')){const[id,t]=par.split(':').map(Number),e=enemies.find(o=>o.id==id);if(e&&!e.champ)viraCampeao(e,t==2)}}}
+// vitória perfeita: núcleo sem nenhum arranhão na wave
+{let inicio=null;const antes=update;update=function(dt){if(!coGuest()&&running&&(!inicio||inicio.w!=S.wave||inicio.S!==S))inicio={w:S.wave,S,core:S.core,hp:S.core};
+ if(inicio&&running&&inicio.w==S.wave)inicio.min=Math.min(inicio.min??S.core,S.core);
+ antes(dt);
+ if(inicio&&!coGuest()&&playing&&inicio.S===S&&S.wave==inicio.w+1){if((inicio.min??inicio.core)>=inicio.core){const ouro=Math.round(waveGold(inicio.w)*.5),cri=4;S.gold+=ouro;S.cri=(S.cri||0)+cri;if(coRole=='h')S.tg=(S.tg||0)+ouro;store();msg(`⭐ Vitória perfeita! +${ouro} ouro · +${cri} 💎`,3.5)}inicio=null}}}
 </script>
 </body></html>
