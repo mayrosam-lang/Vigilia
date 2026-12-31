@@ -1423,8 +1423,6 @@ const coLink=()=>(coPronto?'https://claude.ai/artifact/KPFsPyhkBJQ2RhwrVR3reK':l
 const coConvite=document.createElement('button');coConvite.textContent='📨 Convidar';coConvite.dataset.convite=1;coConvite.hidden=true;$('top').append(coConvite);
 coConvite.onclick=async()=>{if(!coPronto&&!coPublico())return msg(`Este endereço não gera convite. Publique o jogo num link https. Código da sala: ${coCode.toUpperCase()}`,10);const u=coLink();try{if(navigator.share)return await navigator.share({title:'Vigília',text:'Entre na minha sala '+coCode.toUpperCase(),url:u})}catch(e){if(e.name=='AbortError')return}
  try{await navigator.clipboard.writeText(u);msg(coPronto?'Link copiado. Antes, convide o e-mail do amigo no botão Share':'Link do convite copiado',8)}catch(e){msg('Código da sala: '+coCode.toUpperCase(),8)}};
-let coInstala=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();coInstala=e;const m=$('menu');if(!playing&&!$('instalar'))coBotaoInstala(m)});
-function coBotaoInstala(m){const b=coBtn(m,'<b>📲 Instalar atalho do jogo</b>',()=>{coInstala.prompt();coInstala=null;b.remove()});b.id='instalar'}
 function coRota(){const h=location.hash.match(/^#(?:coop|sala-([a-z0-9]{4}))$/i);if(!h||playing)return;coConvidado=!!h[1];if(h[1])coCodigo=h[1].toLowerCase();coMenu()}
 addEventListener('hashchange',coRota);
 const coVisual=()=>JSON.stringify(Object.entries(S.gear||{}).map(([k,it])=>[k,it.slot,it.r,nm(it),it.special?it.req:0,it.col||0]));
@@ -1704,5 +1702,25 @@ montaBase(1);juntaLojas(1);
 <script>
 // app instalável: o sw.js busca sempre a versão nova e guarda uma cópia para jogar sem internet
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script>
+// ===== instalar como aplicativo (Android e iPhone) =====
+{let aviso=null;
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const interno=/FBAN|FBAV|Instagram|Line\/|; wv\)|TikTok|Snapchat|GSA\//i.test(ua);
+const noApp=()=>navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&!document.fullscreenElement;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();aviso=e});
+function passos(){const m=$('menu');
+ const l=interno?['Este navegador não instala apps.','Toque no menu (⋮ ou •••) e escolha <b>Abrir no '+(ios?'Safari':'Chrome')+'</b>.','Depois toque de novo em Instalar.']
+ :ios?['Abra este link no <b>Safari</b>.','Toque em <b>Compartilhar</b> (quadrado com seta para cima). Se não aparecer, toque em ••• primeiro.','Role e toque em <b>Adicionar à Tela de Início</b>.','Toque em <b>Adicionar</b>.']
+ :['Toque no menu <b>⋮</b> do Chrome.','Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.','Confirme em <b>Instalar</b>.','Se o ícone não estiver na tela inicial, procure <b>Vigília</b> na lista de apps. Se já instalou antes, ele está lá.'];
+ m.innerHTML='<h2>Instalar o jogo</h2>'+l.map((t,i)=>`<p style="text-align:left">${i+1}. ${t}</p>`).join('');
+ const v=document.createElement('button');v.textContent='Voltar';v.onclick=()=>menu();m.append(v);m.scrollTop=0}
+async function instalar(){if(!aviso)return passos();const e=aviso;aviso=null;
+ try{await e.prompt();const r=await e.userChoice;if(r.outcome=='accepted')msg('Instalando… em instantes o ícone Vigília aparece na lista de apps do celular',8)}catch(x){passos()}}
+addEventListener('appinstalled',()=>{aviso=null;msg('Vigília instalado. Procure o ícone na lista de apps',8)});
+function botao(){if(noApp()||$('instalar')||playing)return;const b=document.createElement('button');b.id='instalar';b.innerHTML='<b>📲 Instalar aplicativo</b>';b.onclick=instalar;$('menu').append(b)}
+const antes=menu;menu=function(){antes();botao()};
+if(!location.hash)botao()}
 </script>
 </body></html>
