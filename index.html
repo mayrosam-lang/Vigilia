@@ -1172,7 +1172,7 @@ const upS=update;update=function(dt){upS(dt);if(!playing)return;block=false;
 // ----- construções: canhão, vila inicial e Oficina -----
 BUILD.canhao={n:'Canhão',g:120,hp:500,c:0x333333,dmg:0,r:13,cd:2.4};
 const LM=[PM(0x8a5a2b,0,.9),PM(0xa8a294,0,.85),PM(0x6d7888,.7,.35),PM(0x5fd0e8,.5,.2),PM(0xe8b840,.7,.25)],MN=['madeira','pedra','ferro','cristal','ouro'];
-const PARTE={muro:'muro',portao:'muro',flechas:'torre',gelo:'torre',canhao:'canhao'},PN={muro:'Muros e portões',torre:'Torres',canhao:'Canhões'};
+var PARTE={muro:'muro',portao:'muro',flechas:'torre',gelo:'torre',canhao:'canhao'},PN={muro:'Muros e portões',torre:'Torres',canhao:'Canhões'};
 function vila(b){const R=16+2*(b-1),out=[];for(let a=-R;a<=R;a+=2)for(const[x,z]of[[a,-R],[a,R],[-R,a],[R,a]]){if(out.some(v=>v.x==x&&v.z==z))continue;const t=Math.abs(x)==R&&Math.abs(z)==R?'flechas':!x||!z?'canhao':(Math.abs(x)==4&&z==Math.sign(x)*R)||(Math.abs(z)==4&&x==-Math.sign(z)*R)?'portao':b>=3&&Math.abs(a)==10?'flechas':b>=5&&Math.abs(a)==18?'gelo':'muro';out.push({t,x,z})}return out}
 function expandir(){const antiga=vila(S.vilaB||1),nova=vila(S.base),em=(l,s)=>l.some(v=>v.x==s.d.x&&v.z==s.d.z);structs=structs.filter(s=>!(em(antiga,s)||em(nova,s))||(scene.remove(s.m),false));lote=true;for(const v of nova)makeStruct({...v,l:1});lote=false;relink();S.vilaB=S.base}
 const nivel=t=>(S.def||{})[PARTE[t]]||1;
@@ -1191,7 +1191,7 @@ const failV=fail;fail=function(){S.vila=0;failV()};
 {const b=document.createElement('button');b.dataset.k='canhao';b.textContent='Canhão 120';b.onclick=()=>{if(mode!='canhao'){mode='canhao';return msg('Ande até o local e toque de novo')}const p=spot();if(!free(p))return msg('Não dá para construir aí');if(S.gold<120)return msg('Ouro insuficiente');S.gold-=120;makeStruct({t:'canhao',x:p.x,z:p.z,l:1});if(!running)store()};$('build').prepend(b)}
 const twS=towersAI;towersAI=function(dt){twS(dt);for(const s of structs){if(s.d.t!='canhao'||s.cd>0)continue;const e=near(s.m.position,13)[0];if(!e)continue;s.cd=2.4;const to=V(e.m.position,.6),dmg=30*(1+.45*(s.d.l-1))*(1+.05*(S.wave-1));snd('boom',.4);smoke(s.m.position,1.5,1.6);launch(orb(0x222226,.45),V(s.m.position,1.6),()=>to,.45,'#ffb000',()=>{ring(to,2.5,0xff8a1a);smoke(to,2,.6);near(new THREE.Vector3(to.x,0,to.z),2.5).forEach(o=>hit(o,dmg))})}};
 upgrade=function(){};
-const maxS=s=>BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul();
+var maxS=s=>BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul();
 function consertar(){const falta=vila(S.base).filter(v=>!structs.some(s=>s.d.x==v.x&&s.d.z==v.z)&&free(v));return{falta,custo:Math.ceil(falta.reduce((a,v)=>a+BUILD[v.t].g*.6,0)+structs.reduce((a,s)=>a+Math.max(0,maxS(s)-s.hp)*.05,0))}}
 function oficina(){frame('Oficina');const l=el('div',inv,'','scroll'),{falta,custo}=consertar();
  const r=btn(l,`<b>🔧 Reparar tudo</b><br><small>${custo?custo+' de ouro, reconstrói '+falta.length+(running?'. Só entre as waves':''):'Nada a reparar'}</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it');r.disabled=!custo||running||S.gold<custo;
