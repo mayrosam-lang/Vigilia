@@ -343,6 +343,54 @@ const TESTES = {
     confere(!r.length, r.join('; '));
   },
 
+  // Combate: cada habilidade tem execução própria, a força combinada não muda, nada fica sobrando na cena
+  async combate({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], sorte = Math.random, { TAB, FORMAS, COMBO } = COMBATE;
+      for (const c in CLASSES) {
+        if (!TAB[c] || TAB[c].length != SK[c].length) { ruins.push(c + ': tabela incompleta'); continue; }
+        const vistos = new Set(); TAB[c].forEach((t, i) => { if (!FORMAS[t.f]) ruins.push(c + ': forma ' + t.f + ' não existe'); const k = JSON.stringify(t); if (vistos.has(k)) ruins.push(`${c}: ${SK[c][i][0]} repete outra`); vistos.add(k); });
+        const l = COMBO[c].slice(1), m = l.slice(0, 4).map(x => +x.split(' ')[1]); if (CLASSES[c].atk == 'melee' && Math.abs(m.reduce((a, b) => a + b, 0) - 4) > .01) ruins.push(c + ': média do combo mudou');
+      }
+      if (new Set(Object.values(COMBO).map(l => l.join('|'))).size != Object.keys(CLASSES).length) ruins.push('combo repetido entre classes');
+      const prepara = (c, d) => { load(fresh(c)); S.lvl = 30; S.core = 1e9; golpes = combo = 0; buffs = {}; running = true; queue = ['orc']; while (queue.length) spawn(); queue = ['orc']; hero.position.set(0, 0, -50); hero.rotation.y = Math.PI; enemies.forEach(e => { e.hp = e.max = 1e9; e.stun = 99; e.esqT = 1e15; e.t = { ...e.t, res: {} }; e.m.position.set(0, 0, -50 - d); }); mana = 999; spawnT = 99; },
+        anda = n => { for (let i = 0; i < n; i++) { spawnT = 9; comboT = combo = 0; enemies.forEach(e => { e.stun = 99; e.burn = 0; e.veneno = null; if (fixo) e.m.position.copy(fixo); }); update(.033); } };
+      Math.random = () => .6; let fixo;
+      for (const c in CLASSES) for (let i = 0; i < 10; i++) {
+        const [nome, , , , o] = SK[c][i], d = CLASSES[c].atk == 'melee' ? 2.2 : 3.5; prepara(c, d); const P = power(), e = enemies[0]; fixo = e.m.position.clone();
+        try { cast(i, o.aim ? new THREE.Vector3(0, 0, -50 - d) : undefined); for (let n = 0; n < 9; n++) { allies.forEach(a => a.t = -1); anda(30); } } catch (x) { ruins.push(`${c} ${nome}: ${x.message}`); continue; }
+        const f = (1e9 - e.hp) / P, espera = o.roll || ['buff', 'summon', 'clone'].includes(o.v) ? null : o.v == 'heal' ? (o.r ? 3 : 0) : o.k;
+        if (espera !== null && Math.abs(f - espera) > .06 * espera + .05) ruins.push(`${c} ${nome}: causou ${f.toFixed(2)} e devia ${espera}`);
+        if (COMBATE.acoes.some(a => a.dur < 8)) ruins.push(`${c} ${nome}: ação sem fim`); if (hero.position.y || !hero.visible) ruins.push(`${c} ${nome}: herói fora do lugar`);
+      }
+      for (const c in CLASSES) { const m = CLASSES[c].atk == 'melee'; prepara(c, m ? 1.8 : 4); fixo = enemies[0].m.position.clone(); const P = power(), n = m ? 5 : 6; for (let k = 0; k < n; k++) { atkCd = 0; combo = 0; attack(); anda(20); } const f = (1e9 - enemies[0].hp) / P, q = m ? 6.2 : 6; if (Math.abs(f - q) > .1) ruins.push(`${c}: combo básico causou ${f.toFixed(2)} e devia ${q}`); }
+      fixo = null;
+      // fila: pedir pouco antes da recarga acabar executa assim que puder; cedo demais, não
+      prepara('guerreiro', 2); cds[0] = .3; skill(0); anda(15); if (!(cds[0] > 1)) ruins.push('fila não executou'); cds[0] = 3; skill(0); if (COMBATE.fila) ruins.push('fila guardou pedido cedo demais');
+      // escudo: segura o dano antes da vida
+      prepara('mago', 9); hp = maxHp(); cast(9); const v = COMBATE.escudo; hurtHero(5); if (!(v > 0) || hp < maxHp() - .01 || !(COMBATE.escudo < v)) ruins.push('escudo não segurou o dano');
+      // amigos no coop: o desenho de cada golpe e habilidade não causa dano nem deixa resto
+      prepara('mago', 4); for (const c in CLASSES) { const f = { m: figure(CLASSES[c].c, 1), c, a: 0 }; f.m.position.set(2, 0, -50); const v = enemies[0].hp, h = hp; try { for (let n = 1; n < 7; n++) { coDesenha(f, 'a', n, 0, -54); anda(4); } for (let i = 0; i < 10; i++) { coDesenha(f, 'c', i, 0, -54); anda(i % 3 ? 8 : 40); } anda(330); } catch (x) { ruins.push('amigo ' + c + ': ' + x.message); } if (v - enemies[0].hp > 1) ruins.push('desenho do amigo causou dano: ' + c); if (COMBATE.acoes.length) ruins.push('desenho do amigo sobrou: ' + c); scene.remove(f.m); }
+      Math.random = sorte; return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+
+  // Arte e painel: um ícone e uma splash art por habilidade, sem repetir, sem imagem quebrada, com ficha completa
+  async arte({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(async () => {
+      render3d = () => {}; const ruins = [], ic = new Map(), sp = new Map();
+      for (const c in CLASSES) { load(fresh(c)); S.lvl = 20; for (let i = 0; i < 10; i++) { const n = c + ' ' + SK[c][i][0];
+        for (const [m, u] of [[ic, COMBATE.icone(c, i)], [sp, COMBATE.splash(c, i)]]) { if (!/^data:image/.test(u) || u.length < 3000) ruins.push('imagem vazia: ' + n); if (m.has(u)) ruins.push(n + ' igual a ' + m.get(u)); m.set(u, n); }
+        const t = explain(i); if (/undefined|NaN|null/.test(t)) ruins.push('ficha incompleta: ' + n); } }
+      load(fresh('mago')); S.lvl = 30; bagPanel(); const b = [...inv.querySelectorAll('button')].find(x => x.textContent == 'Habilidades'); if (!b) return ['aba Habilidades não aparece'];
+      b.onclick(); for (let i = 0; i < 10; i++) { inv.querySelectorAll('.hab .lst button')[i].onclick(); const l = [...inv.querySelectorAll('.hab img')]; await Promise.all(l.map(m => m.decode().catch(() => ruins.push('imagem quebrada no painel')))); if (l.length != 11) ruins.push('painel com ' + l.length + ' imagens'); }
+      for (const f of ['talents', 'bagPanel', 'classTab']) { window[f](); const q = [...inv.querySelectorAll('button')].filter(x => x.textContent == 'Habilidades').length; if (q != 1) ruins.push(f + ': ' + q + ' abas Habilidades'); }
+      detail('druida'); if ($('menu').querySelectorAll('.habs img').length != 10) ruins.push('escolha de personagem sem os ícones'); return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+
   // Opções gráficas: mudam só o desenho. O dano de todas as habilidades é igual com tudo ligado e tudo desligado
   async graficos({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {

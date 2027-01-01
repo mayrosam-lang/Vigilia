@@ -43,7 +43,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Sistema | Dados | Funções |
 |---|---|---|
 | Classes (20) | `CLASSES`, `NEW`, `BAL`, `LORE`, `PAS` | `buildHero`, `figure`, `weapon`, `dress` |
-| Habilidades (10 por classe) | `DEF`, `EXTRA`, `NOVAS`, `SK`, `MOTIVOS` | `skill`, `cast`, `motivo`, `afeta` |
+| Habilidades (10 por classe) | `DEF`, `EXTRA`, `NOVAS`, `SK`, `MOTIVOS`, `TABELA` | `skill`, `cast`, `motivo`, `afeta`, `FORMAS` |
 | Dano | `BAL`, `KIT`, `EL`, `RG`, `SETS` | `power`, `B(atributo)`, `strike`, `hit`, `heavy`, `runaGolpe`, `hurtHero` |
 | Talentos e vantagens | `CT`, `CR`, `CR2`, `ASC`, `PERKS` | `talents`, `classTab` |
 | Itens (14 espaços) | `SL`, `BASEV`, `MODELOS`, `SHOP`, `PECA` | `makeItem`, `give`, `loot`, `equip`, `shop`, `bagPanel` |
@@ -103,3 +103,15 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 ## Movimento das invocações
 
 `tropa(dt)` decide alvo e dano; `formacao()` dá a cada invocação uma vaga fixa em duas alas atrás do dono (grandes ao lado, corredor da câmera livre); `andaT()` move com aceleração, separação e desvio de obstáculos (`livreT`, `retaT`) e, sem caminho reto, segue as `migalhas` (passos do dono). Só reaparece ao lado do dono a mais de 24 m ou presa por 3 s. Os clones do shinobi usam o mesmo `andaT`. Limites: `raise` (10) e `maxTropa()` (2 a 6), iguais aos de antes.
+
+## Combate e arte das habilidades (último bloco do `index.html`, dentro de uma função; acesso por `window.COMBATE`)
+
+- **`acao(dur, passo, fim, presa)`**: tudo que dura (golpe, projétil, área). `presa` cancela se o herói morrer. `limpaAcoes` roda ao carregar e ao ir ao menu.
+- **`TABELA`**: que forma cada habilidade usa, na ordem de `SK`, com opções (`giro v=2`). Nenhuma se repete dentro da classe. `SK` continua dona de força, área, recarga e nível.
+- **`FORMAS`**: uma função por jeito de executar. A soma das frações recebidas por quem fica na área é 1: a força total é sempre a de `SK`. `cast` base só cobra recarga e energia e cuida de buff e invocação.
+- **`contexto(...)`**: `real` é falso para os amigos no coop. Aí a mesma forma só desenha, sem dano, cura ou movimento.
+- **`COMBO`**: ataque básico de cada classe. Passos com média 1 e um último golpe de 2,2 em volta. `golpeBasico` é chamado por `attack`.
+- **`POSE` / `posa(g, tipo, dur)`**: poses por cima da animação de andar.
+- **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
+- **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
+- Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
