@@ -415,7 +415,7 @@ elmo:['elmo','Elmo de Guerra','+20% vida',260,{hp:.2},1],capuz:['elmo','Capuz do
 anel:['anel','Anel de Rubi','+12% dano',280,{dmg:.12},1],selo:['anel','Selo Arcano','habilidades 15% mais rápidas',900,{cdr:.15},2],eterno:['anel','Anel Eterno','+30% dano, +10% crítico',3200,{dmg:.3,crit:.1},4],
 alado:['botas','Grevas Aladas','+30% de velocidade',1400,{spd:.3},3],fenix:['amuleto','Coração de Fênix','+40% vida, +15% dano',2600,{hp:.4,dmg:.15},4]});
 const RUNES={tempera:['Têmpera','+6% de dano',{dmg:.06},1],reforco:['Reforço','+8% de vida',{hp:.08},1],fio:['Fio mortal','+2% de crítico',{crit:.02},2],leveza:['Leveza','+2% de velocidade',{spd:.02},3],sangria:['Runa vampírica','rouba +1% de vida',{ls:.01},4]};
-const SPEC={ataque:['Caminho da Fúria','+30% de dano',{dmg:.3}],guarda:['Caminho do Guardião','+45% de vida e 4% de roubo',{hp:.45,ls:.04}],mestre:['Caminho do Mestre','habilidades 25% mais rápidas',{cdr:.25}]};
+const SPEC={ataque:['Caminho da Fúria','+30% de dano. Para quem quer matar rápido: fortalece o ataque básico, o golpe forte e o dano das habilidades. Não dá defesa, então esquive e bloqueie bem. Bom contra chefes e em grupo com um tanque.',{dmg:.3}],guarda:['Caminho do Guardião','+45% de vida e 4% de roubo de vida. Para aguentar na linha de frente e jogar sozinho: parte do dano causado volta como vida. Mata mais devagar que a Fúria. Bom para defender o núcleo em ondas longas.',{hp:.45,ls:.04}],mestre:['Caminho do Mestre','Habilidades recarregam 25% mais rápido. Para quem joga em volta das habilidades: mais controle, área e invocações em uso. Não aumenta vida nem o dano de cada golpe.',{cdr:.25}]};
 const B0=B;B=function(k){let v=B0(k);for(const id in S.runes)v+=(RUNES[id][2][k]||0)*S.runes[id];if(S.spec)v+=SPEC[S.spec][2][k]||0;return v};
 const deco=new THREE.Group();scene.add(deco);
 function applyBase(){deco.children.slice().forEach(o=>deco.remove(o));const a=half()+1;
@@ -426,11 +426,35 @@ function applyBase(){deco.children.slice().forEach(o=>deco.remove(o));const a=ha
 function buildShop(k,h){const lv=S[k],cost=350*lv*lv,max=S.base+1;return[`<b>Melhorar construção</b> Nv ${lv}<br><small>${lv>=5?'Nível máximo':lv>=max?'Evolua a Base primeiro':cost+' de ouro'}</small>`,lv>=5||lv>=max||S.gold<cost,()=>{S.gold-=cost;S[k]++;applyBase();changed();shop(h)}]}
 $('bBase').onclick=()=>playing&&basePanel();
 $('bTal').onclick=()=>playing&&talents();
-const up1=update;update=function(dt){up1(dt);if(!playing)return;buffT-=dt;
- allies=allies.filter(a=>{a.t-=dt;a.cd-=dt;const e=near(a.m.position,40).sort((x,y)=>x.m.position.distanceTo(a.m.position)-y.m.position.distanceTo(a.m.position))[0];
-  if(e){const p=a.m.position,dx=e.m.position.x-p.x,dz=e.m.position.z-p.z,d=Math.hypot(dx,dz);a.m.rotation.y=Math.atan2(dx,dz);if(a.fixed){if(d<=12&&a.cd<=0){a.cd=.8;shot(p,e.m.position,0xffd23f);pop(e.m.position,'glow','','#ffd23f',1.4,.15);hit(e,power()*a.p)}}else if(d>1.6){p.x+=dx/d*4*dt;p.z+=dz/d*4*dt}else if(a.cd<=0){a.cd=.8;a.m.userData.swing=.25;pop(e.m.position,'slash','','#b06bff',2.4,.15);hit(e,power()*a.p)}}
-  anim(a.m,dt);if(a.t<=0)scene.remove(a.m);return a.t>0})};
-const load2=load;load=function(d){d.base=d.base||1;d.cab=d.cab||1;d.forj=d.forj||1;d.runes=d.runes||{};S=d;allies.forEach(a=>scene.remove(a.m));allies=[];buffT=0;load2(d);cds=[0,0,0,0,0,0];applyBase()};
+// ===== invocações: guarda ao redor do invocador e força ligada ao personagem =====
+const maxTropa=()=>Math.min(6,2+Math.floor(S.lvl/5));
+const bonusInv=()=>{const v=Math.max(0,B('inv'));return 1+.6*v/(v+1)};
+function tropa(dt){
+ while(allies.length>maxTropa())scene.remove(allies.shift().m);
+ if(!allies.length)return;
+ const H=hero.position,peso=a=>a.m.scale.x>1.5?2.5:1,total=Math.max(4,allies.reduce((s,a)=>s+peso(a),0));
+ const rank=SK[S.cls].reduce((s,k,i)=>s+(k[4].v=='summon'?T('m'+i):0),0);
+ // dano por segundo do exército inteiro: de 36% a 70% do ataque básico, antes dos talentos
+ const forca=Math.min(.7,.35+.012*S.lvl)/CLASSES[S.cls].cd*(1+.03*Math.min(rank,10))*bonusInv();
+ const alvos=near(H,6.5),giro=performance.now()/4000,passo=6*(1+B('spd'))+3;
+ allies=allies.filter((a,i)=>{a.t=Math.min(a.t,30)-dt;a.cd-=dt;
+  const p=a.m.position,dano=power()*forca*.8*peso(a)/total;
+  if(a.fixed){const e=near(p,12)[0];if(e&&a.cd<=0){a.cd=.8;shot(p,e.m.position,0xffd23f);pop(e.m.position,'glow','','#ffd23f',1.4,.15);hit(e,dano)}}
+  else{const ang=giro+i*6.283/allies.length,raio=peso(a)>1?3.2:2.2;
+   let x=H.x+Math.sin(ang)*raio,z=H.z+Math.cos(ang)*raio,e=null,bd=1e9;
+   for(const o of alvos){const d=o.m.position.distanceTo(p);if(!o.dead&&d<bd){bd=d;e=o}}
+   let alcance=.15;
+   if(e){x=e.m.position.x;z=e.m.position.z;alcance=1.2+e.t.s*.4}
+   // o destino nunca passa de 5 m do invocador
+   const lx=x-H.x,lz=z-H.z,l=Math.hypot(lx,lz);if(l>5){x=H.x+lx/l*5;z=H.z+lz/l*5}
+   if(Math.hypot(p.x-H.x,p.z-H.z)>10){smoke(p,1.5,1);p.set(H.x+Math.sin(ang)*raio,0,H.z+Math.cos(ang)*raio)}
+   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+   if(d>(e?.3:.15)&&!(e&&bd<=alcance)){const s=Math.min(d,passo*dt);p.x+=dx/d*s;p.z+=dz/d*s;a.m.rotation.y=Math.atan2(dx,dz)}
+   else if(!e)a.m.rotation.y=hero.rotation.y;
+   if(e&&e.m.position.distanceTo(p)<=alcance){a.m.rotation.y=Math.atan2(e.m.position.x-p.x,e.m.position.z-p.z);if(a.cd<=0){a.cd=.8;a.m.userData.swing=.25;pop(e.m.position,'slash','','#b06bff',2.4,.15);hit(e,dano)}}}
+  anim(a.m,dt);if(a.t<=0)scene.remove(a.m);return a.t>0})}
+const up1=update;update=function(dt){up1(dt);if(!playing)return;buffT-=dt;tropa(dt)};
+const load2=load;load=function(d){d.base=d.base||1;d.cab=d.cab||1;d.forj=d.forj||1;d.runes=d.runes||{};S=d;for(const k of ['forca','crit','critdmg','sangue','vigor','roubo','agil','recarga','guarda','folego','area','energia'])delete(S.tal||{})[k];allies.forEach(a=>scene.remove(a.m));allies=[];buffT=0;load2(d);cds=[0,0,0,0,0,0];applyBase()};
 // instanciamento + materiais PBR
 const BOLA=new THREE.SphereGeometry(.5,10,7);
 function inst(geo,color,n,place){const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.85,metalness:0}),n),d=new THREE.Object3D();for(let i=0;i<n;i++){const[x,y,z,sx,sy,sz]=place(i);d.position.set(x,y,z);d.scale.set(sx,sy,sz);d.rotation.y=i;d.updateMatrix();m.setMatrixAt(i,d.matrix)}m.receiveShadow=true;scene.add(m);return m}
@@ -562,7 +586,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}
   if(e.abil<=0&&(e.boss||t.elite||t==ENEMY.demonio)&&d>5){e.abil=8;e.rush=.9;ring(p,2.5,0xff2222)}
   if(e.abil<=0&&(t==ENEMY.golem||e.boss)&&(target&&d<=reach+1||dh<6)){e.abil=7;ring(p,6,0xff2222);msg('Pancada no chão! Esquive',1);setTimeout(()=>{if(e.dead||!running||paused)return;boom(p,5);if(hero.position.distanceTo(p)<6)hurtHero(dmg*1.2);for(const s of structs)if(s.m.position.distanceTo(p)<5)s.hp-=dmg*2},900)}
   if(e.boss&&((k<.66&&e.called<1)||(k<.33&&e.called<2))){e.called++;queue.unshift('goblin','goblin','lobo','esqueleto');msg('O chefe chamou reforços!',2);snd('horn')}}}
-function towersAI(dt){for(const s of structs){const t=BUILD[s.d.t];s.cd-=dt;const max=t.hp*(1+(s.d.l-1)*.5)*tierMul(),k=s.hp/max,stage=k<.33?2:k<.66?1:0;
+function towersAI(dt){for(const s of structs){const t=BUILD[s.d.t];s.cd-=dt;const max=t.hp*(1+(s.d.l-1)*.5)*tierMul(s.d.t),k=s.hp/max,stage=k<.33?2:k<.66?1:0;
   if(s.stage===undefined)s.stage=0;while(s.stage<stage){s.stage++;for(let i=0;i<5;i++){const c=part(BOX,0x1a1410,.07,.5+Math.random()*.5,.05,rnd(1.4),.4+Math.random()*1.4,s.d.t=='muro'?.47:.78,s.m,0);c.rotation.z=rnd(2)}debris(s.m.position,t.c,8,4,1.5);snd('break',.5)}
   if(stage&&Math.random()<dt*(stage*2)){smoke(s.m.position,1.1,2);if(stage>1)pop(s.m.position,'glow','','#ff6a1a',1.2,.3,1.6)}
   if(!t.dmg||s.cd>0)continue;const l=near(s.m.position,t.r);if(!l.length)continue;s.cd=t.cd;if(stage>1&&Math.random()<.3){debris(s.m.position,0xffd23f,4,3,2.4);continue}
@@ -605,7 +629,7 @@ const an1=anim;anim=function(g,dt){an1(g,dt);const u=g.userData;if(!u.limbs)retu
 const u7=update;update=function(dt){u7(dt);for(const e of enemies)if(!e.deco){e.deco=1;monster(e)}};
 // ===== itens: catálogo, ícones e sistema único =====
 Object.assign(SN,{fire:'fogo',ice:'gelo',chain:'raio em cadeia'});
-const CAT={'Armas':['arma','secundaria'],'Defesa':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia']},TIER=['de Couro','de Ferro','de Aço','Rúnico','Dracônico'],TC2=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb46bff,0xff5a2a],SEC={elmo:'def',armadura:'hp',calcas:'def',botas:'def',luvas:'crit',arma:'crit',secundaria:'as',escudo:'hp',anel:'dmg',amuleto:'hp',reliquia:'dmg'};
+const CAT={'Armas':['arma','secundaria'],'Defesa':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia','cinto','pulseira','brinco']},TIER=['de Couro','de Ferro','de Aço','Rúnico','Dracônico'],TC2=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb46bff,0xff5a2a],SEC={elmo:'def',armadura:'hp',calcas:'def',botas:'def',luvas:'crit',arma:'crit',secundaria:'as',escudo:'hp',anel:'dmg',amuleto:'hp',reliquia:'dmg'};
 const SHOP=[];for(const slot in SEC)TIER.forEach((n,i)=>{const a=SL[slot][1],b=SEC[slot];SHOP.push({id:slot+i,name:`${SL[slot][0]} ${n}`,slot,r:i,req:i+1,price:40+90*(i+1)*(i+1),up:0,col:TC2[i],st:{[a]:BASEV[a]*(1+(i+1)*.7),[b]:BASEV[b]*(1+i*.5)}})});
 for(const[id,[slot,name,,price,st,req=1]]of Object.entries(ITEMS))SHOP.push({id,name,slot,r:Math.min(4,req),req,price,up:0,col:COL[id]||TC2[req-1],st,special:1});
 const nm=it=>it.name||`${SL[it.slot][0]} ${RN[it.r]}`,colOf=it=>it.col||[0xaaaaaa,0x44cc55,0x4499ff,0xbb55ff,0xffaa22,0xff4444,0x33dddd][it.r],hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -671,7 +695,7 @@ $('bTal').onclick=()=>playing&&talents();
 const KINDS=[['as','luvas','Celeridade'],['as','anel','Frenesi'],['dmg','anel','Poder'],['hp','amuleto','Vitalidade'],['def','escudo','Bastião'],['crit','amuleto','Precisão'],['spd','botas','Vento'],['cdr','reliquia','Sabedoria'],['ls','reliquia','Vampiro'],['regen','amuleto','Renovação'],['as','arma','Fúria'],['hp','armadura','Colosso']];
 for(const[k,slot,n]of KINDS)for(let t=1;t<=5;t++)SHOP.push({id:n+t,name:`${SL[slot][0]} de ${n} ${['I','II','III','IV','V'][t-1]}`,slot,r:t-1,req:t,price:60+100*t*t,up:0,col:TC2[t-1],st:{[k]:BASEV[k]*(1+t*.9)}});
 // ===== muros conectados, portão e evolução das construções =====
-const tier=()=>Math.min(3,Math.floor(((S&&S.base||1)-1)/1.5)),tierMul=()=>1+.35*tier();
+const tier=()=>Math.min(3,Math.floor(((S&&S.base||1)-1)/1.5)),tierMul=t=>['flechas','gelo','canhao'].includes(t)?1:1+.35*tier();
 const PM=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),TM=[PM(0x8a5a2b,0,.9),PM(0x9b968c,0,.85),PM(0x7d8794,.8,.35),PM(0x6fd8e8,.5,.2)],MNAME=['madeira','pedra','metal','cristal'];
 BUILD.portao={n:'Portão',g:40,hp:550,c:0x6b4a2a};
 const solid=(x,z)=>structs.find(s=>(s.d.t=='muro'||s.d.t=='portao')&&s.d.x==x&&s.d.z==z);
@@ -681,12 +705,12 @@ function skin(s){const d=s.d,g=s.m,m=TM[tier()],b=(sx,sy,sz,x,y,z,mt=m,p=g)=>{co
   else{for(const k of[-.85,.85])b(.4,h+.5,.5,ax?k:0,(h+.5)/2,ax?0:k);b(ax?2:.4,.3,ax?.4:2,0,h+.6,0);s.doors=[-1,1].map(k=>{const j=new THREE.Group();j.position.set(ax?k*.7:0,0,ax?0:k*.7);j.rotation.y=ax?0:Math.PI/2;g.add(j);b(.7,h,.16,(ax?-k:k)*.35,h/2,0,TM[0],j);j.userData.k=ax?k:-k;j.userData.base=j.rotation.y;return j})}}
  else if(d.t!='armadilha'&&tier()){if(s.extra)g.remove(s.extra);const e=s.extra=new THREE.Group();g.add(e);for(let i=0;i<tier()*2;i++){const a=i*6.283/(tier()*2);b(.22,.5,.22,Math.cos(a)*.85,2.6,Math.sin(a)*.85,m,e)}b(1.7,.16,1.7,0,1,0,m,e)}}
 let lote=false;const relink=()=>lote||structs.forEach(s=>{if(s.d.t=='muro'||s.d.t=='portao')skin(s)});
-const mk8=makeStruct;makeStruct=function(d){mk8(d);const s=structs[structs.length-1];s.hp*=tierMul();if(d.t=='muro'||d.t=='portao')relink();else skin(s)};
+const mk8=makeStruct;makeStruct=function(d){mk8(d);const s=structs[structs.length-1];s.hp*=tierMul(d.t);if(d.t=='muro'||d.t=='portao')relink();else skin(s)};
 {const b=document.createElement('button');b.dataset.k='portao';b.textContent='Portão 40';b.onclick=()=>{if(mode=='portao'){const p=spot();if(!free(p))return msg('Não dá para construir aí');if(S.gold<40)return msg('Ouro insuficiente');S.gold-=40;makeStruct({t:'portao',x:p.x,z:p.z,l:1});if(!running)store()}else{mode='portao';msg('Ande até o local e toque de novo',2)}};$('build').prepend(b)}
 const ab8=applyBase;applyBase=function(){ab8();const t=tier(),m=TM[t],put=(geo,sx,sy,sz,x,y,z,mt=m)=>{const o=part(geo,0xffffff,sx,sy,sz,x,y,z,deco);o.material=mt};
  for(const{x,z}of[SHOPS[0],SHOPS[1]]){put(BOX,3.8,.25,3.4,x,.12,z);if(t>0)for(const k of[-1.8,1.8])put(CYL,.35,2.6,.35,x+k,1.3,z-1.4);if(t>1)put(SPIKE,.8,1.4,.8,x,4.3,z)}
  for(const s of structs)skin(s);msg(`Construções de ${MNAME[t]}`,1.5)};
-$('bFix').onclick=()=>{const s=playing&&nearest();if(!s)return msg('Chegue perto de uma estrutura');const max=BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul(),cost=Math.ceil((max-s.hp)*.08);if(cost<=0)return msg('Sem danos');if(S.gold<cost)return msg(`Precisa de ${cost} de ouro`);S.gold-=cost;structs.splice(structs.indexOf(s),1);scene.remove(s.m);makeStruct(s.d);msg('Reparado')};
+$('bFix').onclick=()=>{const s=playing&&nearest();if(!s)return msg('Chegue perto de uma estrutura');const max=BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul(s.d.t),cost=Math.ceil((max-s.hp)*.08);if(cost<=0)return msg('Sem danos');if(S.gold<cost)return msg(`Precisa de ${cost} de ouro`);S.gold-=cost;structs.splice(structs.indexOf(s),1);scene.remove(s.m);makeStruct(s.d);msg('Reparado')};
 // ===== temas de inimigos a cada 10 waves =====
 const THEMES=[['Horda Verde',null,'Morvak'],['Mortos do Gelo',0x9fd8f0,'Ysra'],['Legião de Brasa',0xd2491e,'Ignar'],['Praga do Pântano',0x8aa52a,'Grulm'],['Corte Sombria',0x5a2a8a,'Nyx'],['Filhos da Areia',0xd9b25a,'Sethar'],['Colossos de Ferro',0x6a7484,'Kor'],['Aberrações Rubras',0xa8124a,'Vhal']];
 let th=0;const themeOf=w=>Math.floor((w-1)/10),bossName=w=>THEMES[themeOf(w)%8][2];
@@ -784,12 +808,17 @@ elementalista:'Brasa,🔥,fire:1,dmg:.05;Geada,❄️,ice:1,area:.05;Centelha,�
 cavaleiro_arcano:'Runa de lâmina,🔷,dmg:.05;Runa de guarda,🛡️,def:.02,hp:.03;Runa de mente,🔮,cdr:.03,mana:6;Espada estelar,✨,dmg:.2,cdr:.2,area:.2'};
 Object.assign(CLASSES.engenheiro,{atk:'melee',range:3,hp:200,dmg:24,cd:.55});Object.assign(CLASSES.ladino,{atk:'melee',range:2.8,hp:160,dmg:17,cd:.36});LORE.engenheiro=LORE.engenheiro.replace('Combate direto fraco','Alcance curto');
 const CT={};for(const k in CTS)CT[k]=CTS[k].split(';').map(t=>{const[n,ic,...b]=t.split(',');return{n,ic,b:b.map(x=>{const[a,v]=x.split(':');return[a,+v]})}});
+const CR={guerreiro:'Armas:Braço pesado d,Arco amplo e,Quebra-ossos c,Carnificina d+e|Baluarte:Pele de ferro f,Fôlego de batalha h,Recompor g,Inabalável h+f|Comando:Grito de guerra a,Marcha s,Tática r,General a+r',arqueiro:'Precisão:Mira firme c,Flecha longa l,Ponta de aço d,Tiro perfeito c+l|Ritmo:Saque rápido a,Aljava leve r,Passo ágil s,Chuva sem fim a+r|Selva:Flecha incendiária F,Couro de caça h,Seiva curativa g,Senhor da mata h+s',mago:'Fogo:Faísca F,Combustão d,Explosão ígnea e,Sol interior d+e|Gelo:Toque frio I,Barreira glacial f,Vigor gélido h,Inverno eterno f+e|Arcano:Estudo r,Poço de mana m,Alcance místico l,Onisciência r+m',assassino:'Lâminas:Adaga afiada d,Corte veloz a,Jugular c,Mil cortes a+c|Sombras:Passo mudo s,Truque sombrio r,Esquivo f,Espectro s+r|Veneno:Peçonha F,Sangria v,Antídoto h,Praga d+v',swordmaster:'Iaijutsu:Saque relâmpago c,Corte limpo d,Lâmina estendida l,Um só corte c+d|Fluxo:Cadência a,Passos circulares s,Dança de aço e,Redemoinho a+e|Disciplina:Postura f,Meditação r,Respiração g,Mente vazia r+f',necromante:'Exército:Ossos fortes i,Ritual veloz r,Cova ampla e,Horda eterna i+r|Alma:Dreno v,Essência m,Praga negra d,Ceifa de almas d+v|Carne morta:Cadáver rijo h,Carapaça óssea f,Necrose I,Filactéria h+g',fuzileiro:'Atirador:Mira telescópica l,Ponto fraco c,Calibre alto d,Franco fatal c+d|Metralha:Ferrolho liso a,Recarga tática r,Estilhaços e,Tempestade de chumbo a+e|Sobrevivência:Colete f,Ração h,Botas de campanha s,Veterano de guerra h+f',berserker:'Sede:Mordida de aço v,Carne crua h,Cicatrizar g,Imortal h+v|Frenesi:Machados soltos a,Investida s,Urro r,Descontrole a+s|Massacre:Força bruta d,Golpe cego c,Varredura e,Aniquilar d+c',ceifador:'Foice:Fio lunar d,Cabo longo l,Colheita ampla e,Grande ceifa d+e|Almas:Sorver v,Eco espectral r,Lamento m,Devorador v+r|Morte:Presságio c,Mortalha f,Frio do túmulo I,Juízo final c+d',ninja:'Shuriken:Arremesso longo l,Fio de vento d,Mãos de relâmpago a,Chuva de estrelas a+l|Ninjutsu:Selos rápidos r,Clone firme i,Fogo ninja F,Arte proibida r+i|Furtivo:Pés leves s,Ponto cego c,Substituição f,Fantasma da folha s+c',ladino:'Golpes sujos:Punhalada d,Olho vivo c,Rasteira I,Traição d+c|Agilidade:Dedos leves a,Fuga s,Jeitinho r,Intocável a+s|Truques:Bomba de fumaça e,Frasco ardente F,Elixir roubado g,Golpe de mestre e+r',engenheiro:'Máquinas:Engrenagens i,Manutenção r,Sensores l,Autômato supremo i+r|Explosivos:Carga extra e,Napalm F,Detonador d,Demolição e+d|Oficina:Armadura caseira f,Reforço de placas h,Autorreparo g,Exotraje h+f',paladino:'Luz:Prece g,Aura ampla e,Devoção r,Milagre g+r|Escudo:Aço bento f,Corpo santo h,Resistência m,Fortaleza viva f+h|Juízo:Martelo sagrado d,Chama divina F,Fervor a,Ira celeste d+e',druida:'Fera:Garras d,Instinto a,Caçada s,Alfa d+a|Bosque:Raízes fundas h,Cortiça f,Orvalho g,Árvore anciã h+g|Matilha:Laço selvagem i,Chamado r,Espinhos e,Rei da floresta i+e',invocador:'Legiões:Contrato i,Fileiras e,Comando firme d,Hoste infinita i+d|Ritos:Círculo veloz r,Fonte etérea m,Glifo distante l,Grande ritual r+m|Vínculo:Partilha de vida h,Guardião ligado f,Retorno vital g,Alma dupla h+i',cavaleiro_sombrio:'Trevas:Aço maldito d,Onda negra e,Crueldade c,Eclipse d+e|Sangue:Pacto rubro v,Coração negro h,Regeneração g,Vampiro nobre v+h|Ferro:Placas negras f,Presença r,Passo pesado s,Muro sombrio f+h',monge:'Punhos:Palma dura d,Rajada a,Ponto de pressão c,Cem punhos a+d|Chi:Canalizar m,Onda de chi e,Fluidez r,Dragão interior r+e|Corpo:Pele de bronze f,Saúde plena h,Passo do vento s,Corpo de diamante f+g',elementalista:'Tempestade:Arco voltaico x,Vento veloz a,Trovão d,Olho do furacão x+a|Terra:Rocha viva f,Raiz mineral h,Tremor e,Montanha f+e|Harmonia:Ciclo r,Manancial m,Horizonte l,Equilíbrio r+d',cavaleiro_arcano:'Encantamento:Gume rúnico d,Chama ligada F,Pulso arcano e,Lâmina suprema d+e|Aegis:Égide f,Vitalidade rúnica h,Selo de cura g,Baluarte mágico f+h|Conjuração:Canalização r,Reserva m,Golpe veloz a,Arquicavaleiro r+a',shinobi:'Taijutsu:Punho veloz a,Chute pesado d,Portão do vigor h,Lótus oculto a+d|Ninjutsu:Bola de fogo F,Jutsu amplo e,Selos ágeis r,Jutsu lendário e+d|Sábio:Fluxo natural m,Regenerar g,Pele de sapo f,Modo sábio f+m'};
+const CV={d:['dmg',.04,'⚔️'],h:['hp',.05,'❤️'],f:['def',.015,'🛡️'],c:['crit',.02,'🎯'],a:['as',.03,'⚡'],s:['spd',.025,'🪶'],r:['cdr',.025,'⏳'],e:['area',.05,'⭕'],l:['alc',.05,'🔭'],i:['inv',.07,'👥'],v:['ls',.007,'🩸'],g:['regen',.0008,'🌿'],m:['mreg',.6,'🔋'],x:['chain',.04,'🌩️'],F:['fire',1,'🔥'],I:['ice',1,'❄️']};
+const CR2={guerreiro:'Golpe pesado d,Executor c,Ceifar fileiras e,Mestre de armas a,Titã da guerra d+c|Muralha viva f,Coração de ferro h,Segundo fôlego g,Última linha h,Fortaleza f+h|Estandarte r,Avanço s,Investida a,Voz de comando e,Lorde marechal d+r',arqueiro:'Flecha perfurante d,Olho de falcão c,Arco composto l,Calma letal c,Lenda do arco d+c|Dedos ágeis a,Flechas duplas d,Esquiva rolada s,Cadência r,Tempestade de flechas a+d|Instinto selvagem h,Ponta em brasa F,Ponta gélida I,Rastreador l,Guardião da floresta h+g',mago:'Brasa viva d,Meteorito e,Combustão instantânea r,Calor crescente d,Fênix d+e|Cristal de gelo f,Nevasca e,Lança glacial d,Pele de geada h,Zero absoluto f+d|Grimório m,Sobrecarga d,Eficiência r,Runas vivas l,Singularidade e+r',assassino:'Lâmina dupla d,Golpe fatal c,Dança das facas a,Precisão fria c,Senhor das lâminas d+c|Manto noturno s,Emboscada d,Desaparecer f,Reflexo sombrio r,Noite eterna s+c|Toxina forte d,Veneno vital v,Névoa tóxica e,Resistência a venenos h,Rei das pragas d+e',swordmaster:'Bainha veloz a,Meia-lua e,Estocada l,Fio perfeito c,Corte celestial d+c|Passo fluido s,Onda cortante e,Ritmo feroz a,Continuidade r,Tormenta de aço a+d|Equilíbrio f,Contra-ataque d,Calma h,Foco r,Santo da espada d+f',necromante:'Esqueletos de elite i,Gigante ósseo h,Arqueiros mortos l,Comando sombrio r,Rei dos mortos i+e|Sifão v,Sombra faminta d,Poço de almas m,Maldição ampla e,Devorador de almas d+v|Ossadura f,Sangue frio g,Armadura de crânios h,Toque pútrido d,Imortalidade h+v',fuzileiro:'Cano estriado l,Bala explosiva e,Bala perfurante d,Respiração presa c,Um tiro d+c|Cinto longo a,Supressão e,Superaquecer d,Gatilho mestre a,Metralha infernal a+d|Capacete f,Adrenalina s,Kit médico g,Trincheira h,Último soldado h+f',berserker:'Presas v,Vida roubada h,Fúria curativa g,Pele rasgada f,Besta eterna v+h|Sangue em fúria a,Carga s,Berro r,Ímpeto a,Frenesi total a+s|Crânio partido d,Redemoinho rubro e,Golpe brutal c,Esmagar d,Cataclismo d+e',ceifador:'Lâmina negra d,Meia-lua sombria e,Corrente da foice l,Colheita a,Fim de todos d+e|Alma presa m,Banquete v,Legião espectral r,Sussurros r,Senhor das almas v+d|Marca da morte c,Véu frio f,Sentença d,Passo fantasma s,Morte encarnada c+d',ninja:'Kunai afiada d,Leque de shuriken e,Arremesso certeiro c,Pulso veloz a,Mil estrelas a+d|Controle de chakra m,Clone duplo i,Chama do dragão F,Selos perfeitos r,Jutsu supremo e+r|Corrida na parede s,Golpe nas costas c,Cortina de fumaça f,Silêncio d,Lâmina invisível c+d',ladino:'Faca curva d,Ponto fraco c,Areia nos olhos f,Ganância a,Rei do beco d+c|Pés ligeiros s,Mão dupla a,Rolamento h,Sorte c,Sombra esquiva s+a|Engenhoca r,Bomba maior e,Lâmina envenenada d,Contrabando g,Grande assalto d+e',engenheiro:'Peças raras i,Robô blindado h,Robô artilheiro d,Linha de montagem r,Colosso mecânico i+d|Pólvora negra e,Ogiva d,Fragmentos c,Pavio curto r,Bomba suprema d+e|Solda f,Gerador m,Nanorreparo g,Liga leve s,Armadura titã h+f',paladino:'Bênção g,Luz curativa v,Chama sacra F,Fé renovada r,Arcanjo g+h|Placas sagradas f,Guardião h,Escudo refletor d,Voto firme f,Bastião divino f+h|Veredito d,Fúria santa a,Consagração e,Julgar c,Vingador celeste d+c',druida:'Presas longas d,Forma de urso h,Forma de lobo a,Faro c,Fera primordial d+v|Casca antiga f,Florescer g,Espinheiro e,Seiva densa h,Coração da mata g+h|Alcateia i,Lobo alfa d,Enxame r,Voz da natureza l,Senhor das feras i+d',invocador:'Novo contrato i,Criatura colossal h,Criaturas ferozes d,Círculo maior e,Exército planar i+e|Tinta arcana m,Invocação rápida r,Ritual longo l,Símbolos r,Portal supremo r+i|Elo forte h,Troca de dor f,Fluxo vital v,Sintonia g,Fusão de almas h+d',cavaleiro_sombrio:'Espada faminta d,Fenda sombria e,Sentença cruel c,Ódio a,Arauto do abismo d+e|Sede rubra v,Vigor profano h,Sangue vivo g,Juramento d,Lorde de sangue v+d|Elmo negro f,Aura opressora e,Couraça h,Marcha firme s,Cidadela negra f+h',monge:'Punho de pedra d,Palma explosiva e,Dedo perfurante c,Combinação a,Punho divino d+a|Meditar m,Esfera de chi d,Sopro interior r,Aura l,Nirvana r+e|Disciplina f,Corpo de ferro h,Passos da garça s,Cura interior g,Buda de ouro f+h',elementalista:'Relâmpago x,Ciclone e,Raio certeiro c,Carga estática a,Deus da tempestade x+d|Pedra densa f,Terremoto e,Estalactite d,Cristais h,Titã da terra f+h|Sintonia tripla r,Fogo interior F,Água serena g,Éter m,Senhor dos elementos d+e',cavaleiro_arcano:'Runa afiada d,Lâmina flamejante F,Lâmina gélida I,Gravação c,Espada lendária d+c|Barreira f,Manto rúnico h,Regeneração arcana g,Selo duplo f,Guardião eterno f+h|Circuito r,Explosão arcana e,Estocada mágica l,Condutor m,Mago de batalha d+r',shinobi:'Sequência a,Chute giratório e,Soco concentrado d,Treino duro h,Oito portões a+d|Chakra amplo m,Grande bola de fogo e,Dragão de água d,Mãos rápidas r,Técnica proibida d+r|Sintonia natural g,Punho do sapo d,Aura sábia h,Percepção c,Sábio dos seis caminhos f+d'};
+const ramos=c=>(CR[c]||'').split('|').filter(Boolean).map((r,j)=>{const[nome,l]=r.split(':');return{nome,t:(l+','+((CR2[c]||'').split('|')[j]||'')).split(',').filter(Boolean).map((t,i)=>{const p=t.lastIndexOf(' '),k=t.slice(p+1).split('+');return{n:t.slice(0,p),ic:CV[k[0]][2],b:k.map(x=>[CV[x][0],CV[x][1]*(x=='F'||x=='I'?1:[1,1,1,3,1,3,3,1,4][i])])}})}});
 // ascensão no nível 15
 const ASC={guerreiro:'Bastião:hp.35,def.12|Conquistador:dmg.3,area.2',arqueiro:'Franco-atirador:alc.3,crit.15|Ventania:as.3,spd.12',mago:'Senhor do fogo:fire1,dmg.3|Cronomante:cdr.25,mreg4',assassino:'Carrasco:crit.2,dmg.15|Fantasma:spd.2,as.2',swordmaster:'Duelista:dmg.3,crit.1|Dançarino:as.3,area.2',necromante:'Rei dos ossos:inv.6|Ceifa viva:ls.06,dmg.25',fuzileiro:'Atirador de elite:alc.3,dmg.25|Metralhador:as.35',berserker:'Titã:hp.45,def.08|Selvagem:as.25,ls.05',ceifador:'Juiz das almas:dmg.3,area.2|Eterno:hp.3,regen.008',ninja:'Mestre das sombras:inv.4,cdr.2|Relâmpago:as.25,chain.3',ladino:'Envenenador:fire1,dmg.25|Acrobata:spd.2,def.12',engenheiro:'Artilheiro:area.3,dmg.2|Autômato:inv.6',paladino:'Guardião:def.15,hp.25|Inquisidor:dmg.35,fire1',druida:'Fera:dmg.3,hp.25|Ancião:regen.01,area.25',invocador:'Conjurador:inv.6|Canalizador:dmg.3,cdr.15',cavaleiro_sombrio:'Vampiro:ls.08|Destruidor:dmg.3,area.2',monge:'Punho do dragão:dmg.3,fire1|Montanha:def.15,hp.3',elementalista:'Inverno:ice1,area.3|Tormenta:chain.5,as.2',cavaleiro_arcano:'Magoespada:dmg.25,cdr.15|Sentinela:def.12,hp.3'};
 const ascOf=c=>ASC[c].split('|').map(t=>{const[n,l]=t.split(':');return{n,b:l.split(',').map(x=>{const m=x.match(/^([a-z]+)(.*)$/);return[m[1],+m[2]]})}});
 const txt=b=>b.map(([k,v])=>k=='fire'?'ataques queimam':k=='ice'?'ataques congelam':k=='mana'?`+${v} ${SN[k]}`:k=='mreg'?`+${v} ${SN[k]}`:`+${+(v*100).toFixed(2)}% ${SN[k]}`).join(', ');
 const NEWT={guarda:[['def',.02]],folego:[['regen',.0015]],area:[['area',.05]],energia:[['mreg',1],['mana',6]]};
-const B9=B;B=function(k){let v=B9(k);const add=(b,n)=>{for(const[a,x]of b)if(a==k)v+=x*n};(CT[S.cls]||[]).forEach((t,i)=>add(t.b,T('c'+i)));for(const t in NEWT)add(NEWT[t],T(t));if(S.asc!=null&&S.ascCls==S.cls)add(ascOf(S.cls)[S.asc].b,1);return v};
+const B9=B;B=function(k){let v=B9(k);const add=(b,n)=>{for(const[a,x]of b)if(a==k)v+=x*n};(CT[S.cls]||[]).forEach((t,i)=>add(t.b,T('c'+i)));ramos(S.cls).forEach((r,j)=>r.t.forEach((t,i)=>add(t.b,T('r'+j+'_'+i))));if(S.asc!=null&&S.ascCls==S.cls)add(ascOf(S.cls)[S.asc].b,1);return v};
+const Blim=B;B=function(k){const v=Blim(k);return k=='cdr'?Math.min(v,.6):k=='def'?Math.min(v,.65):v};
 const mm=()=>100+3*(S.lvl-1)+B('mana');maxMana=mm;
 // ---------- efeitos visuais ----------
 const PAL={fogo:['#fff3a0','#ff8a1a','#d8260c'],gelo:['#ffffff','#9feaff','#2a86d8'],raio:['#ffffff','#d6c4ff','#7a4dff'],veneno:['#eaffb0','#7ddc2a','#2c6e1a'],sombra:['#e2a8ff','#8a2ac4','#1c0730'],luz:['#ffffff','#ffe68a','#e0a010'],natureza:['#d8ff9a','#4fbf4a','#1f6a34'],arcano:['#ffffff','#6ad8ff','#8a3ae0'],sangue:['#ff9a8a','#d81a24','#5a0410'],terra:['#e8cfa0','#a8794a','#4a2e18'],aco:['#ffffff','#cfe0ff','#5a7ab0'],vento:['#ffffff','#b8ffe8','#3ab898']};
@@ -914,7 +943,7 @@ const u10=update;update=function(dt){u10(dt);if(!playing||dead||low||(fxT-=dt)>0
 // ---------- segurar habilidade para ler ----------
 const tip=el('div',$('g'),'','p');tip.hidden=true;tip.style.cssText='left:50%;top:70px;transform:translateX(-50%);width:min(300px,60%);z-index:6;pointer-events:none;font-size:13px';
 function explain(i){const[n,ic,cd,lv,o]=SK[S.cls][i],m=1+.15*T('m'+i),dmg=`${Math.round(power()*o.k*m)} de dano`,area=` numa área de raio ${o.r}`;
- const what={slash:'Golpeia em volta, causando '+dmg+area,quake:'Faz o chão explodir, causando '+dmg+area,rain:'Faz chover projéteis, causando '+dmg+area,shots:`Dispara em até ${o.n||1} inimigo(s), com ${dmg} em cada`,ice:'Espalha gelo, causando '+dmg+area,meteor:'Derruba um meteoro, causando '+dmg+area,storm:`Atinge até ${o.n} inimigos, com ${dmg} em cada`,buff:`${BT[tipoBuff(n)][1]} +${Math.round(100*BT[tipoBuff(n)][2])}% por ${Math.round(o.k+T('m'+i)*.5)} s`,heal:`Recupera ${Math.round(100*Math.min(1,o.k+.05*T('m'+i)))}% da sua vida e conserta o núcleo`,summon:`Invoca ${o.r} aliado(s) para lutar com você`}[o.v];
+ const what={slash:'Golpeia em volta, causando '+dmg+area,quake:'Faz o chão explodir, causando '+dmg+area,rain:'Faz chover projéteis, causando '+dmg+area,shots:`Dispara em até ${o.n||1} inimigo(s), com ${dmg} em cada`,ice:'Espalha gelo, causando '+dmg+area,meteor:'Derruba um meteoro, causando '+dmg+area,storm:`Atinge até ${o.n} inimigos, com ${dmg} em cada`,buff:`${BT[tipoBuff(n)][1]} +${Math.round(100*BT[tipoBuff(n)][2])}% por ${Math.round(o.k+T('m'+i)*.5)} s`,heal:`Recupera ${Math.round(100*Math.min(1,o.k+.05*T('m'+i)))}% da sua vida e conserta o núcleo`,summon:`Invoca ${Math.min(o.r,maxTropa())} aliado(s) que lutam ao seu redor (limite atual: ${maxTropa()})`}[o.v];
  const ef=motivo(n).t;return`<b>${ic} ${n}</b><br>${what}.${ef&&!['buff','summon'].includes(o.v)?' '+ef+'.':o.slow?' Deixa os inimigos lentos.':''}${/urso|colosso/i.test(n)?' Também cura 30% da vida.':''}${/saque/i.test(n)?' Também rende ouro.':''}${o.dash?' Você avança ao usar.':''}<br><small>Recarga ${cd} s, energia ${cost(i)}${S.lvl<lv?', libera no nível '+lv:''}</small>`}
 for(let i=0;i<8;i++){const b=document.getElementById('s'+i)||$('s'+i);let h=0,read=false;
  const end=()=>{clearTimeout(h);tip.hidden=true};
@@ -933,8 +962,8 @@ var basePanel=function(){const N=['Acampamento','Acampamento fortificado','Peque
 const ui9=ui;ui=function(){ui9();const n=S.lvl-1-Object.values(S.tal).reduce((a,b)=>a+b,0),t=n>0?`Inventário (${n})`:'Inventário';$('bBase').className=Math.hypot(hero.position.x,hero.position.z)<4.6?'perto':'';$('bBase').textContent='Evoluir base';if($('bBag').textContent!==t)$('bBag').textContent=t};
 // ---------- árvore de talentos ----------
 let sel=null;
-var talents=function(){const old=inv.querySelector('.tree'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0;frame(`Talentos · Nv ${S.lvl}`);S.perks=S.perks||[];
- const free=S.lvl-1-Object.values(S.tal).reduce((a,b)=>a+b,0),again=()=>{changed();talents()},info_=el('div',inv,'','row'),box=el('div',inv,'','scroll tree'),W=6*92,H=110+8*86,area=el('div',box,'');area.style.cssText=`position:relative;width:${W}px;height:${H}px;margin:auto`;
+var talents=function(){const old=inv.querySelector('.tree'),sx=old?old.scrollLeft:0,sy=old?old.scrollTop:0;frame(`Talentos · Nv ${S.lvl}`);S.perks=S.perks||[];for(const k of ['forca','crit','critdmg','sangue','vigor','roubo','agil','recarga','guarda','folego','area','energia'])delete S.tal[k];
+ const free=S.lvl-1-Object.values(S.tal).reduce((a,b)=>a+b,0),again=()=>{changed();talents()},info_=el('div',inv,'','row'),box=el('div',inv,'','scroll tree'),W=3*92+3*140,H=110+8*86,area=el('div',box,'');area.style.cssText=`position:relative;width:${W}px;height:${H}px;margin:auto`;
  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('width',W);svg.setAttribute('height',H);svg.style.position='absolute';area.append(svg);
  const line=(x1,y1,x2,y2,on)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',`M${x1} ${y1}C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}`);p.setAttribute('fill','none');p.setAttribute('stroke',on?'#e2b045':'#8886');p.setAttribute('stroke-width',on?4:3);svg.append(p)};
  const node=(x,y,n)=>{const b=btn(area,`${n.img?`<img src="${n.img}" alt="">`:''}<i>${n.rank}</i><span>${n.n}</span>`,()=>{sel=n.id;talents()},sel===n.id,'tn'+(n.got?' got':n.lock?' lock':''));b.style.left=x-32+'px';b.style.top=y-28+'px';
@@ -942,13 +971,19 @@ var talents=function(){const old=inv.querySelector('.tree'),sx=old?old.scrollLef
  const tn=(id,n,ic,d,max,lock)=>({id,n,d,img:skillArt(n,ic),rank:T(id)+(max?'/'+max:''),got:T(id)>0,lock,can:free>0&&(!max||T(id)<max),buy:()=>{S.tal[id]=T(id)+1}});
  const pc=[0,1,2].reduce((a,i)=>a+T('c'+i),0);
  const cols=[CT[S.cls].map((t,i)=>tn('c'+i,t.n,t.ic,txt(t.b),i<3?5:1,i==3?pc<6&&'Precisa de 6 pontos neste ramo':i&&T('c'+(i-1))<2&&'Precisa de 2 pontos no talento acima')),
-  ...[TREE.Ataque,[...TREE.Defesa,['guarda','🛡️','Guarda','+2% defesa',5],['folego','🌿','Fôlego','regenera vida',5]],[...TREE.Agilidade,['area','⭕','Amplitude','+5% de área',5],['energia','🔋','Energia','mais energia',5]]].map(l=>l.map(([id,ic,n,d,max],j)=>tn(id,n,ic,d,max,j&&T(l[j-1][0])<2&&'Precisa de 2 pontos no talento acima'))),
+  ...ramos(S.cls).map((r,j)=>r.t.map((t,i)=>{const R=x=>T('r'+j+'_'+x),soma=[0,1,2,3,4,5,6,7].reduce((a,x)=>a+R(x),0),um=[0,1,2,4,7].includes(i);
+  const lock=i==3?soma<6&&'Precisa de 6 pontos neste ramo':i==8?(!R(7)||soma<15)&&'Precisa de 15 pontos no ramo e do talento acima':i==5||i==6?(!R(4)&&'Aprenda o talento acima primeiro')||(R(i==5?6:5)>0&&'Você escolheu o outro caminho desta bifurcação'):i==7?!R(5)&&!R(6)&&'Escolha um dos talentos acima':i&&!R(i-1)&&'Aprenda o talento acima primeiro';
+  return tn('r'+j+'_'+i,t.n,t.ic,`Ramo ${r.nome}: ${txt(t.b)}${um?' por nível':''}${i==5||i==6?' (escolha só um dos dois)':''}`,um?3:1,lock)})),
   SK[S.cls].slice(0,4).map((k,i)=>tn('m'+i,k[0],k[1],'+15% de efeito nesta habilidade',0)),SK[S.cls].slice(4).map((k,i)=>tn('m'+(i+4),k[0],k[1],'+15% de efeito nesta habilidade',0))];
- cols.forEach((l,c)=>{const x=46+c*92;line(W/2,45,x,125,l[0].got);l.forEach((n,j)=>{if(j)line(x,125+(j-1)*86,x,125+j*86,n.got);node(x,125+j*86,n)})});
+ {let esq=0;cols.forEach((l,c)=>{const ramo=c>0&&c<4,larg=ramo?140:92,x=esq+larg/2;esq+=larg;
+  const pos=k=>{const lin=ramo&&k>5?k-1:k;return[x+(ramo&&k==5?-34:ramo&&k==6?34:0),125+lin*86]};
+  l.forEach((n,k)=>{const[px,py]=pos(k);if(!k)line(W/2,45,px,py,n.got);else for(const a of ramo&&(k==5||k==6)?[4]:ramo&&k==7?[5,6]:[k-1]){const[ax,ay]=pos(a);line(ax,ay,px,py,n.got&&l[a].got)}});
+  l.forEach((n,k)=>node(...pos(k),n));if(ramo){const h=el('div',area,ramos(S.cls)[c-1].nome);h.style.cssText=`position:absolute;left:${x-70}px;width:140px;top:74px;text-align:center;font-weight:bold;pointer-events:none`}})}
  node(W/2,35,{id:'root',n:`${free} ponto(s)`,d:'Toque num talento para ver o que ele faz.',img:portrait(S.cls),rank:S.lvl,got:true});
  const extra=[...(DUPLO.includes(S.cls)?[{id:'duplo',n:'Disparo duplo',d:'O ataque básico acerta um segundo inimigo com 60% do dano. Custa 1 ponto.',rank:'⇉',got:T('duplo')>0,lock:S.lvl<8&&'Libera no nível 8',can:free>0&&!T('duplo'),verb:'Aprender',buy:()=>{S.tal.duplo=1}}]:[]),...ascOf(S.cls).map((a,i)=>({id:'asc'+i,n:a.n,d:txt(a.b),rank:'★',got:S.asc===i&&S.ascCls==S.cls,lock:S.lvl<15&&'Ascensão libera no nível 15',can:!(S.asc===i&&S.ascCls==S.cls),verb:'Escolher',buy:()=>{S.asc=i;S.ascCls=S.cls}})),...Object.entries(SPEC).map(([id,[n,d]])=>({id:'sp'+id,n,d,rank:'✦',got:S.spec==id,lock:S.lvl<10&&'Especialização libera no nível 10',can:S.spec!=id,verb:'Escolher',buy:()=>{S.spec=id}}))];
  const row=el('div',box,'<b>Ascensão e especialização</b>','row');row.style.justifyContent='center';for(const n of extra){const b=btn(row,`${n.rank} ${n.n}${n.got?' ✔':''}`,()=>{sel=n.id;talents()},sel===n.id);if(sel===n.id){el('div',info_,`<b>${n.n}</b><br><small>${n.lock||n.d}</small>`).style.flex=1;const g=btn(info_,n.verb,()=>{n.buy();again()});g.disabled=!!n.lock||!n.can}}
- if(S.perks.length<Math.floor(S.lvl/7)){const g=el('div',box,'<b>Escolha uma característica permanente</b>','row'),k=S.perks.length;for(let j=0;j<3;j++){const i=(k*3+j)%PERKS.length,[n,ic,d]=PERKS[i];btn(g,`${ic} <b>${n}</b><br><small>${d}</small>`,()=>{S.perks.push(i);again()})}}
+ for(const[n,d]of Object.values(SPEC))el('p',box,`<b>${n}</b><br><small>${d}</small>`).style.margin='8px 12px';
+  if(S.perks.length<Math.floor(S.lvl/7)){const g=el('div',box,'<b>Escolha uma característica permanente</b>','row'),k=S.perks.length;for(let j=0;j<3;j++){const i=(k*3+j)%PERKS.length,[n,ic,d]=PERKS[i];btn(g,`${ic} <b>${n}</b><br><small>${d}</small>`,()=>{S.perks.push(i);again()})}}
  btn(box,'Redistribuir pontos (100 de ouro)',()=>{if(S.gold>=100){S.gold-=100;S.tal={};delete S.asc;again()}else msg('Ouro insuficiente')});
  if(!info_.children.length)el('small',info_,'Toque num talento para ver o que ele faz.');box.scrollLeft=sx;box.scrollTop=sy};
 // ===== arma exclusiva de cada classe =====
@@ -1103,7 +1138,7 @@ var shop=function(h){const forge=h.n=='Forja',k=forge?'forj':'cab',M=S.mat;for(c
  const old=inv.querySelector('.scroll'),y=old&&inv.dataset.sec==h.n+sec?old.scrollTop:0,top=frame(arm_?h.n:`${h.n} nível ${S[k]}`),again=()=>{changed();shop(h)};inv.dataset.sec=h.n+sec;
  ab.forEach((n,i)=>btn(top,n,()=>{sec=i;filtro='';shop(h)},sec==i));const nome=ab[sec];
  el('div',inv,Object.entries(MT).map(([m,[n,ic]])=>`${ic} ${n} <b>${M[m]}</b>`).join(' &nbsp; '),'row').style.fontSize='11px';
- const slots={'Fabricar armas':['arma','secundaria'],'Vestimentas':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia'],'Forjar':Object.keys(SL)}[nome];
+ const slots={'Fabricar armas':['arma','secundaria'],'Vestimentas':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia','cinto','pulseira','brinco'],'Forjar':Object.keys(SL)}[nome];
  if(nome=='Fabricar armas'){const b=btn(el('div',inv,'','row'),'Fabricar item aleatório (15 fragmentos + 100 de ouro)',()=>{M.essencia-=15;S.gold-=100;give(makeItem(2));again()});b.disabled=M.essencia<15||S.gold<100||S.bag.length>=60}
  if(nome=='Forjar'){const r=el('div',inv,'','row');for(const[v,t]of[['','✔ Prontos para forjar'],['arma','Arma principal'],['secundaria','Arma secundária'],['outros','Outros']])btn(r,t,()=>{filtro=v;shop(h)},filtro==v)}
  else if(slots){const r=el('div',inv,'','row');btn(r,'Tudo',()=>{filtro='';shop(h)},!filtro);for(const s of slots)btn(r,SLOTN[s],()=>{filtro=s;shop(h)},filtro==s);btn(r,soPosso?'✔ Só o que posso':'Só o que posso',()=>{soPosso=!soPosso;shop(h)},soPosso)}
@@ -1154,14 +1189,14 @@ SK.mago[8][4].roll=1;
 for(const[i,id]of[[8,'bHeavy'],[9,'bBlock']]){const b=document.createElement('button');b.id='s'+i;b.className='sk';$('acts').append(b);$(id).hidden=true;let h=0,read=false;const end=()=>{clearTimeout(h);tip.hidden=true};
  b.onpointerdown=()=>{read=false;h=setTimeout(()=>{read=true;tip.innerHTML=explain(i);tip.hidden=false},350)};b.onpointerup=()=>{end();if(!read)skill(i)};b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault()}
 heavy=function(){};addEventListener('keydown',e=>{if(e.key=='9')skill(8);if(e.key=='0')skill(9)});
-const exS=explain;explain=function(i){const[n,ic,cd,lv,o]=SK[S.cls][i];return o.v=='clone'?`<b>${ic} ${n}</b><br>Cria ${o.r} clone(s) que imitam seus ataques e jutsus com 70% do dano, por 20 s.<br><small>Recarga ${cd} s, energia ${cost(i)}</small>`:o.roll?`<b>${ic} ${n}</b><br>O meteoro cai e segue rolando, queimando tudo no caminho.<br><small>Recarga ${cd} s, energia ${cost(i)}, nível ${lv}</small>`:exS(i)};
+const exS=explain;explain=function(i){const[n,ic,cd,lv,o]=SK[S.cls][i];return o.v=='clone'?`<b>${ic} ${n}</b><br>Cria ${o.r} clone(s) que imitam seus ataques e jutsus com 25% do dano, por 20 s. Máximo de 1 a 3, conforme o nível.<br><small>Recarga ${cd} s, energia ${cost(i)}</small>`:o.roll?`<b>${ic} ${n}</b><br>O meteoro cai e segue rolando, queimando tudo no caminho.<br><small>Recarga ${cd} s, energia ${cost(i)}, nível ${lv}</small>`:exS(i)};
 const saS=skillArt;skillArt=(n,ic)=>/clone/i.test(n)?sa9(n,ic):saS(n,ic);
 let clones=[],rolls=[];window.coClones=()=>clones;
 const alvoDe=(p,r)=>near(p,r).sort((a,b)=>a.m.position.distanceTo(p)-b.m.position.distanceTo(p))[0];
 function imita(mult){for(const c of clones){const e=alvoDe(c.m.position,13);if(!e)continue;c.m.rotation.y=Math.atan2(e.m.position.x-c.m.position.x,e.m.position.z-c.m.position.z);c.m.userData.swing=.22;
- launch(orb(0x4ac8ff,mult>1?.7:.35),V(c.m.position,1.3),()=>V(e.m.position,1),.2,'#6ad8ff',()=>hit(e,power()*.7*mult*(1+B('inv'))))}}
+ launch(orb(0x4ac8ff,mult>1?.7:.35),V(c.m.position,1.3),()=>V(e.m.position,1),.2,'#6ad8ff',()=>hit(e,power()*.25*Math.min(mult,3)*bonusInv()))}}
 const caS=cast;cast=function(i,at){const[n,,cd,,o]=SK[S.cls][i],before=cds[i];
- if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<5;k++){const g=figure(CLASSES.shinobi.c,hero.scale.x);for(const j of g.userData.limbs.slice(2))part(BALL2,0x4ac8ff,.26,.26,.26,0,-.72,0,j);g.position.copy(hero.position);smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
+ if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));clones.forEach(c=>c.t=20);for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<Math.min(3,1+Math.floor(S.lvl/8));k++){const g=figure(CLASSES.shinobi.c,hero.scale.x);for(const j of g.userData.limbs.slice(2))part(BALL2,0x4ac8ff,.26,.26,.26,0,-.72,0,j);g.position.copy(hero.position);smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
  if(o.roll){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));const p=at||hero.position,a=Math.atan2(p.x-hero.position.x,p.z-hero.position.z),g=new THREE.Group();part(BALL2,0x6a2e1a,2.6,2.6,2.6,0,0,0,g);part(BALL2,0xff7a1a,1.6,1.6,1.6,.7,.5,.4,g,0);g.position.set(p.x,14,p.z);scene.add(g);rolls.push({g,dx:Math.sin(a),dz:Math.cos(a),d:0,k:o.k*(1+.15*T('m'+i)),hit:new Set(),fx:0});hero.rotation.y=a;msg(n,.9);return}
  caS(i,at);if(cds[i]!==before&&!['buff','heal','summon'].includes(o.v))imita(o.k)};
 const atS=attack;attack=function(){const was=atkCd;atS();if(was<=0&&atkCd>0&&clones.length)imita(1)};
@@ -1177,7 +1212,7 @@ var PARTE={muro:'muro',portao:'muro',flechas:'torre',gelo:'torre',canhao:'canhao
 function vila(b){const R=VR[b-1],out=[];for(let a=-R;a<=R;a+=2)for(const[x,z]of[[a,-R],[a,R],[-R,a],[R,a]]){if(out.some(v=>v.x==x&&v.z==z))continue;const t=Math.abs(x)==R&&Math.abs(z)==R?'flechas':!x||!z?'canhao':(Math.abs(x)==4&&z==Math.sign(x)*R)||(Math.abs(z)==4&&x==-Math.sign(z)*R)?'portao':b>=3&&Math.abs(a)==8?'flechas':b>=5&&Math.abs(a)==12?'gelo':'muro';out.push({t,x,z})}return out}
 function vilaAntiga(b){const R=16+2*(b-1),out=[];for(let a=-R;a<=R;a+=2)for(const[x,z]of[[a,-R],[a,R],[-R,a],[R,a]]){if(out.some(v=>v.x==x&&v.z==z))continue;const t=Math.abs(x)==R&&Math.abs(z)==R?'flechas':!x||!z?'canhao':(Math.abs(x)==4&&z==Math.sign(x)*R)||(Math.abs(z)==4&&x==-Math.sign(z)*R)?'portao':b>=3&&Math.abs(a)==10?'flechas':b>=5&&Math.abs(a)==18?'gelo':'muro';out.push({t,x,z})}return out}
 function expandir(){const antiga=vila(S.vilaB||1),nova=vila(S.base),em=(l,s)=>l.some(v=>v.x==s.d.x&&v.z==s.d.z);structs=structs.filter(s=>!(em(antiga,s)||em(nova,s))||(scene.remove(s.m),false));lote=true;for(const v of nova)makeStruct({...v,l:1});lote=false;relink();S.vilaB=S.base}
-const nivel=t=>(S.def||{})[PARTE[t]]||1;
+const nivel=t=>((S.def||{})[PARTE[t]]||1);
 const skS=skin;skin=function(s){const d=s.d,t=d.t;if(t=='armadilha')return skS(s);const lv=Math.min(5,d.l),m=LM[lv-1],g=s.m;
  const P=(geo,sx,sy,sz,x,y,z,mt=m)=>{const o=part(geo,0xffffff,sx,sy,sz,x,y,z,g,1.04);o.material=mt;return o};
  if(t=='muro'||t=='portao'){skS(s);g.traverse(o=>{if(o.isMesh&&o.material!==OUT)o.material=m});const h=1.55+.12*d.l+.1*tier();if(t=='muro'){if(lv>=3)P(BOX,.4,.4,.4,0,h+.65,0);if(lv>=4)P(SPIKE,.35,.7,.35,0,h+1.15,0,lv>4?LM[4]:LM[3])}return}
@@ -1193,7 +1228,7 @@ const failV=fail;fail=function(){S.vila=0;failV()};
 {const b=document.createElement('button');b.dataset.k='canhao';b.textContent='Canhão 120';b.onclick=()=>{if(mode!='canhao'){mode='canhao';return msg('Ande até o local e toque de novo')}const p=spot();if(!free(p))return msg('Não dá para construir aí');if(S.gold<120)return msg('Ouro insuficiente');S.gold-=120;makeStruct({t:'canhao',x:p.x,z:p.z,l:1});if(!running)store()};$('build').prepend(b)}
 const twS=towersAI;towersAI=function(dt){twS(dt);for(const s of structs){if(s.d.t!='canhao'||s.cd>0)continue;const e=near(s.m.position,13)[0];if(!e)continue;s.cd=2.4;const to=V(e.m.position,.6),dmg=30*(1+.45*(s.d.l-1))*(1+.05*(S.wave-1));snd('boom',.4);smoke(s.m.position,1.5,1.6);launch(orb(0x222226,.45),V(s.m.position,1.6),()=>to,.45,'#ffb000',()=>{ring(to,2.5,0xff8a1a);smoke(to,2,.6);near(new THREE.Vector3(to.x,0,to.z),2.5).forEach(o=>hit(o,dmg))})}};
 upgrade=function(){};
-var maxS=s=>BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul();
+var maxS=s=>BUILD[s.d.t].hp*(1+(s.d.l-1)*.5)*tierMul(s.d.t);
 function consertar(){const falta=vila(S.base).filter(v=>!structs.some(s=>s.d.x==v.x&&s.d.z==v.z)&&free(v));return{falta,custo:Math.ceil(falta.reduce((a,v)=>a+BUILD[v.t].g*.6,0)+structs.reduce((a,s)=>a+Math.max(0,maxS(s)-s.hp)*.05,0))}}
 function oficina(){frame('Oficina');const l=el('div',inv,'','scroll'),{falta,custo}=consertar();
  const r=btn(l,`<b>🔧 Reparar tudo</b><br><small>${custo?custo+' de ouro, reconstrói '+falta.length+(running?'. Só entre as waves':''):'Nada a reparar'}</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it');r.disabled=!custo||running||S.gold<custo;
@@ -1241,9 +1276,9 @@ const lr=load;load=function(d){if(!d.rar3){if(d.rar2)for(const it of[...(d.bag||
 var RG={chamas:['Runa das Chamas','🔥','O golpe especial queima'],gelo:['Runa do Gelo','❄️','O golpe especial deixa lento'],trovao:['Runa do Trovão','⚡','O golpe especial atordoa'],vampiro:['Runa Vampírica','🩸','Cura a cada alvo atingido'],vortice:['Runa do Vórtice','🌀','Puxa os alvos e inimigos próximos'],explosao:['Runa da Explosão','💥','Explode com dano em área'],impacto:['Runa do Impacto','🪨','Arremessa os alvos para longe']},QN=['Comum','Superior','Suprema'];
 function daRuna(q){const ids=Object.keys(RG),id=ids[Math.random()*ids.length|0];S.runaG[id]=Math.max(q,S.runaG[id]||0);S.runaSel=S.runaSel||id;msg(RG[id][0]+' '+QN[q-1]+' caiu!',3)}
 function runaGolpe(alvos){const id=S.runaSel,q=(S.runaG||{})[id];if(!q||!alvos.length)return;const c=alvos[0].m.position.clone(),col={chamas:0xff6a1a,gelo:0x8fe8ff,trovao:0xc9b0ff,vampiro:0xff3a4a,vortice:0xb48cff,explosao:0xffb000,impacto:0xe8d8b0}[id];
- if(id=='vortice')near(c,3+q).forEach(e=>{if(!e.boss)e.m.position.lerp(c,.6)});
- for(const e of alvos){if(e.dead)continue;if(id=='chamas')e.burn=2+q*1.5;if(id=='gelo')e.slow=2+q;if(id=='trovao'){if(!e.boss)e.stun=.5+q*.4;bolt(e.m.position,col)}if(id=='vampiro')hp=Math.min(maxHp(),hp+maxHp()*.012*q);
-  if(id=='impacto'&&!e.boss){const p=e.m.position,dx=p.x-hero.position.x,dz=p.z-hero.position.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*(1+q);p.z+=dz/d*(1+q)}ring(e.m.position,1,col);hit(e,power()*.15*q)}
+ if(id=='vortice')near(c,2.5+q*.5).forEach(e=>{if(!e.boss)e.m.position.lerp(c,.6)});
+ for(const e of alvos){if(e.dead)continue;if(id=='chamas')e.burn=2+q*1.5;if(id=='gelo')e.slow=1+q*.5;if(id=='trovao'){if(!e.boss)e.stun=.2+q*.2;bolt(e.m.position,col)}if(id=='vampiro')hp=Math.min(maxHp(),hp+maxHp()*.005*q*(alvos.indexOf(e)<3));
+  if(id=='impacto'&&!e.boss){const p=e.m.position,dx=p.x-hero.position.x,dz=p.z-hero.position.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*(.5+q*.5);p.z+=dz/d*(.5+q*.5)}ring(e.m.position,1,col);hit(e,power()*.15*q)}
  if(id=='explosao'){ring(c,2+q,col);debris(c,col,12,7,.6);near(c,2+q).forEach(e=>hit(e,power()*.4*q))}}
 // ===== bolsa =====
 const css2=document.createElement('style');css2.textContent=`#inv.bag{background:#2b2942;color:#eee8ff;border-color:#8a80b8}#inv.bag button{color:#eee8ff;background:#3d3a5c;border-color:#5d588a}#inv.bag button.on{background:#6a63a0;border-color:#d8ff7a;color:#fff}
@@ -1614,13 +1649,32 @@ const lojaAntiga=buildShop;buildShop=function(k,h){return[html(k),!dados(k).pode
 const baseAntiga=basePanel;basePanel=function(){frame('Base');botao(el('div',inv,`<p>Cristais: ${S.cri||0}</p>`,'scroll'),'base',basePanel)};
 const oficinaAntiga=oficina;oficina=function(){frame('Oficina');
  const l=el('div',inv,`<p>Cristais: ${S.cri||0}</p>`,'scroll'),{falta,custo}=consertar();
- btn(l,`<b>Reparar tudo</b><br><small>${custo} de ouro${coGuest()?' (só o host)':''}</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it').disabled=coGuest()||!custo||running||S.gold<custo;
+ btn(l,`<b>Reparar tudo</b><br><small>${custo} de ouro${running?' (entre as waves)':''}</small>`,()=>pedeReparo(custo),false,'it').disabled=!custo||running||S.gold<custo;
  for(const k in PN)botao(l,k,oficina)};
+// reparo: qualquer jogador paga e o host aplica para a equipe inteira
+let pedRep=null,repVisto={},repFeito=null,repLido;
+function reparaTudo(){const{falta}=consertar();for(const s of[...structs]){s.hp=maxS(s);if(s.stage)reforma(s);else skin(s)}for(const v of falta)makeStruct({...v,l:1});store()}
+function pedeReparo(custo){if(coRole=='g'){pedRep={id:Date.now(),custo};painel=oficina;return msg('Reparando…')}
+ if(running)return;S.gold-=custo;reparaTudo();if(coRole=='h')repFeito=[Date.now(),coUid];msg('Construções reparadas');oficina()}
+// troca o modelo sem mudar a ordem da lista (remove as rachaduras)
+function reforma(s){const i=structs.indexOf(s),hpAtual=s.hp;scene.remove(s.m);makeStruct(s.d);const n=structs.pop();n.hp=hpAtual;structs[i]=n;return n}
+function rachar(s){const k=s.hp/maxS(s),est=k<.33?2:k<.66?1:0;if((s.stage||0)>est)s=reforma(s);s.stage=s.stage||0;
+ while(s.stage<est){s.stage++;for(let i=0;i<5;i++){const c=part(BOX,0x1a1410,.07,.5+Math.random()*.5,.05,rnd(1.4),.4+Math.random()*1.4,s.d.t=='muro'?.47:.78,s.m,0);c.rotation.z=rnd(2)}}}
+// convidado: copia a vida de cada construção do host e recebe o aviso de reparo
+const aplicaVida=coApply;coApply=function(h){const antes=repLido;aplicaVida(h);
+ const regs=String(h.s||'').match(/.{3}/g)||[],vida=String(h.sv||'');
+ regs.forEach((r,i)=>{if(!vida[i])return;const[,x,z]=[...r].map(c=>parseInt(c,36)),s=structs.find(o=>o.d.x==(x-18)*2&&o.d.z==(z-18)*2);if(!s)return;s.hp=maxS(s)*parseInt(vida[i],36)/35;rachar(s)});
+ const f=h.rf;repLido=f?f[0]:0;
+ if(f&&antes!==undefined&&f[0]!==antes){if(f[1]==coUid&&pedRep){S.gold=Math.max(0,S.gold-pedRep.custo);pedRep=null}msg('Construções reparadas',3);if(!inv.hidden&&painel){painel();painel=null}}};
+const entraSala=coStart;coStart=function(...a){pedRep=repFeito=null;repVisto={};repLido=undefined;return entraSala(...a)};
 // vai dentro do próprio pacote: a sala do Claude não deixa trocar a função presence()
-window.coExtraPacote=me=>{if(coRole=='h'){me.tot=[S.tg||0,S.tx||0];me.fc=[S.forj,S.cab]}else if(pedido&&Date.now()-pedido[0]<3000)me.up=pedido};
+window.coExtraPacote=me=>{if(coRole=='h'){me.tot=[S.tg||0,S.tx||0];me.fc=[S.forj,S.cab];me.sv=structs.map(s=>Math.max(1,Math.min(35,Math.floor(35*s.hp/maxS(s)))).toString(36)).join('');if(repFeito)me.rf=repFeito}
+ else{if(pedido&&Date.now()-pedido[0]<3000)me.up=pedido;if(pedRep&&Date.now()-pedRep.id<3000){me.rp=pedRep.id;me.u=coUid}}};
 setInterval(()=>{if(coRole!='h'||!coRoom||!playing)return;
  for(const p of coRoom.peers()){const u=!p.sameTab&&coAceitos.includes(p.peer)&&p.presence&&p.presence.up;
-  if(u&&vistos[p.peer]!=u[0]){vistos[p.peer]=u[0];if(u[1] in NOMES)evolui(u[1])}}},200);
+  if(u&&vistos[p.peer]!=u[0]){vistos[p.peer]=u[0];if(u[1] in NOMES)evolui(u[1])}
+  const r=!p.sameTab&&coAceitos.includes(p.peer)&&p.presence&&p.presence.rp;
+  if(r&&repVisto[p.peer]!=r&&!running){repVisto[p.peer]=r;reparaTudo();repFeito=[Date.now(),p.presence.u];msg('Um amigo reparou as construções',3);if(!inv.hidden&&painel===null&&/^Oficina/.test(inv.innerText))oficina()}}},200);
 }
 </script>
 <script>
@@ -1654,16 +1708,16 @@ for(const[n,attr]of[['Machadinha','dmg'],['Grimório','cdr'],['Lanterna Espiritu
 Object.assign(RG,{veneno:['Runa do Veneno','☠️','Envenena por muito tempo e deixa lento'],sagrada:['Runa Sagrada','✨','Cura você e repara o núcleo'],execucao:['Runa da Execução','⚔️','Finaliza inimigos com pouca vida'],meteoro:['Runa do Meteoro','☄️','Um meteoro cai sobre o alvo'],corrente:['Runa da Corrente','🔗','O dano salta para outros inimigos'],eco:['Runa do Eco','🔁','O golpe se repete logo depois'],muralha:['Runa da Muralha','🛡️','Aumenta sua defesa por um tempo'],furia:['Runa da Fúria','💢','Acelera seus ataques por um tempo'],raizes:['Runa das Raízes','🌿','Prende os inimigos no lugar'],mana:['Runa Arcana','🔷','Recupera mana por alvo atingido']});
 {const golpeRuna=runaGolpe,COR={veneno:0x7ddc4a,sagrada:0xffe9a0,execucao:0xd81a3a,meteoro:0xff7a2a,corrente:0x8fd0ff,eco:0xffffff,muralha:0x4a9cff,furia:0xff5a2a,raizes:0x4f8f3a,mana:0x4a6aff};
 runaGolpe=function(alvos){const id=S.runaSel,q=(S.runaG||{})[id];if(!(id in COR))return golpeRuna(alvos);if(!q||!alvos.length)return;const col=COR[id],c=alvos[0].m.position.clone();
- if(id=='sagrada'){hp=Math.min(maxHp(),hp+maxHp()*.05*q);if(!coGuest())S.core=Math.min(coreMax(),S.core+20*q);ring(hero.position,3,col)}
- if(id=='muralha')buffs.def={t:2+2*q,n:'Runa da Muralha'};
- if(id=='furia')buffs.as={t:2+1.5*q,n:'Runa da Fúria'};
+ if(id=='sagrada'){hp=Math.min(maxHp(),hp+maxHp()*.02*q);if(!coGuest())S.core=Math.min(coreMax(),S.core+6*q);ring(hero.position,3,col)}
+ if(id=='muralha')buffs.def={t:1+q,n:'Runa da Muralha'};
+ if(id=='furia')buffs.as={t:1+q*.5,n:'Runa da Fúria'};
  if(id=='meteoro'){ring(c,3,col);debris(c,col,18,9,.6);pop(c,'glow','','#ff7a2a',5,.4);near(c,3).forEach(e=>hit(e,power()*.6*q))}
  if(id=='corrente')near(c,7).filter(e=>!alvos.includes(e)).slice(0,2+q).forEach(e=>{bolt(e.m.position,col);hit(e,power()*.45*q)});
  if(id=='eco'){const l=[...alvos];setTimeout(()=>{if(playing&&!paused)for(const e of l)if(!e.dead&&enemies.includes(e)){ring(e.m.position,1.2,col);hit(e,power()*.4*q)}},350)}
  for(const e of alvos){if(e.dead)continue;
-  if(id=='veneno'){e.burn=3+2*q;e.slow=2+q}
-  if(id=='raizes'){if(!e.boss)e.stun=.8+.5*q;ring(e.m.position,1,col)}
-  if(id=='mana')mana=Math.min(maxMana(),mana+3*q);
+  if(id=='veneno'){e.burn=3+2*q;e.slow=1+q*.5}
+  if(id=='raizes'){if(!e.boss)e.stun=.4+.25*q;ring(e.m.position,1,col)}
+  if(id=='mana')mana=Math.min(maxMana(),mana+2*q);
   if(id=='execucao'&&!e.boss&&e.hp<e.max*(.1+.07*q)){ring(e.m.position,1,col);hit(e,e.hp+1)}
   else{ring(e.m.position,1,col);hit(e,power()*.12*q)}}}}
 
@@ -1727,5 +1781,42 @@ const viraCampeao=(e,mini)=>{e.champ=true;e.mini=mini;e.tam=mini?1.7:1.35;e.m.sc
  if(inicio&&running&&inicio.w==S.wave)inicio.min=Math.min(inicio.min??S.core,S.core);
  antes(dt);
  if(inicio&&!coGuest()&&playing&&inicio.S===S&&S.wave==inicio.w+1){if(inicio.chefe&&(inicio.min??inicio.core)>=inicio.core){const ouro=Math.round(waveGold(inicio.w)*.5),cri=4;S.gold+=ouro;S.cri=(S.cri||0)+cri;if(coRole=='h')S.tg=(S.tg||0)+ouro;store();msg(`⭐ Vitória perfeita! +${ouro} ouro · +${cri} 💎`,3.5)}inicio=null}}}
+</script>
+<script>
+// ===== arsenal por classe: dano físico x mágico e elementos =====
+(()=>{
+const MAGICAS=['mago','necromante','druida','invocador','elementalista','paladino','cavaleiro_arcano','cavaleiro_sombrio','ceifador','shinobi'];
+const tipo=k=>MAGICAS.includes(k)?'mag':'fis';
+// arma principal, arma secundária, marca da classe
+const KIT={guerreiro:'Espadão|Machado de Mão|da Muralha',arqueiro:'Arco|Aljava|do Caçador',mago:'Cajado|Grimório|do Arquimago',assassino:'Adagas|Punhal Oculto|da Penumbra',swordmaster:'Katana|Wakizashi|do Mestre Espadachim',necromante:'Cetro de Ossos|Crânio Ritual|da Cripta',fuzileiro:'Fuzil|Pistola|do Pelotão',berserker:'Machado Duplo|Machadinha|da Fúria',ceifador:'Foice|Lanterna das Almas|da Colheita',ninja:'Kunai|Shuriken|do Clã Oculto',ladino:'Punhais|Besta de Mão|do Beco',engenheiro:'Chave de Guerra|Kit de Bombas|do Inventor',paladino:'Martelo Sagrado|Relicário|da Aurora',druida:'Cajado Vivo|Totem|do Bosque',invocador:'Orbe de Pacto|Sino Espiritual|do Vínculo',cavaleiro_sombrio:'Lâmina Maldita|Selo Negro|do Eclipse',monge:'Manoplas de Chi|Contas de Oração|do Templo',elementalista:'Catalisador|Prisma|dos Quatro Ventos',cavaleiro_arcano:'Lâmina Rúnica|Foco Arcano|das Runas',shinobi:'Pergaminho|Selo de Mão|da Vila Secreta'};
+const kit=k=>(KIT[k]||'Arma|Talismã|de '+CLASSES[k].n).split('|');
+// nome, cor, atributo, valor por nível do item
+const EL=[['Chamas',0xff5a1a,'fire',0],['Gelo',0x3fc8ff,'ice',0],['Trovão',0xffe34a,'chain',.1],['Veneno',0x7ddc4a,'poison',.08],['Terra',0xa9824f,'stun',.03],['Vento',0x8ff0c8,'as',.035],['Luz',0xfff2b0,'ls',.005],['Sombras',0x9b4dff,'crit',.025]];
+const PECA={fis:{elmo:'Elmo',armadura:'Couraça',calcas:'Grevas',botas:'Botas',luvas:'Manoplas',escudo:'Escudo',anel:'Anel de Ferro',amuleto:'Presa',reliquia:'Troféu',cinto:'Cinturão',pulseira:'Bracelete',brinco:'Argola'},
+mag:{elmo:'Capuz',armadura:'Manto',calcas:'Saiote Rúnico',botas:'Sandálias',luvas:'Luvas Rúnicas',escudo:'Égide',anel:'Anel Arcano',amuleto:'Olho Místico',reliquia:'Tomo',cinto:'Faixa',pulseira:'Aro',brinco:'Cristal'}};
+const R=['I','II','III','IV','V'],COR=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb46bff,0xff5a2a];
+Object.assign(SN,{fis:'dano físico',mag:'dano mágico',poison:'veneno',stun:'atordoamento',fire:'queimadura',ice:'congelamento',chain:'raio em cadeia'});
+function elemento(st,i,t){const[, ,k,v]=EL[i];st[k]=(st[k]||0)+(v?v*t:1)}
+function loja(cls){const tp=tipo(cls),[a,s,marca]=kit(cls),out=[];
+ const add=(id,name,slot,t,price,st,col)=>out.push({id:cls+'_'+id,name,slot,cls,r:t-1,req:t,price,up:0,col:col||COR[t-1],st});
+ EL.forEach(([n,col],i)=>{for(const t of[1,2,3,4,5]){const st={[tp]:.07*(1+t*1.5)};elemento(st,i,t);add('a'+i+t,`${a} de ${n} ${R[t-1]}`,'arma',t,160+130*t*t,st,col)}
+  for(const t of[1,3,5]){const st={[tp]:.04*(1+t)};elemento(st,i,t*.6);add('s'+i+t,`${s} de ${n} ${R[t-1]}`,'secundaria',t,110+90*t*t,st,col)}
+  for(const[slot,base]of[['anel',PECA[tp].anel],['amuleto',PECA[tp].amuleto]])for(const t of[2,4]){const st={[tp]:.03*t};elemento(st,i,t*.7);add(slot+i+t,`${base} de ${n} ${R[t-1]}`,slot,t,140+100*t*t,st,col)}});
+ for(const slot in PECA[tp]){let m=SL[slot][1];if(m=='dmg')m=tp;for(let t=1;t<=5;t++){const nome=`${PECA[tp][slot]} ${marca} ${R[t-1]}`;
+   add(slot+t,nome,slot,t,50+95*t*t,{[m]:(BASEV[m]||BASEV.dmg)*(1+t*.8),...(m==tp?{}:{[tp]:.022*t})})}}
+ return out}
+function converte(it,cls){if(!it)return;it.cls=it.cls||cls;if(it.st.dmg){it.st[tipo(it.cls)]=(it.st[tipo(it.cls)]||0)+it.st.dmg;delete it.st.dmg}}
+// drops: sempre da classe atual, com mais chance de elemento
+const mk0=makeItem;makeItem=function(min,unico){const it=mk0(min,unico),cls=S.cls,tp=tipo(cls),[a,s,marca]=kit(cls);delete it.st.fire;delete it.st.ice;converte(it,cls);
+ const arma=it.slot=='arma'||it.slot=='secundaria';if(arma&&!it.st[tp])it.st[tp]=.07*FORCA[it.r];
+ let en='';if(Math.random()<(arma?.75:.3)){const i=Math.random()*EL.length|0;elemento(it.st,i,1+it.r*(arma?1:.5));en=' de '+EL[i][0];it.col=EL[i][1]}
+ const base=it.slot=='arma'?a:it.slot=='secundaria'?s:PECA[tp][it.slot];
+ it.name=it.r==6?`${it.name}, ${a} ${marca}`:`${base}${en} ${arma?SUF[it.r]:marca}`;return it};
+const B9=B;B=function(k){return k=='dmg'?B9('dmg')+B9(tipo(S.cls)):B9(k)};
+const ORIG=SHOP.slice(),l0=load;load=function(d){SHOP.splice(0,SHOP.length,...ORIG);l0(d);[...S.bag,...Object.values(S.gear)].forEach(it=>converte(it,S.cls));SHOP.splice(0,SHOP.length,...loja(S.cls))};
+const st0=strike;strike=function(e,m,w,c){if(!e.dead){const p=B('poison'),a=B('stun');if(p)e.veneno={t:3,d:power()*p};if(a&&!e.boss&&Math.random()<Math.min(.35,a))e.stun=Math.max(e.stun||0,.8)}st0(e,m,w,c)};
+const up0=update;update=function(dt){up0(dt);if(paused||!playing||coGuest())return;for(const e of enemies)if(!e.dead&&e.veneno&&e.veneno.t>0){e.veneno.t-=dt;hit(e,e.veneno.d*dt)}};
+for(const k in LORE)LORE[k]=LORE[k].replace('|',` · dano ${tipo(k)=='mag'?'mágico':'físico'}|`);
+})();
 </script>
 </body></html>
