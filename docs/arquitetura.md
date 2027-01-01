@@ -62,7 +62,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 
 Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e golpes, visual dos chefes, dados e habilidades, cena final, núcleo.
 
-- **Mapa (`MAPA`)**: vila na origem (metade do lado = raio do muro + 4, refeita por `montaVila` a cada era), passagem de 22 m de largura e um campo aberto único (`CAMPO`, contorno convexo) com a zona de combate em (0,-66), raio 30, e as três bases, todas a 62 m do centro da zona. O jogador anda livre pelo campo inteiro. `mapaDist(x,z)` diz se um ponto é andável (<=0) e `limita(p,ax,az)` segura quem sai. O relevo é cortado a 28 m da área de jogo. Norte é -z.
+- **Mapa (`MAPA`)**: vila na origem (metade do lado = raio do muro + 3, refeita por `montaVila` a cada era), passagem de 18 m de largura e um campo aberto único (`CAMPO`, contorno convexo) com a zona de combate em (0,-66), raio 30, e as três bases, todas a 62 m do centro da zona. O jogador anda livre pelo campo inteiro. `mapaDist(x,z)` diz se um ponto é andável (<=0) e `limita(p,ax,az)` segura quem sai. O relevo é cortado a 16 m da área de jogo. Norte é -z.
 - **Bases muradas (`PORTAO`, `MAPA.portoes`)**: muralha redonda de raio 14 com o portão na entrada, numa estrutura só (`modeloPortao`). `muralha` só deixa passar pelo portão: inimigos sempre; o jogador, quando `acessoBase(r)` (invasão daquela base ou base já destruída). `portaoAberto(r)` abre com a wave. Use `limitaHeroi` em todo movimento do herói.
 - **Ligação**: quando a base 1 ou a 3 cai, aparece a estrada que liga as três (`abreLigacao`), por onde chegam os caçadores.
 - **Filas**: `queue` guarda `tipo@estrada`. Ordem dos povos em `POVOS`; chefes por wave em `chefesDaWave`.
