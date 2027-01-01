@@ -406,7 +406,14 @@ const TESTES = {
       // amigo que entra no meio da wave chama reforço uma vez; cair e voltar não chama de novo
       coRole = 'h'; coPeers = 1; S.wave = 5; enemies = []; running = false; update(.01); queue = plan(5); running = true; spawnT = 99; update(.01); const q0 = queue.length;
       coPeers = 2; update(.01); const q1 = queue.length; coPeers = 1; update(.01); coPeers = 2; update(.01); if (q1 != q0 + DIF.sala.reforco * 3 || queue.length != q1) ruins.push(`reforço da sala: ${q0} ${q1} ${queue.length}`); while (queue.length) spawn(); if (enemies.some(e => !(e.hp > 0))) ruins.push('reforço sem vida');
-      coPeers = 0; coRole = papel; S.coop = 0;
+      // o aviso de quem entra só promete mais inimigos quando eles vêm: nos desafios não há reforço
+      const aviso = msg, lidos = []; msg = (...a) => { lidos.push(String(a[0])); aviso(...a); };
+      for (const et of ['', 'sup1', 'due1', 'inv1']) { S.camp = { et, d: {}, evo: 0 }; coPeers = 1; enemies = []; running = false; update(.001); queue = ['orc@1']; running = true; spawnT = 99; update(.001); const q = queue.length; coPeers = 2; lidos.length = 0; update(.001);
+        const t = lidos.find(x => x.includes('jogadores na sala')) || '', veio = queue.length > q; if (!t || t.includes('maior número') != veio || veio != (et == '')) ruins.push(`aviso da sala em "${et}": ${t || 'nenhum'}, fila ${q} para ${queue.length}`); }
+      msg = aviso;
+      // com mais gente eles também chegam mais depressa: em 10 s, cada amigo a mais faz a fila andar mais
+      S.camp = { et: '', d: {}, evo: 0 }; S.wave = 5; let andou = 0; for (let n = 0; n <= 5; n++) { coPeers = n; enemies.forEach(e => scene.remove(e.m)); enemies = []; running = false; update(.001); queue = Array(60).fill('orc@1'); running = true; spawnT = 0; S.core = coreMax(); for (let i = 0; i < 500; i++) { S.core = coreMax(); update(.02); } const saiu = 60 - queue.length; if (!(saiu > andou)) ruins.push(`chegada: com ${n + 1} jogadores saíram ${saiu}, com ${n} saíram ${andou}`); andou = saiu; }
+      enemies.forEach(e => scene.remove(e.m)); enemies = []; queue = []; running = false; coPeers = 0; coRole = papel; S.coop = 0;
       return ruins;
     });
     confere(!r.length, r.slice(0, 8).join('; '));

@@ -79,7 +79,7 @@ Balanceamento medido com robôs que andam, desviam, usam habilidades e compram i
 | Mago, joga razoável | 3 vezes | venceu |
 | Paladino, joga mal | 9 vezes | venceu |
 
-**Correção:** esta tabela não vale. O robô nunca evoluía a vila, por um erro do próprio robô. Com a vila evoluída, a versão deste relatório era vencida sem nenhuma derrota. Os números certos, já com o jogo mais difícil, estão em `plano-reforma.md`.
+**Correção:** esta tabela não vale. O robô tinha dois erros dele mesmo: nunca evoluía a vila e não voltava para defender o núcleo. Corrigido, o guerreiro mediano venceu a versão deste relatório sem nenhuma derrota (as outras classes não foram medidas nela). Os números certos, já com o jogo mais difícil, estão em `plano-reforma.md`.
 
 Antes, o núcleo quase não levava dano até a wave 45 e a wave 5 era um pulo de dificuldade. No coop (2 a 4 robôs, waves 20, 30 e 35) a equipe venceu, com mortes nas waves 30 e 35.
 

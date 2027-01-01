@@ -1,6 +1,8 @@
 # Comando 2 da fila: pedido original
 
-Texto como foi enviado. Ele chegou cortado no meio da seção 10: pedir o restante antes de começar.
+Texto como foi enviado em 2027-01-01. Substitui o anterior, que tinha chegado cortado na seção 10: as seções 1 a 9 são iguais, a 10 veio inteira e há quatro pedidos novos no fim.
+
+Único ponto sem regras: o título pede árvores de talentos por classe, mas nenhuma seção diz como devem ser. Sem mais detalhes do dono, as árvores atuais ficam e se ligam às runas e aos atributos novos.
 
 ---
 
@@ -737,6 +739,8 @@ Cada Boss deverá possuir tabela própria de recompensas.
 
 Atualizar a interface mantendo a identidade visual atual.
 
+Quando equipado um item ele modifica o personagem principal e cada item tem aparência diferente sem prejudicar ou bugar o jogo o personagem usa o que está equipado substituindo o que estava antes.
+
 Ao selecionar um item, apresentar:
 
 - Nome.
@@ -751,3 +755,14 @@ Ao selecionar um item, apresentar:
 - Nível de aprimoramento.
 - Descrição.
 - Origem, quando conhecida.
+
+Faça uma otimização na aba de inventário habilidade
+Talentos 
+
+Coloca uma opção na aba de engrenagem sessão de gráficos uma opção de otimização automática para que o jogo rode em todo celular sem perder o gráfico e qualidade 
+
+Ao finalizar faça teste para conferir se tem algum erro ou bug, se achar corrija e faça rodar no Github um teste completo de jogabilidade modo solo e individual 
+
+
+
+Faça também uma otimização na aba inicial de menu principal e de seleção dos heróis mais detalha otimizada faça uma de menu inicial digna do meu jogo

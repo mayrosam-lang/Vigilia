@@ -3106,8 +3106,12 @@ const rotasAbertas=()=>{const r=etapaLider()||etapaSuper();return r?[r]:[1,2,3]}
 const tropaPorBase=w=>{const[a,b,t]=DIF.tropa,n=coExtra();return Math.round(Math.min(t,a+b*(w-1))*(1+DIF.sala.tropa*n)+DIF.sala.mais*n)};
 const tropaDaWave=w=>{const q=[];for(let i=0,n=tropaPorBase(w);i<n;i++)for(const r of[1,2,3])q.push(tipoDoPovo(r,w,i)+'@'+r+'@t');return q};
 // quem entra no meio da wave chama reforço na hora, uma vez só: cair e voltar não chama de novo
-let picoSala=0;{const antes=update;update=function(dt){const n=coExtra();if(!running)picoSala=n;else if(n>picoSala){const novos=n-picoSala;picoSala=n;msg(`⚔️ ${n+1} jogadores na sala: os inimigos vieram em maior número e mais fortes`,4);
- if(!coGuest()&&S.camp&&!etapaSuper()&&!etapaLider()&&!etapaInvade())for(let i=0;i<novos*DIF.sala.reforco;i++)for(const r of[1,2,3])queue.push(tipoDoPovo(r,S.wave,i)+'@'+r+'@t')}antes(dt)}}
+let picoSala=0;{const antes=update;update=function(dt){const n=coExtra();if(!running)picoSala=n;else if(n>picoSala){const novos=n-picoSala,vem=S.camp&&!etapaSuper()&&!etapaLider()&&!etapaInvade();picoSala=n;
+ // nos desafios não há reforço, só golpes mais fortes: o aviso diz o que de fato acontece
+ msg(`⚔️ ${n+1} jogadores na sala: os inimigos ${vem?'vieram em maior número e mais fortes':'ficaram mais fortes'}`,4);
+ if(vem&&!coGuest())for(let i=0;i<novos*DIF.sala.reforco;i++)for(const r of[1,2,3])queue.push(tipoDoPovo(r,S.wave,i)+'@'+r+'@t')}
+ // com mais gente eles chegam mais depressa; sem isto, os inimigos a mais só alongariam a wave
+ if(running&&n&&!coGuest())spawnT-=dt*(pesoSala('ritmo')-1);antes(dt)}}
 {const antes=plan;plan=function(w){const l=etapaLider();if(l)return LIDER[l].map(k=>'c_'+k+'@'+l);
  const s=etapaSuper(),q=[];
  // wave normal: os 6 inimigos com nome de cada base. Super wave: os 6 da base desafiada e a tropa inteira dela
@@ -3135,15 +3139,16 @@ const danoDe=e=>e.t.dmg*forcaInim(e);
 // os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
 const DIF=window.DIF={vida:[.62,.09,4.9],forca:[.5,.079,4],vidaC:[.75,.055,3],forcaC:[.48,.052,2.8],heroi:[1,.056,3.5],nucleo:.04,
  // tropa comum: quantos por base, vida e força. sala: o que cada amigo a mais soma
- tropa:[1,.42,16],vidaT:[.5,.045,2.15],forcaT:[.5,.053,2.9],sala:{tropa:.35,mais:1,dano:.12,reforco:2}};
+ tropa:[1,.42,16],vidaT:[.5,.045,2.15],forcaT:[.5,.053,2.9],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2}};
 // heroi: peso a mais só nos golpes contra o jogador; o núcleo não sente
 {const antes=hurtHero;hurtHero=function(d){antes(d*curvaD('heroi'))}}
 // o núcleo cresce devagar: sem este alívio, meia dúzia de inimigos soltos o derrubaria em segundos nas waves altas
 const pesoNucleo=()=>1/(1+DIF.nucleo*(S.wave-1));
 const curvaD=k=>Math.min(DIF[k][2],DIF[k][0]+DIF[k][1]*(S.wave-1));
 // no coop pesa mais com o primeiro amigo e menos com os outros: junto com o aumento de coSpawn, acompanha o dano do grupo
-const vidaUni=()=>{const n=coExtra();return curvaD('vida')*(1+.8*Math.min(n,1)+.06*Math.max(0,n-1))};
-const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.uni?curvaD('forca'):e.t.chefe?curvaD('forcaC'):e.tropa?curvaD('forcaT'):1)*(1+DIF.sala.dano*coExtra())*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
+const pesoSala=k=>{const n=coExtra(),[a,b]=DIF.sala[k];return n?1+a+b*(n-1):1};
+const vidaUni=()=>curvaD('vida')*pesoSala('vida');
+const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.uni?curvaD('forca'):e.t.chefe?curvaD('forcaC'):e.tropa?curvaD('forcaT'):1)*pesoSala('dano')*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
 let agenda=[];
 function depois(e,seg,fn){agenda.push({t:seg,e,fn})}
 function avanca(e,x,z,vel){e.av={x,z,v:vel,t:1.6}}

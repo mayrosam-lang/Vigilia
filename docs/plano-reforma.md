@@ -28,12 +28,12 @@ Marque aqui ao terminar cada uma (feita = testada, publicada e conferida no site
 ## Fila de comandos
 
 1. Reforma das habilidades, combate, invocações e gráficos (este documento): concluída e publicada, ver `relatorio-reforma.md`.
-2. Sistema de RPG (itens, loot, runas, talentos, estruturas, economia): texto em `docs/pedido-2-rpg.md`. Só começa com o comando 1 terminado, testado e publicado.
-3. Jogo mais difícil e balanceado, com mais inimigos, e dificuldade maior a cada jogador que entra na sala: feito. Passou à frente do item 2, que espera o resto do texto do dono.
+2. Sistema de RPG (itens, loot, runas, talentos, estruturas, economia, aparência dos itens, menus): texto completo em `docs/pedido-2-rpg.md`. É o próximo.
+3. Jogo mais difícil e balanceado, com mais inimigos, e dificuldade maior a cada jogador que entra na sala: feito. Passou à frente do item 2, que esperava o resto do texto do dono.
 
 ## Medições do item 3
 
-Robôs que andam, desviam, evoluem a vila e compram itens. Antes, com a vila evoluída, guerreiro venceu as 60 waves sem perder nenhuma.
+Robôs que andam, desviam, evoluem a vila e compram itens. Antes, com a vila evoluída, o guerreiro mediano venceu as 60 waves sem perder nenhuma (só ele foi medido na versão antiga).
 
 | Robô | Derrotas até vencer o chefe final |
 |---|---|
@@ -44,6 +44,19 @@ Robôs que andam, desviam, evoluem a vila e compram itens. Antes, com a vila evo
 
 O resultado varia bastante com a sorte nos itens.
 
-| Inimigos na wave | 1 jogador | 2 | 4 | 6 |
+| Inimigos na wave | 1 jogador | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 1 (era 18 no solo) | 21 | 24 | 30 | 33 | 36 | 42 |
+| 10 | 36 | 42 | 51 | 60 | 66 | 75 |
+| 30 (era 21 no solo) | 60 | 78 | 93 | 111 | 129 | 144 |
+| 45 e 60 | 69 | 90 | 108 | 129 | 147 | 168 |
+
+A primeira versão publicada deixava as salas grandes mais fáceis que o jogo individual na wave 45: os inimigos a mais só alongavam a wave. Agora eles também saem mais depressa da base e batem mais forte conforme a sala. Mortes de cada jogador por minuto, com robôs medianos:
+
+| Wave | 1 jogador | 2 | 4 | 6 |
 |---|---|---|---|---|
-| 30 (era 21 no solo) | 60 | 78 | 111 | 144 |
+| 10 | 0 | 0,5 | não medido | 0,7 |
+| 30 | 0 a 2,2 conforme a classe | 0,8 | 0,2 | 1,2 |
+| 45 | 1,1 | 1,4 | 1,5 | 1,9 |
+
+Todas essas salas venceram a wave. O núcleo quase não sofre em sala: quem morre volta ao lado da base e sempre há alguém por perto para defender.
