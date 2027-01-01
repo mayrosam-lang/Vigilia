@@ -1,0 +1,74 @@
+# Arquitetura do Vigília
+
+Referência comum de todos os agentes. Cita nomes de funções, não números de linha, porque as linhas mudam: localize com Grep em `index.html`.
+
+## Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `index.html` | O jogo inteiro: CSS, Three.js r128, PeerJS e o código (cerca de 300 KB do total de 1 MB) |
+| `sw.js` | Busca sempre a versão nova e guarda cópia para jogar sem internet |
+| `manifest.webmanifest` | Manifesto que o `index.html` usa |
+| `manifest.json` | Manifesto antigo, guardado em cache pelo `sw.js`, mas não referenciado pela página |
+| `tests/` | Verificação rápida, testes no navegador e fotografia dos recursos |
+
+## A regra mais importante: camadas
+
+O jogo cresceu por camadas. Cada bloco novo guarda a função anterior e a envolve:
+
+```js
+const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
+```
+
+`update` tem 18 camadas; `load`, 13; `cast`, 7; `hit` e `attack`, 6. Consequências:
+
+- **Ler só a primeira definição engana.** Ache todas: Grep por `nome=function` e `nome=(`, e leia da última para a primeira. A última é a mais externa.
+- **Para estender, siga o padrão**: envolva a função num bloco `{ }` ou numa função anônima perto do fim do arquivo, ou ajuste a camada que já cuida do assunto. Não junte camadas antigas sem um pedido explícito.
+- **A ordem importa.** Uma camada posterior pode sobrescrever seu valor (`BAL` redefine vida e dano das classes declaradas em `CLASSES` e `NEW`; o bloco "inimigos mais fortes" multiplica `ENEMY`).
+- **Os blocos `<script>` dividem o escopo global.** Repetir um `const` ou `let` do topo derruba o bloco inteiro. `node tests/verifica.js` acusa.
+- Poucas funções foram trocadas por completo, sem chamar a anterior. Em `bagPanel`, por exemplo, só vale a última versão. Confira se a camada chama a anterior antes de concluir.
+
+## Estado
+
+- `S`: a partida salva. Classe, nível, `gold`, `wave`, `core`, `gear`, `bag`, `mat`, `tal`, `runes`, `base`, `forj`, `cab`, `def`, `b` (construções) e, no coop, `cri` (cristais).
+- Estado da sessão, fora do save: `hp`, `mana`, `sta`, `enemies`, `structs`, `allies`, `queue`, `fx`, `running` (wave em curso), `playing`, `paused`, `cds` (recargas), `buffs`.
+- `fresh(classe)` cria, `load(dados)` abre e completa campos que faltam, `store()` salva no `localStorage`.
+
+## Quadro a quadro
+
+`loop` → `update(dt)` → `enemyAI(dt)` e `towersAI(dt)` → `ui()` a cada 100 ms → câmera → `anim` → `render3d(dt)`. O `dt` é limitado a 0,05 s. Tudo que depende de tempo usa `dt`.
+
+## Sistemas e onde mexer
+
+| Sistema | Dados | Funções |
+|---|---|---|
+| Classes (20) | `CLASSES`, `NEW`, `BAL`, `LORE`, `PAS` | `buildHero`, `figure`, `weapon`, `dress` |
+| Habilidades (10 por classe) | `DEF`, `EXTRA`, `NOVAS`, `SK`, `MOTIVOS` | `skill`, `cast`, `motivo`, `afeta` |
+| Dano | `BAL`, `KIT`, `EL`, `RG`, `SETS` | `power`, `B(atributo)`, `strike`, `hit`, `heavy`, `runaGolpe`, `hurtHero` |
+| Talentos e vantagens | `CT`, `CR`, `CR2`, `ASC`, `PERKS` | `talents`, `classTab` |
+| Itens (14 espaços) | `SL`, `BASEV`, `MODELOS`, `SHOP`, `PECA` | `makeItem`, `give`, `loot`, `equip`, `shop`, `bagPanel` |
+| Inimigos | `ENEMY`, `THEMES`, `STUFF` | `plan(wave)`, `spawn`, `enemyAI`, `monster`, `reskin`, `viraCampeao` |
+| Caminhos | grade `GN` de 37x37, células de 2 m | `nav`, `nextCell` |
+| Construções | `BUILD`, `PARTE`, `PN`, `S.def` | `makeStruct`, `skin`, `towersAI`, `vila`, `expandir`, `reparaTudo` |
+| Base (6 eras) | `ERAS`, `VR` | `montaBase`, `applyBase`, `juntaLojas`, `evolui` |
+| Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `torso` | `anim`, `mergeFig` |
+| Visual | `MAT`, `STEEL`, `TX`, `ARCO` | `part`, `mesh`, `artTex`, `pop`, `ring`, `trail`, `burst`, `emit` |
+| Qualidade | `high`, `low`, `nivelG` (0 a 4), `fraco` | `render3d`, `degrau`, `coLeve`, `onScreen` |
+| Som | `SFX` (sintetizado, sem arquivos) | `snd` |
+
+`strike` é o golpe do herói (crítico, resistência, efeitos). `hit` é o dano puro, usado também por torres e veneno: quem aplica recompensa por morte é `hit`.
+
+## Coop
+
+- O host simula; o convidado envia posição, eventos visuais e dano acumulado por inimigo (`coPend`). Cada lado manda um pacote a cada 150 ms.
+- `coRole` é `'h'`, `'g'` ou `null`. `coGuest()` diz se é convidado.
+- O convidado não roda `enemyAI` nem `towersAI` de verdade e não altera `S.core`, `S.wave`, `S.cri` ou construções: ele pede, o host aplica. Ouro, XP e cristais vêm do total da equipe (`soma`, `me.tot`).
+- Estado novo que afeta a partida precisa ir no pacote: escreva em `coExtraPacote` (host para convidado, e vice-versa) e leia em `coApply` ou no laço do host. Campos novos devem tolerar ausência, pois host e convidado podem estar em versões diferentes por alguns minutos.
+- Há dois transportes: PeerJS nos links públicos e a sala do Claude (`coPronto`), que corta pacotes acima de 4 KB em `coCabe`.
+- Cada classe só pode ser usada por um jogador da sala.
+
+## Limites conhecidos
+
+- Celular troca `MeshStandardMaterial` por `MeshLambertMaterial` logo no início: sem brilho metálico nem relevo ali.
+- O Three.js r128 é antigo: use a API daquela versão (`outputEncoding`, não `outputColorSpace`; sem `CapsuleGeometry`).
+- Objetos temporários precisam de `geometry.dispose()` e `material.dispose()`. Geometrias e materiais compartilhados (`BOX`, `BALL`, `CYL`, `MAT[...]`) nunca podem ser descartados.

@@ -1,0 +1,697 @@
+{
+ "classes": {
+  "guerreiro": {
+   "n": "Guerreiro",
+   "c": 11748655,
+   "hp": 230,
+   "dmg": 23,
+   "range": 2.8,
+   "cd": 0.55,
+   "sk": "Giro: dano em volta",
+   "atk": "melee"
+  },
+  "arqueiro": {
+   "n": "Elfo Arqueiro",
+   "c": 4165450,
+   "hp": 140,
+   "dmg": 17,
+   "range": 12,
+   "cd": 0.45,
+   "sk": "Chuva de flechas",
+   "atk": "arrow"
+  },
+  "mago": {
+   "n": "Mago",
+   "c": 4023236,
+   "hp": 130,
+   "dmg": 30,
+   "range": 10.5,
+   "cd": 0.8,
+   "sk": "Nova de gelo: dano e lentidão",
+   "atk": "orb"
+  },
+  "assassino": {
+   "n": "Assassino",
+   "c": 2761528,
+   "hp": 160,
+   "dmg": 18,
+   "range": 3,
+   "cd": 0.38,
+   "atk": "melee",
+   "sk": "Crítico, furtividade e execução"
+  },
+  "swordmaster": {
+   "n": "Swordmaster",
+   "c": 3108751,
+   "hp": 180,
+   "dmg": 18,
+   "range": 3.1,
+   "cd": 0.4,
+   "atk": "melee",
+   "sk": "Duas espadas e combos"
+  },
+  "necromante": {
+   "n": "Necromante",
+   "c": 4924518,
+   "hp": 140,
+   "dmg": 27,
+   "range": 11,
+   "cd": 0.7,
+   "atk": "orb",
+   "sk": "Ergue mortos-vivos fortes"
+  },
+  "fuzileiro": {
+   "n": "Fuzileiro",
+   "c": 5925690,
+   "hp": 140,
+   "dmg": 8,
+   "range": 12,
+   "cd": 0.22,
+   "atk": "bullet",
+   "sk": "Rifle, granadas e torretas"
+  },
+  "berserker": {
+   "n": "Berserker",
+   "c": 9190164,
+   "hp": 200,
+   "dmg": 20,
+   "range": 2.9,
+   "cd": 0.45,
+   "atk": "melee",
+   "sk": "Berserker"
+  },
+  "ceifador": {
+   "n": "Ceifador",
+   "c": 2039590,
+   "hp": 185,
+   "dmg": 26,
+   "range": 3.4,
+   "cd": 0.6,
+   "atk": "melee",
+   "sk": "Ceifador"
+  },
+  "ninja": {
+   "n": "Ninja",
+   "c": 1780298,
+   "hp": 150,
+   "dmg": 12,
+   "range": 2.6,
+   "cd": 0.26,
+   "atk": "melee",
+   "sk": "Ninja"
+  },
+  "ladino": {
+   "n": "Ladino",
+   "c": 4864546,
+   "hp": 160,
+   "dmg": 17,
+   "range": 2.8,
+   "cd": 0.36,
+   "atk": "melee",
+   "sk": "Ladino"
+  },
+  "engenheiro": {
+   "n": "Engenheiro",
+   "c": 11565598,
+   "hp": 200,
+   "dmg": 24,
+   "range": 3,
+   "cd": 0.55,
+   "atk": "melee",
+   "sk": "Engenheiro"
+  },
+  "paladino": {
+   "n": "Paladino",
+   "c": 14729832,
+   "hp": 240,
+   "dmg": 22,
+   "range": 2.8,
+   "cd": 0.6,
+   "atk": "melee",
+   "sk": "Paladino"
+  },
+  "druida": {
+   "n": "Druida",
+   "c": 3111498,
+   "hp": 170,
+   "dmg": 24,
+   "range": 10,
+   "cd": 0.65,
+   "atk": "orb",
+   "sk": "Druida"
+  },
+  "invocador": {
+   "n": "Invocador",
+   "c": 8006250,
+   "hp": 145,
+   "dmg": 25,
+   "range": 11,
+   "cd": 0.7,
+   "atk": "orb",
+   "sk": "Invocador"
+  },
+  "cavaleiro_sombrio": {
+   "n": "Cavaleiro das Sombras",
+   "c": 3347519,
+   "hp": 225,
+   "dmg": 24,
+   "range": 3,
+   "cd": 0.6,
+   "atk": "melee",
+   "sk": "Cavaleiro das Sombras"
+  },
+  "monge": {
+   "n": "Monge",
+   "c": 14250783,
+   "hp": 180,
+   "dmg": 13,
+   "range": 2.6,
+   "cd": 0.28,
+   "atk": "melee",
+   "sk": "Monge"
+  },
+  "elementalista": {
+   "n": "Elementalista",
+   "c": 2067098,
+   "hp": 125,
+   "dmg": 27,
+   "range": 11,
+   "cd": 0.8,
+   "atk": "orb",
+   "sk": "Elementalista"
+  },
+  "cavaleiro_arcano": {
+   "n": "Cavaleiro Arcano",
+   "c": 3820228,
+   "hp": 200,
+   "dmg": 22,
+   "range": 3,
+   "cd": 0.55,
+   "atk": "melee",
+   "sk": "Cavaleiro Arcano"
+  },
+  "shinobi": {
+   "n": "Shinobi",
+   "c": 15233050,
+   "hp": 165,
+   "dmg": 20,
+   "range": 12,
+   "cd": 0.4,
+   "atk": "orb",
+   "sk": "Jutsus"
+  }
+ },
+ "habilidades": {
+  "guerreiro": [
+   "Giro|5|1",
+   "Investida|7|2",
+   "Terremoto|12|4",
+   "Grito de guerra|20|6",
+   "Lâmina sísmica|10|9",
+   "Colosso|25|12",
+   "Fenda de fogo|14|15",
+   "Muralha viva|22|18",
+   "Salto esmagador|11|3",
+   "Fúria de aço|16|8"
+  ],
+  "arqueiro": [
+   "Chuva de flechas|7|1",
+   "Rajada|6|2",
+   "Tiro perfurante|10|4",
+   "Flecha gélida|11|6",
+   "Olho de águia|20|9",
+   "Tempestade de penas|22|12",
+   "Flecha explosiva|14|15",
+   "Chuva de gelo|22|18",
+   "Flecha trovão|11|3",
+   "Salto ágil|16|8"
+  ],
+  "mago": [
+   "Nova de gelo|8|1",
+   "Meteoro|10|2",
+   "Tempestade|14|4",
+   "Bola de fogo|6|6",
+   "Singularidade|18|9",
+   "Arcano supremo|30|12",
+   "Prisão de gelo|14|15",
+   "Tempestade de fogo|22|18",
+   "Meteoro rolante|11|3",
+   "Escudo de mana|16|8"
+  ],
+  "assassino": [
+   "Golpe sombrio|5|1",
+   "Leque de facas|6|2",
+   "Bomba de fumaça|12|4",
+   "Execução|10|6",
+   "Frenesi|18|9",
+   "Mil cortes|24|12",
+   "Lâmina sombria|14|15",
+   "Eclipse mortal|22|18",
+   "Chuva de adagas|11|3",
+   "Passo mortal|16|8"
+  ],
+  "swordmaster": [
+   "Corte duplo|4|1",
+   "Passo relâmpago|7|2",
+   "Onda cortante|8|4",
+   "Dança das lâminas|12|6",
+   "Postura do mestre|20|9",
+   "Céu partido|25|12",
+   "Tornado de aço|14|15",
+   "Mil estocadas|22|18",
+   "Lua crescente|11|3",
+   "Espíritos de aço|16|8"
+  ],
+  "necromante": [
+   "Erguer esqueletos|10|1",
+   "Gigante morto|22|2",
+   "Explosão de cadáver|8|4",
+   "Ceifa de almas|15|6",
+   "Lança de ossos|6|9",
+   "Exército sombrio|40|12",
+   "Praga sombria|14|15",
+   "Dragão de ossos|22|18",
+   "Toque da morte|11|3",
+   "Prisão de ossos|16|8"
+  ],
+  "fuzileiro": [
+   "Rajada|5|1",
+   "Granada|8|2",
+   "Tiro de precisão|9|4",
+   "Mina|10|6",
+   "Sobrecarga|18|9",
+   "Bombardeio|28|12",
+   "Lança-chamas|14|15",
+   "Míssil|22|18",
+   "Choque elétrico|11|3",
+   "Kit médico|16|8"
+  ],
+  "berserker": [
+   "Machadada|4|1",
+   "Salto brutal|7|2",
+   "Fúria|16|4",
+   "Redemoinho|9|6",
+   "Rugido|12|9",
+   "Ragnarok|26|12",
+   "Sangue fervente|14|15",
+   "Terra partida|22|18",
+   "Machado voador|11|3",
+   "Banho de sangue|16|8"
+  ],
+  "ceifador": [
+   "Ceifada|4|1",
+   "Colheita|12|2",
+   "Passo espectral|8|4",
+   "Correntes|11|6",
+   "Foice voadora|9|9",
+   "Ceifador final|28|12",
+   "Névoa da morte|14|15",
+   "Tempestade de almas|22|18",
+   "Foice giratória|11|3",
+   "Marca da morte|16|8"
+  ],
+  "ninja": [
+   "Shuriken|3|1",
+   "Sumiço|6|2",
+   "Clones|18|4",
+   "Katon|10|6",
+   "Kunai explosiva|9|9",
+   "Mil lâminas|24|12",
+   "Raio ninja|14|15",
+   "Dragão de fogo|22|18",
+   "Bomba de luz|11|3",
+   "Kunais em leque|16|8"
+  ],
+  "ladino": [
+   "Adaga venenosa|4|1",
+   "Armadilha|8|2",
+   "Saque|20|4",
+   "Nuvem tóxica|12|6",
+   "Esquiva sombria|9|9",
+   "Chuva de veneno|24|12",
+   "Bomba de veneno|14|15",
+   "Lâminas tóxicas|22|18",
+   "Golpe baixo|11|3",
+   "Bomba incendiária|16|8"
+  ],
+  "engenheiro": [
+   "Rebite|4|1",
+   "Torreta|16|2",
+   "Reparo|14|4",
+   "Granada|9|6",
+   "Campo elétrico|14|9",
+   "Robô colossal|40|12",
+   "Morteiro|14|15",
+   "Raio trator|22|18",
+   "Choque de sucata|11|3",
+   "Chuva de rebites|16|8"
+  ],
+  "paladino": [
+   "Golpe sagrado|5|1",
+   "Luz curativa|14|2",
+   "Consagração|10|4",
+   "Investida santa|9|6",
+   "Bênção|20|9",
+   "Julgamento|26|12",
+   "Martelo de luz|14|15",
+   "Aura sagrada|22|18",
+   "Lança sagrada|11|3",
+   "Chuva de luz|16|8"
+  ],
+  "druida": [
+   "Espinhos|6|1",
+   "Lobos|18|2",
+   "Seiva|13|4",
+   "Forma de urso|22|6",
+   "Raízes|12|9",
+   "Fúria da natureza|28|12",
+   "Raio da floresta|14|15",
+   "Lobos ancestrais|22|18",
+   "Onda de vento|11|3",
+   "Cipó chicote|16|8"
+  ],
+  "invocador": [
+   "Servo|9|1",
+   "Enxame|16|2",
+   "Elo vital|15|4",
+   "Portal|11|6",
+   "Golem|26|9",
+   "Titã|45|12",
+   "Chuva de fogo|14|15",
+   "Lobos espirituais|22|18",
+   "Raio dos planos|11|3",
+   "Prisão astral|16|8"
+  ],
+  "cavaleiro_sombrio": [
+   "Lâmina negra|5|1",
+   "Pacto|18|2",
+   "Avanço sombrio|8|4",
+   "Aura maligna|11|6",
+   "Drenar|13|9",
+   "Eclipse|28|12",
+   "Lanças negras|14|15",
+   "Explosão sombria|22|18",
+   "Corte do abismo|11|3",
+   "Meteoro negro|16|8"
+  ],
+  "monge": [
+   "Punho|3|1",
+   "Chute voador|6|2",
+   "Palma sísmica|9|4",
+   "Meditação|16|6",
+   "Espírito|20|9",
+   "Cem punhos|22|12",
+   "Onda de luz|14|15",
+   "Dragão celeste|22|18",
+   "Rajada de punhos|11|3",
+   "Chute giratório|16|8"
+  ],
+  "elementalista": [
+   "Fogo|6|1",
+   "Gelo|8|2",
+   "Raio|9|4",
+   "Terra|12|6",
+   "Vento|10|9",
+   "Cataclismo|32|12",
+   "Gêiser de gelo|14|15",
+   "Fogo vivo|22|18",
+   "Chuva ácida|11|3",
+   "Espinhos de pedra|16|8"
+  ],
+  "cavaleiro_arcano": [
+   "Lâmina rúnica|5|1",
+   "Lança arcana|7|2",
+   "Salto astral|9|4",
+   "Égide|18|6",
+   "Encantar|18|9",
+   "Espadas celestes|27|12",
+   "Nova arcana|14|15",
+   "Raio rúnico|22|18",
+   "Corte estelar|11|3",
+   "Cometa arcano|16|8"
+  ],
+  "shinobi": [
+   "Clone das sombras|10|1",
+   "Rasengan|6|2",
+   "Katon: bola de fogo|8|3",
+   "Substituição|7|4",
+   "Chidori|9|6",
+   "Rasen Shuriken|14|9",
+   "Multiclones|30|12",
+   "Bomba de chakra|34|15",
+   "Suiton: onda|11|3",
+   "Ninjutsu médico|16|8"
+  ]
+ },
+ "inimigos": {
+  "goblin": {
+   "c": 6988603,
+   "hp": 40,
+   "dmg": 9,
+   "sp": 2.86,
+   "g": 4,
+   "xp": 8,
+   "s": 1
+  },
+  "lobo": {
+   "c": 10132122,
+   "hp": 28,
+   "dmg": 8,
+   "sp": 5.06,
+   "g": 4,
+   "xp": 9,
+   "s": 0.8
+  },
+  "orc": {
+   "c": 5073711,
+   "hp": 110,
+   "dmg": 18,
+   "sp": 2.09,
+   "g": 9,
+   "xp": 20,
+   "s": 1.3
+  },
+  "ogro": {
+   "c": 8014476,
+   "hp": 180,
+   "dmg": 33,
+   "sp": 1.65,
+   "g": 14,
+   "xp": 35,
+   "s": 1.7,
+   "siege": 1
+  },
+  "chefe": {
+   "c": 9113616,
+   "hp": 1000,
+   "dmg": 45,
+   "sp": 1.54,
+   "g": 150,
+   "xp": 400,
+   "s": 3.2
+  },
+  "esqueleto": {
+   "c": 14275260,
+   "hp": 55,
+   "dmg": 12,
+   "sp": 2.64,
+   "g": 6,
+   "xp": 12,
+   "s": 1
+  },
+  "zumbi": {
+   "c": 7309922,
+   "hp": 130,
+   "dmg": 14,
+   "sp": 1.43,
+   "g": 7,
+   "xp": 15,
+   "s": 1.1
+  },
+  "lanceiro": {
+   "c": 9071146,
+   "hp": 45,
+   "dmg": 14,
+   "sp": 2.42,
+   "g": 7,
+   "xp": 14,
+   "s": 1,
+   "range": 9
+  },
+  "xama": {
+   "c": 2795674,
+   "hp": 60,
+   "dmg": 8,
+   "sp": 1.98,
+   "g": 10,
+   "xp": 22,
+   "s": 1,
+   "range": 10,
+   "heal": 1
+  },
+  "demonio": {
+   "c": 11740702,
+   "hp": 140,
+   "dmg": 24,
+   "sp": 3.3,
+   "g": 14,
+   "xp": 34,
+   "s": 1.3
+  },
+  "golem": {
+   "c": 8222572,
+   "hp": 320,
+   "dmg": 36,
+   "sp": 1.21,
+   "g": 22,
+   "xp": 55,
+   "s": 1.8,
+   "siege": 1
+  },
+  "draconete": {
+   "c": 13784862,
+   "hp": 170,
+   "dmg": 24,
+   "sp": 2.86,
+   "g": 25,
+   "xp": 60,
+   "s": 1.4,
+   "fly": 1,
+   "range": 6
+  },
+  "elite": {
+   "c": 3811946,
+   "hp": 250,
+   "dmg": 30,
+   "sp": 2.42,
+   "g": 35,
+   "xp": 80,
+   "s": 1.5,
+   "elite": 1
+  }
+ },
+ "construcoes": {
+  "muro": {
+   "n": "Muro",
+   "g": 15,
+   "hp": 450,
+   "c": 9275259
+  },
+  "flechas": {
+   "n": "Torre",
+   "g": 60,
+   "hp": 260,
+   "c": 9067051,
+   "dmg": 10,
+   "r": 11,
+   "cd": 0.8
+  },
+  "gelo": {
+   "n": "Gelo",
+   "g": 80,
+   "hp": 220,
+   "c": 8377318,
+   "dmg": 4,
+   "r": 8,
+   "cd": 1,
+   "slow": 1
+  },
+  "armadilha": {
+   "n": "Armadilha",
+   "g": 25,
+   "hp": 120,
+   "c": 4473924,
+   "dmg": 35,
+   "r": 1.6,
+   "cd": 1.5
+  },
+  "portao": {
+   "n": "Portão",
+   "g": 40,
+   "hp": 550,
+   "c": 7031338
+  },
+  "canhao": {
+   "n": "Canhão",
+   "g": 120,
+   "hp": 500,
+   "c": 3355443,
+   "dmg": 0,
+   "r": 13,
+   "cd": 2.4
+  }
+ },
+ "runas": [
+  "chamas",
+  "gelo",
+  "trovao",
+  "vampiro",
+  "vortice",
+  "explosao",
+  "impacto",
+  "veneno",
+  "sagrada",
+  "execucao",
+  "meteoro",
+  "corrente",
+  "eco",
+  "muralha",
+  "furia",
+  "raizes",
+  "mana"
+ ],
+ "espacos": [
+  "elmo",
+  "armadura",
+  "calcas",
+  "botas",
+  "luvas",
+  "arma",
+  "secundaria",
+  "escudo",
+  "anel",
+  "amuleto",
+  "reliquia",
+  "cinto",
+  "pulseira",
+  "brinco"
+ ],
+ "eras": [
+  "Era da Madeira",
+  "Era da Pedra",
+  "Era do Ferro",
+  "Era Medieval",
+  "Era Imperial",
+  "Era Arcana"
+ ],
+ "waves": [
+  "1|10|50",
+  "5|21|110",
+  "10|35|185",
+  "20|60|335",
+  "30|60|485",
+  "50|60|785"
+ ],
+ "loja": {
+  "guerreiro": 156,
+  "arqueiro": 156,
+  "mago": 156,
+  "assassino": 156,
+  "swordmaster": 156,
+  "necromante": 156,
+  "fuzileiro": 156,
+  "berserker": 156,
+  "ceifador": 156,
+  "ninja": 156,
+  "ladino": 156,
+  "engenheiro": 156,
+  "paladino": 156,
+  "druida": 156,
+  "invocador": 156,
+  "cavaleiro_sombrio": 156,
+  "monge": 156,
+  "elementalista": 156,
+  "cavaleiro_arcano": 156,
+  "shinobi": 156
+ }
+}

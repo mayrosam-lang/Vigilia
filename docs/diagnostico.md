@@ -1,0 +1,54 @@
+# Diagnóstico do projeto
+
+Feito em 1º de janeiro de 2027, com o jogo rodando no Chromium sem modificações. Nenhum item abaixo foi corrigido: cada um espera decisão.
+
+## Situação
+
+Jogo completo e estável. Three.js r128 e JavaScript puro em um `index.html` de 1 MB, sem build. Tem 20 classes com 10 habilidades cada, 13 tipos de inimigo, 6 construções, 14 espaços de equipamento, 17 runas, 6 eras da base, modo individual e coop para até 6. Todas as classes jogaram uma wave 15 acelerada sem erro no console.
+
+## Problemas encontrados
+
+### 1. Efeitos do convidado não funcionam no coop (alto, confirmado)
+Lentidão, queimadura, atordoamento e veneno aplicados por um convidado ficam só no aparelho dele. O host recebe apenas o dano direto (`me.dm`). No teste com duas páginas, o inimigo tinha 8 s de cada efeito no convidado e nenhum no host.
+**Efeito**: classes e itens de controle ou de elemento rendem bem menos para convidados.
+**Responsável**: `multiplayer-engineer`, com `combat-designer`.
+
+### 2. Falha ao salvar é silenciosa (médio, visto no código)
+`persist()` ignora qualquer erro do `localStorage`. Com armazenamento cheio ou bloqueado, o jogador perde progresso sem aviso. Também não há como exportar um save.
+**Responsável**: `gameplay-programmer`.
+
+### 3. Manifesto impede a instalação como app (médio, visto no código)
+O `index.html` usa `manifest.webmanifest`, que declara `"display": "browser"`. O Chrome só oferece instalação com `fullscreen`, `standalone` ou `minimal-ui`. O `manifest.json`, com `fullscreen` e paisagem, não é usado. Pode ter sido intencional: confirmar antes de mudar.
+**Responsável**: `gameplay-programmer`.
+
+### 4. Muitas chamadas de desenho (médio, medido)
+Entre 500 e 900 chamadas e 250 a 360 mil triângulos por quadro na wave 1, conforme a câmera e o modo. É bastante para celular simples. Falta medir quadros por segundo em aparelho real: o ambiente de teste não tem placa de vídeo.
+**Responsável**: `performance-engineer`.
+
+### 5. Pequeno vazamento ao abrir partidas (baixo, medido)
+Cada `load` deixa uma geometria sem descartar. Só pesa após centenas de partidas sem recarregar. As texturas crescem nas primeiras waves, mas os caches têm limite (90 e 50).
+**Responsável**: `performance-engineer`.
+
+### 6. Manutenção (risco de longo prazo)
+- `update` tem 18 camadas e `load` tem 13. Funciona, mas achar a regra que vale exige ler todas.
+- O histórico do Git só tem "Add files via upload", sem descrição do que mudou. Voltar a uma versão específica é difícil.
+- Não havia testes nem documentação. Agora há.
+
+### 7. Chão preto com GPU por software (a conferir)
+No Chromium sem placa de vídeo, chão e muros aparecem pretos ou estourados no modo de computador; some ao desligar `scene.environment` e não ocorre no modo celular. Provável limite do ambiente de teste. Vale abrir uma vez num computador comum para confirmar.
+**Responsável**: `technical-artist`.
+
+## Ordem sugerida
+
+1. Efeitos do convidado no coop (item 1).
+2. Aviso de falha ao salvar e exportação do save (item 2).
+3. Manifesto (item 3), depois de confirmar a intenção.
+4. Medir em celular real e então decidir sobre desempenho (item 4).
+
+Separar o `index.html` em módulos não é recomendado agora: o risco é alto e não traz nada ao jogador.
+
+## Por que não instalamos o Claude Code Game Studios inteiro
+
+Ele traz 49 agentes, mais de 70 comandos e ganchos feitos para projetos novos em Godot, Unity, Unreal ou web com TypeScript e build. Aqui a maior parte ficaria sem uso ou pediria arquivos que o jogo não tem. Foram adaptadas as ideias que servem: diretor que delega, domínios separados, conflito resolvido por quem está acima, aprovação antes de editar e verificação automática depois de cada edição.
+
+Referência: <https://github.com/Donchitos/Claude-Code-Game-Studios>, licença MIT, Copyright (c) 2026 Donchitos.
