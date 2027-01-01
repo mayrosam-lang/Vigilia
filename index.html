@@ -1398,7 +1398,7 @@ const uiB=ui;ui=function(){uiB();const h=hero.position,N=['Acampamento','Acampam
  let alvo=chefePerto(),bd=13;if(!alvo)for(const e of enemies){const d=e.m.position.distanceTo(h);if(d<bd){bd=d;alvo=e}}
  alvoAro.visible=!!alvo;if(alvo){alvoAro.position.set(alvo.m.position.x,.14,alvo.m.position.z);alvoAro.scale.setScalar(.8+.45*alvo.t.s)}
  const perto8=[...enemies].sort((a,b)=>a.m.position.distanceTo(h)-b.m.position.distanceTo(h));
- const postos=[];nomes.forEach((d,i)=>{const e=perto8[i];let q=e&&tela(e.m.position,3*e.t.s*(e.tam||(e.boss?1.25:1))+.2);if(q&&postos.some(o=>Math.abs(o[0]-q[0])<110&&Math.abs(o[1]-q[1])<15))q=null;if(q)postos.push(q);d.hidden=!q;if(q){txtH(d,nomeInim(e));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
+ const postos=[];nomes.forEach((d,i)=>{const e=perto8[i];let q=e&&tela(e.m.position,(e.sel&&e.sel.visible?3.5:3)*e.t.s*(e.tam||(e.boss?1.25:1))+.2);if(q&&postos.some(o=>Math.abs(o[0]-q[0])<110&&Math.abs(o[1]-q[1])<15))q=null;if(q)postos.push(q);d.hidden=!q;if(q){txtH(d,nomeInim(e));d.style.left=q[0]+'px';d.style.top=q[1]+'px'}});
  for(const k in aros){const a=aros[k];a.visible=!!buffs[k]&&!dead;if(a.visible){a.position.set(h.x,.16,h.z);a.material.opacity=.55+.35*Math.sin(performance.now()/150)}}
  const q=tela(h,-.5),lista=Object.entries(buffs);efx.hidden=!q||!lista.length||dead>0;if(!efx.hidden){txtH(efx,lista.map(([k,b])=>`<span>${BT[k][0]} ${BT[k][1]} ${Math.ceil(b.t)}s</span>`).join(''));efx.style.left=q[0]+'px';efx.style.top=Math.min(q[1],$('g').clientHeight-175)+'px'}};
 const menuB=menu;menu=function(){menuB();alvoAro.visible=false;Object.values(aros).forEach(a=>a.visible=false);nomes.forEach(d=>d.hidden=true);efx.hidden=true};
@@ -1497,9 +1497,9 @@ coConvite.onclick=async()=>{if(!coPronto&&!coPublico())return msg(`Este endereç
  try{await navigator.clipboard.writeText(u);msg(coPronto?'Link copiado. Antes, convide o e-mail do amigo no botão Share':'Link do convite copiado',8)}catch(e){msg('Código da sala: '+coCode.toUpperCase(),8)}};
 function coRota(){const h=location.hash.match(/^#(?:coop|sala-([a-z0-9]{4}))$/i);if(!h||playing)return;coConvidado=!!h[1];if(h[1])coCodigo=h[1].toLowerCase();coMenu()}
 addEventListener('hashchange',coRota);
-const coVisual=()=>JSON.stringify(Object.entries(S.gear||{}).map(([k,it])=>[k,it.slot,it.r,nm(it),it.special?it.req:0,it.col||0]));
-function coBoneco(q){const eu=S,heroi=hero,morto=dead;let g;try{const gear={};for(const[k,slot,r,name,req,col]of JSON.parse(q.g||'[]'))gear[k]={slot,r,name:String(name),req,special:req?1:0,col,st:{},up:0};
-  S={cls:q.c,lvl:+q.n||1,tal:{},eq:{},gear,inv:[],up:{},runes:{}};hero=null;dead=0;buildHero();g=hero}catch(e){console.error(e);g=figure(CLASSES[q.c].c,1)}finally{S=eu;hero=heroi;dead=morto}
+const coVisual=()=>JSON.stringify([...Object.entries(S.gear||{}).map(([k,it])=>[k,it.slot,it.r,nm(it),it.special?it.req:0,it.col||0]),...(S.rn&&emUso().length?[['_rn',emUso().map(r=>[r.sl,r.el,r.n].join(':')).join()]]:[])]);
+function coBoneco(q){const eu=S,heroi=hero,morto=dead;let g,rnv=[];try{const gear={};for(const[k,slot,r,name,req,col]of JSON.parse(q.g||'[]'))if(k=='_rn')rnv=String(slot).split(',').map(x=>x.split(':')).map(([sl,el,n])=>({sl,el,n:Math.max(1,Math.min(5,+n||1))}));else gear[k]={slot,r,name:String(name),req,special:req?1:0,col,st:{},up:0};
+  S={cls:q.c,lvl:+q.n||1,tal:{},eq:{},gear,rnv,inv:[],up:{},runes:{}};hero=null;dead=0;buildHero();g=hero}catch(e){console.error(e);g=figure(CLASSES[q.c].c,1)}finally{S=eu;hero=heroi;dead=morto}
  mergeFig(g);
  const c=document.createElement('canvas');c.width=256;c.height=48;const x=c.getContext('2d');x.font='bold 28px Georgia';x.textAlign='center';x.lineWidth=5;const t=CLASSES[q.c].n+' Nv '+(+q.n||1);x.strokeText(t,128,34);x.fillStyle='#9fefff';x.fillText(t,128,34);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.position.y=3;sp.scale.set(2.8,.52,1);g.add(sp);return g}
@@ -1577,7 +1577,7 @@ function coDesenha(f,kind,i,tx,tz){const c=CLASSES[f.c],de=coPara(f.m.position),
   launch(k=='orb'?orb(parseInt(col.slice(1),16),.4):arrow(0xdfe6ee),V(de,1.4),()=>V(alvo,.9),Math.max(.08,Math.hypot(tx-de.x,tz-de.z)/(k=='orb'?18:30)),k=='orb'?col:'#ffd23f');return}}
 // a sala do Claude aceita no máximo 4 KB por jogador: corta primeiro os efeitos, depois as tropas, por último os inimigos
 function coCabe(me){const n=()=>new TextEncoder().encode(JSON.stringify(me)).length;
- while(n()>3900&&me.ev&&me.ev.length)me.ev=me.ev.slice(1);if(n()>3900)me.al='';while(n()>3900&&me.gp&&me.gp.length>20)me.gp=me.gp.slice(1);
+ while(n()>3900&&me.ev&&me.ev.length)me.ev=me.ev.slice(1);if(n()>3900&&me.st)me.st='';if(n()>3900)me.al='';while(n()>3900&&me.gp&&me.gp.length>20)me.gp=me.gp.slice(1);
  while(n()>3900&&me.e){const i=me.e.lastIndexOf(';');me.e=i<0?'':me.e.slice(0,i)}}
 function coEventos(f,q){const l=Array.isArray(q.ev)?q.ev:[];const topo=l.length?l[l.length-1][0]:0;
  if(f.seq===undefined){f.seq=topo;return}
@@ -1846,7 +1846,7 @@ for(const k in LORE)LORE[k]=LORE[k].replace('|',` · dano ${tipo(k)=='mag'?'mág
 <script>
 // ===== coop: efeitos do convidado valem para a equipe =====
 // dano contínuo: o convidado calcula com a própria força e manda pelo canal de dano (coPend), a cada 0,5 s
-// lentidão e atordoamento: vai o tempo que falta, em décimos (ef = id:lento:parado;...), e o host aplica
+// lentidão, atordoamento, fraqueza e defesa rachada: vai o tempo que falta, em décimos, e a força em % (ef = id:lento:parado:fraco:%:rachado:%:semEscudo;...), e o host aplica
 {const passo=update;let vistos={},antes=0;
 update=function(dt){passo(dt);if(!coRoom||!playing||!S)return;
  if(coGuest()){for(const e of enemies){if(e.dead)continue;
@@ -1858,13 +1858,14 @@ update=function(dt){passo(dt);if(!coRoom||!playing||!S)return;
  if(coRole!='h')return;
  for(const p of coRoom.peers()){const q=p.presence;if(!q||p.sameTab||q.t===vistos[p.peer]||!coAceitos.includes(p.peer))continue;vistos[p.peer]=q.t;
   if(typeof q.ef!='string'||!q.ef)continue;
-  for(const par of q.ef.split(';').slice(0,50)){const[id,l,a]=par.split(':').map(n=>parseInt(n,36)),e=enemies.find(o=>o.id===id);if(!e||e.dead)continue;
-   if(l>0)e.slow=Math.max(e.slow||0,Math.min(10,l/10));if(a>0)e.stun=Math.max(e.stun||0,Math.min(4,a/10))}}};
+  for(const par of q.ef.split(';').slice(0,50)){const[id,l,a,f,fk,r,rk,x]=par.split(':').map(n=>parseInt(n,36)),e=enemies.find(o=>o.id===id);if(!e||e.dead)continue;
+   if(l>0)e.slow=Math.max(e.slow||0,Math.min(10,l/10));if(a>0)e.stun=Math.max(e.stun||0,Math.min(4,a/10));
+   if(f>0)enfraquece(e,Math.min(6,f/10),Math.min(30,fk||0)/100);if(r>0)racha(e,Math.min(6,r/10),Math.min(30,rk||0)/100);if(x>0)e.esc=0}}};
 const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(!coGuest())return;
  // conta pelo relógio: com o jogo em segundo plano o update para, mas os pacotes continuam
- const agora=performance.now(),foi=antes?(agora-antes)/1000:0;antes=agora;for(const e of enemies){if(e.slow>0)e.slow-=foi;if(e.stun>0)e.stun-=foi}
- const dec=v=>Math.max(0,Math.floor((v||0)*10)),l=enemies.filter(e=>!e.dead&&e.id&&(dec(e.slow)||dec(e.stun)));
- if(l.length)me.ef=l.slice(0,50).map(e=>[e.id,dec(e.slow),dec(e.stun)].map(n=>n.toString(36)).join(':')).join(';')};
+ const agora=performance.now(),foi=antes?(agora-antes)/1000:0;antes=agora;for(const e of enemies)for(const k of['slow','stun'])if(e[k]>0)e[k]-=foi;
+ const dec=v=>Math.max(0,Math.floor((v||0)*10)),l=enemies.filter(e=>!e.dead&&e.id&&(dec(e.slow)||dec(e.stun)||dec(e.fraco)||dec(e.queb)||e.semEsc>RT));
+ if(l.length)me.ef=l.slice(0,50).map(e=>{const f=dec(e.fraco),r=dec(e.queb);return[e.id,dec(e.slow),dec(e.stun),f,f?Math.round(e.fracoK*100):0,r,r?Math.round(e.quebK*100):0,e.semEsc>RT?1:0].map(n=>n.toString(36)).join(':').replace(/(:0)+$/,'')}).join(';')};
 const sai=coLeave;coLeave=function(){vistos={};antes=0;sai()}}
 </script>
 <script>
@@ -3174,7 +3175,9 @@ const curvaD=k=>Math.min(DIF[k][2],DIF[k][0]+DIF[k][1]*(S.wave-1));
 // no coop pesa mais com o primeiro amigo e menos com os outros: junto com o aumento de coSpawn, acompanha o dano do grupo
 const pesoSala=k=>{const n=coExtra(),[a,b]=DIF.sala[k];return n?1+a+b*(n-1):1};
 const vidaUni=()=>curvaD('vida')*pesoSala('vida');
-const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.uni?curvaD('forca'):e.t.chefe?curvaD('forcaC'):e.tropa?curvaD('forcaT'):1)*pesoSala('dano')*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
+// enfraquecido (runas de Veneno e Trevas): o host avisa os convidados em fracoH
+const fraqueza=e=>1-Math.max(e.fraco>0?e.fracoK:0,e.fracoH||0);
+const forcaInim=e=>fraqueza(e)*(1+.05*(S.wave-1))*(e.t.uni?curvaD('forca'):e.t.chefe?curvaD('forcaC'):e.tropa?curvaD('forcaT'):1)*pesoSala('dano')*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
 let agenda=[];
 function depois(e,seg,fn){agenda.push({t:seg,e,fn})}
 function avanca(e,x,z,vel){e.av={x,z,v:vel,t:1.6}}
@@ -3459,7 +3462,7 @@ const FXB=window.FXB,EL=FXB.EL;
 function contexto(g,cls,i,at,m,r,real){const[name,,,,o]=SK[cls][i],M=motivo(name),el=elDe(name,cls),pal=FXB.PAL[el],f=forma(cls,i),C={f:f.f,g:real?()=>hero:()=>g,cls,i,nome:name,o,at,m,r,n:o.n||1,M,el,pal,cor:M.col=='#ffd23f'||ELX[name]?pal[1]:M.col,real,q:f.q,afetou:new Set(),soma:new Map()};
  C.num=hexN(C.cor);C.pn=pal.map(hexN);C.p=()=>C.g().position;const P=C.p();
  C.perto=(p,d)=>near(new THREE.Vector3(p.x,0,p.z),d).sort((a,b)=>dXZ(a.m.position,p)-dXZ(b.m.position,p));
- C.bate=(e,f=1,w)=>{if(!real||e.dead)return;golpeHab=true;try{strike(e,m*f,w||C.q.w||'',C.cor)}finally{golpeHab=false}const q=C.soma.get(e)||0;C.soma.set(e,q+f);if(!C.afetou.has(e)&&(M.fx!='empurra'||q+f>.98)){C.afetou.add(e);afeta(e,M,C.centro||P)}if(o.slow&&!e.dead)e.slow=Math.max(e.slow||0,4)};
+ C.bate=(e,f=1,w)=>{if(!real||e.dead)return;golpeHab=true;golpeEl=el;try{strike(e,m*f,w||C.q.w||'',C.cor)}finally{golpeHab=false}const q=C.soma.get(e)||0;C.soma.set(e,q+f);if(!C.afetou.has(e)&&(M.fx!='empurra'||q+f>.98)){C.afetou.add(e);afeta(e,M,C.centro||P)}if(o.slow&&!e.dead)e.slow=Math.max(e.slow||0,4)};
  C.area=(p,d,f=1,w)=>C.perto(p,d).forEach(e=>C.bate(e,f,w));
  C.uma=(s,l,f=1,w)=>{for(const e of l)if(!s.has(e)){s.add(e);C.bate(e,f,w)}};
  const alvo=at?null:C.perto(P,Math.max(r,9))[0];C.alvo=alvo;C.ang=at&&dXZ(at,P)>.3?rumo2(P,at):alvo?rumo2(P,alvo.m.position):C.g().rotation.y;if(real)hero.rotation.y=C.ang;
@@ -3612,21 +3615,21 @@ elementalista:['#ffb06a','conjura','arremessa','comanda','conjura','arremessa','
 shinobi:['#6ad8ff','arremessa','estoca','arremessa','estocaE','duplo','ergue']};
 const passoDe=(cls,n)=>{const l=COMBO[cls];return l[1+(n-1)%(l.length-1)].split(' ')};
 // desenho de um golpe de perto (serve também para os amigos)
-function riscaGolpe(g,cls,n,R,at){const[pose,,arco]=passoDe(cls,n),cor=hexN(COMBO[cls][0]),p=g.position,a=g.rotation.y,fim=arco===undefined,d=Math.max(.16,Math.min(.34,CLASSES[cls].cd*.85));posa(g,pose,fim?d*1.5:d);
+function riscaGolpe(g,cls,n,R,at){const[pose,,arco]=passoDe(cls,n),tom=g.userData.rnCor||COMBO[cls][0],cor=hexN(tom),p=g.position,a=g.rotation.y,fim=arco===undefined,d=Math.max(.16,Math.min(.34,CLASSES[cls].cd*.85));posa(g,pose,fim?d*1.5:d);
  const f=P2(p,a,1.1);if(fim){varre(p,a,R,3.3,cor,.24);varre(p,a+3.14,R,3.3,0xffffff,.2,-1);ring(p,R,cor);ring(p,R*.6,0xffffff);if(pose=='salta'||pose=='desce')debris(f,0x8a6a48,8,6,.3);FXB.burst(EL[cls],f,1,8);return}
- if(/estoca|guarda/.test(pose)){const q=acao(.13,k=>{m.position.copy(V(P2(p,a+(pose=='estocaE'?.12:-.12),.4+R*.3*k),1.15));m.material.opacity=1-k}),m=peca(q,GFEIXE,cor,1,true,p);m.rotation.y=a;m.scale.set(WT[cls]=='fist'||pose=='guarda'?.5:.17,WT[cls]=='fist'||pose=='guarda'?.5:.17,R*.6);if(WT[cls]=='fist'||pose=='guarda')pop(P2(p,a,R*.55),'burst','',COMBO[cls][0],1.7,.14)}
+ if(/estoca|guarda/.test(pose)){const q=acao(.13,k=>{m.position.copy(V(P2(p,a+(pose=='estocaE'?.12:-.12),.4+R*.3*k),1.15));m.material.opacity=1-k}),m=peca(q,GFEIXE,cor,1,true,p);m.rotation.y=a;m.scale.set(WT[cls]=='fist'||pose=='guarda'?.5:.17,WT[cls]=='fist'||pose=='guarda'?.5:.17,R*.6);if(WT[cls]=='fist'||pose=='guarda')pop(P2(p,a,R*.55),'burst','',tom,1.7,.14)}
  else if(pose=='desce'||pose=='sobe'||pose=='planta')corteV(p,a,R*.95,cor,.2);
  else if(pose=='chuta')varre(p,a,R,2,cor,.18,1,.7);
  else if(pose=='duplo'){varre(p,a,R,2.2,cor,.17,1,1.2,.35);varre(p,a,R,2.2,0xffffff,.17,-1,1.2,-.35)}
  else varre(p,a,R,arco/57.3,cor,.19,pose=='corteD'?-1:1)}
 window.passoGolpe=0;
-window.golpeBasico=function(n,l,t,c){const cls=S.cls,R=c.range,cor=COMBO[cls][0],P=hero.position;
+window.golpeBasico=function(n,l,t,c){const cls=S.cls,R=c.range,rc=hero.userData.rnCor,cor=rc||COMBO[cls][0],P=hero.position;
  if(c.atk=='melee'){const k=n||1+(Math.random()*4|0);passoGolpe=1+(k-1)%5;const[pose,f,arco,x]=passoDe(cls,k),fim=arco===undefined;riscaGolpe(hero,cls,k,fim?R+1:R);if(!t)return;
   const ang=hero.rotation.y,meia=(arco||360)/114.6,pega=()=>near(P,fim?R+1:R).sort((a,b)=>dXZ(a.m.position,P)-dXZ(b.m.position,P)).filter(e=>fim||e===t||dif(rumo2(P,e.m.position),ang)<=meia||dXZ(e.m.position,P)<1.2);
   if(fim){msg('Golpe forte!',.6);acao(.07,null,()=>{shake=Math.max(shake,.3);const q=pega();q.forEach(e=>strike(e,2.2,'FORTE!',cor));runaGolpe(q)},true);return}
   const v=+x||1;for(let j=0;j<v;j++)acao(.05+j*.07,null,()=>pega().slice(0,3).forEach(e=>strike(e,f/v,v>1?'':'SLASH!',cor)),true);return}
  passoGolpe=n?1+(n-1)%6:1;const d=Math.max(.14,Math.min(.5,c.cd*.9));posa(hero,passoDe(cls,n||1)[0],d);if(!t)return;
- const tiro=(a,k)=>{if(c.atk=='bullet'){shot(P,a.m.position,0xffe27a);strike(a,k,'BANG!','#ffd23f')}else if(c.atk=='orb')basico(a,k);else shoot(a,arrow(0xdfe6ee),.18,k,'TCHAK!','#ffd23f')};
+ const tiro=(a,k)=>{if(c.atk=='bullet'){shot(P,a.m.position,rc?hexN(rc):0xffe27a);strike(a,k,'BANG!',rc||'#ffd23f')}else if(c.atk=='orb')basico(a,k);else shoot(a,arrow(0xdfe6ee),.18,k,'TCHAK!',rc||'#ffd23f')};
  if(c.atk=='orb'){const q=P2(P,hero.rotation.y,.8);pop(q,'glow','',cor,1.5,.15,1.3)}
  if(n%6==0){l.slice(0,4).forEach(e=>tiro(e,1));runaGolpe(l.slice(0,4));ring(P,1.6,hexN(cor));msg('Disparo múltiplo!',.6)}else{tiro(t,1);if(T('duplo')&&DUPLO.includes(cls)&&l[1])tiro(l[1],.6)}};
 // ---------- liga tudo ao jogo ----------
@@ -3922,7 +3925,7 @@ loot=function(e){if(coRole=='h'&&e.id)mortes.push([e.id,coK.indexOf(typeOf(e)),e
 {const a=window.coExtraPacote;window.coExtraPacote=me=>{a(me);if(coRole!='h')return;const n=performance.now();mortes=mortes.filter(m=>n-m[3]<4000);me.mo=mortes.map(m=>m.slice(0,3).map(v=>v.toString(36)).join('.')).join(',')}}
 {const a=coApply;coApply=function(h){if(typeof h.mo=='string'){for(const r of h.mo.split(',')){if(!r)continue;const[id,k,c]=r.split('.').map(v=>parseInt(v,36)),q=h.u+':'+id,t=ENEMY[coK[k]];if(pagos.has(q)||!t)continue;pagos.add(q);
   // mortes de antes de entrar na sala não contam
-  if(!chegou)continue;const e=enemies.find(o=>o.id==id);saque({t,champ:c>0,mini:c==2,rota:e&&e.rota,m:e&&e.m})}chegou=true}a(h)}}
+  if(!chegou)continue;const e=enemies.find(o=>o.id==id);saque({t,champ:c>0,mini:c==2,rota:e&&e.rota,m:e&&e.m,burn:e&&e.burn,veneno:e&&e.veneno,fraco:e&&e.fraco})}chegou=true}a(h)}}
 {const a=coStart;coStart=function(...q){mortes=[];pagos=new Set();chegou=false;return a(...q)}}
 // ---------- receber um item: aviso com a cor da raridade e, do Épico em diante, uma coluna de luz onde caiu ----------
 const saqueUI=document.createElement('div');saqueUI.id='saque';$('g').append(saqueUI);
@@ -4011,7 +4014,7 @@ function itemAntigo(it,d){const t=ARSENAL.tipo(it.cls||d.cls),st=it.st=it.st||{}
 // ===== RPG: materiais, Comerciante e Ferreiro =====
 // material: [nome, raridade, preço em Ouro, categoria, descrição]. A raridade diz o nível do Comerciante (e da Base) que o libera
 var MATER={madeira:['Madeira',0,6,'fab','Tábuas secas de carvalho. Viram cabos, hastes e coronhas.'],couro:['Couro',0,8,'fab','Curtido na vila. Forra empunhaduras e prende lâminas.'],ferro:['Ferro',0,10,'metal','Barra comum, a base de toda arma de aprendiz.'],polimento:['Pedra de polimento',0,12,'apri','Afia e alisa. Todo aprimoramento gasta algumas.'],
-aco:['Aço temperado',1,24,'metal','Ferro que passou três vezes pelo fogo e pela água fria.'],cabo:['Cabo reforçado',1,30,'comp','Empunhadura com alma de metal. Não quebra no meio do golpe.'],
+aco:['Aço temperado',1,24,'metal','Ferro que passou três vezes pelo fogo e pela água fria.'],cabo:['Cabo reforçado',1,30,'comp','Empunhadura com alma de metal. Não quebra no meio do golpe.'],tinta:['Tinta rúnica',1,32,'runa','Desenha os sinais que acordam uma runa.'],
 f_fogo:['Fragmento de fogo',1,35,'frag','Ainda queima por dentro. Segure com luvas.'],f_gelo:['Fragmento de gelo',1,35,'frag','Não derrete nem perto da forja.'],f_raio:['Fragmento de raio',1,35,'frag','Dá um choque em quem o pega distraído.'],f_veneno:['Fragmento de veneno',1,35,'frag','Cheira a folha amassada e a perigo.'],f_terra:['Fragmento de terra',1,35,'frag','Pequeno, e pesa como uma bigorna.'],f_vento:['Fragmento de vento',1,35,'frag','Precisa ficar amarrado, ou vai embora.'],f_luz:['Fragmento de luz',1,35,'frag','Serve de vela em noite sem lua.'],f_trevas:['Fragmento de trevas',1,35,'frag','A sombra dele aponta para o lado errado.'],
 essencia:['Essência arcana',2,45,'esp','Magia em estado bruto, o que sobra quando um chefe cai.'],prata:['Prata lunar',2,60,'metal','Só endurece sob a luz da lua.'],mecanismo:['Mecanismo de precisão',2,70,'comp','Molas e engrenagens do tamanho de um grão.'],pedra:['Pedra rúnica',2,60,'runa','Pedra que aceita um sinal mágico sem rachar.'],oleo:['Óleo de têmpera',2,55,'apri','Do +4 em diante, o metal só aceita o banho neste óleo.'],
 adamante:['Adamante',3,130,'metal','Metal escuro que cega qualquer lima.'],nucleo:['Núcleo rúnico',3,150,'runa','Bate como um coração perto de outra runa.'],estelar:['Metal estelar',4,300,'metal','Caiu do céu e continua quente.'],selo:['Selo de mestre',4,260,'apri','Marca de quem já fez mil lâminas. Exigido do +7 em diante.'],
@@ -4044,20 +4047,21 @@ const SORTE={essencia:10},podeSorte=()=>S.mat.essencia>=SORTE.essencia&&S.gold>=
 function fabricaSorte(){if(!podeSorte())return false;S.gold-=100;S.mat.essencia-=SORTE.essencia;give(makeItem(Math.min(rolaRar('elite'),S.base-1,S.cab-1,S.forj-1),['arma','secundaria']),'f');changed();return true}
 // ---------- materiais que caem ----------
 // [material, chance, mínimo, máximo]. '*' é um material Comum qualquer e 'frag', o fragmento do elemento do inimigo
-const DROPM={comum:[['*',.3,1,1],['frag',.12,1,1],['essencia',.06,1,1]],nome:[['*',.4,1,2],['frag',.2,1,1],['essencia',.1,1,1],['cabo',.06,1,1]],elite:[['*',1,2,4],['aco',.5,1,2],['frag',.5,1,3],['essencia',.5,1,2],['prata',.25,1,2],['pedra',.25,1,1]],
+const DROPM={comum:[['*',.3,1,1],['frag',.12,1,1],['essencia',.06,1,1]],nome:[['*',.4,1,2],['frag',.2,1,1],['essencia',.1,1,1],['cabo',.06,1,1],['tinta',.06,1,1]],elite:[['*',1,2,4],['aco',.5,1,2],['tinta',.3,1,2],['frag',.5,1,3],['essencia',.5,1,2],['prata',.25,1,2],['pedra',.25,1,1]],
 mini:[['essencia',1,8,12],['pedra',1,4,6],['frag',1,2,4],['prata',.6,2,4],['mecanismo',.4,1,1],['oleo',.5,1,2],['adamante',.35,1,2]],chefe:[['essencia',1,9,12],['pedra',1,4,6],['frag',1,4,6],['adamante',.7,2,3],['mecanismo',.6,1,2],['nucleo',.35,1,1],['estelar',.3,1,2],['selo',.25,1,1]],
 gigante:[['essencia',1,12,16],['pedra',1,6,8],['frag',1,6,8],['nucleo',.8,1,2],['estelar',.8,2,3],['selo',.6,1,2],['ancestral',.35,1,1],['centelha',.12,1,1]]};
 // o que passa do limite da Base vira um material da melhor raridade já liberada (índice = raridade)
-const COMUNS=['ferro','ferro','couro','madeira','polimento'],TROCAM=[COMUNS,['aco','aco','cabo','frag'],['prata','prata','mecanismo','oleo'],['adamante','nucleo'],['estelar','selo'],['ancestral']];
+const COMUNS=['ferro','ferro','couro','madeira','polimento'],TROCAM=[COMUNS,['aco','aco','cabo','tinta','frag','frag'],['prata','prata','mecanismo','oleo'],['adamante','nucleo'],['estelar','selo'],['ancestral']];
 function saqueMat(e,cat){const ganho={},frag=()=>{const q=elDe(e);return FRAG[q==null?Math.random()*8|0:q]};for(const[m,c,a,b]of DROPM[cat]){if(Math.random()>=c)continue;let n=a+(Math.random()*(b-a+1)|0),k=m=='*'?sorte(COMUNS):m=='frag'?frag():m,t=maxRar();if(MATER[k][1]>t){k=sorte(TROCAM[t]);if(k=='frag')k=frag();if(!t)n*=2}S.mat[k]+=n;ganho[k]=(ganho[k]||0)+n}
  const raros=Object.entries(ganho).filter(([m])=>MATER[m][1]>2);if(raros.length){const r=Math.max(...raros.map(([m])=>MATER[m][1]));avisaSaque(r,matIcon(raros.find(([m])=>MATER[m][1]==r)[0]),raros.map(([m,n])=>`${MATER[m][0]} x${n}`).join(', '),'Material')}return ganho}
 // ---------- onde cada material entra: lido das receitas de verdade ----------
 const faixaR=l=>{const a=[...new Set(l)].sort((x,y)=>x-y),n=a.length;return n>1&&a[n-1]-a[0]==n-1?`${RN[a[0]]} a ${RN[a[n-1]]}`:a.map(r=>RN[r]).join(' e ')};
 function usosDe(m){const u=[];for(const s of['arma','secundaria']){const l=SHOP.filter(i=>i.slot==s&&receita(i)[m]);if(l.length)u.push({n:SL[s][0]+(new Set(l.map(i=>i.el)).size==1?' de '+ARSENAL.EL[l[0].el][0]:''),f:faixaR(l.map(i=>i.r)),l})}
  const a=[];for(let r=0;r<8;r++)for(let n=1;n<11;n++)if(custoUp(r,n).rc[m])a.push([r,n]);if(a.length){const n=Math.min(...a.map(x=>x[1]));u.push({n:'Aprimorar itens'+(n>1?` do +${n} em diante`:''),f:faixaR(a.map(x=>x[0]))})}
+ const rn=[];for(const e in ELR)for(let n=1;n<6;n++)if(receitaRn(e,n)[m])rn.push([e,n]);if(rn.length){const n=[...new Set(rn.map(x=>x[1]))];u.push({n:new Set(rn.map(x=>x[0])).size==1?'Runa de '+ELR[rn[0][0]].n:'Runas elementais',f:n[0]==n[n.length-1]?`nível ${n[0]}`:`níveis ${n[0]} a ${n[n.length-1]}`})}
  if(m=='essencia')u.push({n:'Arma sorteada no Ferreiro',f:'qualquer raridade liberada'});return u}
 // receita marcada no Ferreiro vira lista de compras no Comerciante
-function marcada(){const[t,id]=String(S.rcm||'').split('|'),it=t=='a'?SHOP.find(i=>i.id==id):t=='u'?S.gear[id]:null;if(!it||t=='u'&&it.up>=10)return null;return t=='a'?{n:it.name,rc:receita(it)}:{n:`${nm(it)} +${it.up+1}`,rc:custoUp(it.r,it.up+1).rc}}
+function marcada(){const[t,id]=String(S.rcm||'').split('|');if(t=='r'){const n=(S.rn[id]||0)+1;return ELR[id]&&n<6?{n:`Runa de ${ELR[id].n} nível ${n}`,rc:receitaRn(id,n)}:null}const it=t=='a'?SHOP.find(i=>i.id==id):t=='u'?S.gear[id]:null;if(!it||t=='u'&&it.up>=10)return null;return t=='a'?{n:it.name,rc:receita(it)}:{n:`${nm(it)} +${it.up+1}`,rc:custoUp(it.r,it.up+1).rc}}
 function listaCompra(){const k=marcada();if(!k)return null;const f=faltaM(k.rc),d=f.filter(([m])=>MATER[m][1]<nivelLoja());return{n:k.n,falta:f,da:d,custo:valorM(d)}}
 function compraLista(){const l=listaCompra();if(!l||!l.da.length||S.gold<l.custo)return false;for(const[m,q]of l.da)compraMat(m,q);return true}
 // ---------- telas ----------
@@ -4086,9 +4090,9 @@ function telaMateriais(v,f,de){const L=listaCompra(),nv=nivelLoja();if(L){const 
 shop=function(h){if(h.n=='Oficina')return oficina();const forja=h.n=='Forja',ab=forja?['Armas principais','Armas secundárias','Runas','Aprimorar','Evoluir']:h.n=='Comerciante'?['Materiais','Evoluir']:['Vestimentas','Acessórios','Evoluir'],a=ljAba[h.n]||0,nome=ab[a],velho=inv.querySelector('.vt'),y=velho&&inv.dataset.lj==h.n+a?velho.scrollTop:0,de=()=>shop(h);
  const top=frame(forja?`Ferreiro nível ${S.forj}`:h.n=='Comerciante'?`Comerciante nível ${S.cab}`:`Shopping · Comerciante nível ${S.cab}`);inv.dataset.lj=h.n+a;ab.forEach((n,i)=>btn(top,n,()=>{ljAba[h.n]=i;shop(h)},i==a));
  if(nome=='Evoluir')return cartaoE(el('div',inv,'','scroll'),forja?'forj':'cab',de);
- if(nome=='Runas')return telaRunas(el('div',inv,'','scroll'),de);
  const c=el('div',inv,'','lj'),v=el('div',c,'','vt'),f=el('div',c,'','fx');
  if(nome=='Materiais')telaMateriais(v,f,de);
+ else if(nome=='Runas')telaRunas(v,f,de);
  else if(nome=='Aprimorar'){const ks=['arma','secundaria','elmo','armadura','calcas','botas','luvas','escudo','amuleto','anel','anel2','brinco','brinco2','cinto','pulseira','reliquia'],bs={},esc=k=>{ljSel.up=k;for(const q in bs)bs[q].classList.toggle('on',q==k);fichaUp(f,k,de)},g=el('div',v,'','mts');
   for(const k of ks){const it=S.gear[k],n=SL[k.replace('2','')][0];if(!it){el('span',g,`<small style="opacity:.6">${n}: vazio</small>`);continue}const p=it.up<10&&pedeUp(it),b=bs[k]=btn(g,`<img src="${icon(it)}" alt="" style="width:34px;height:34px;flex:none"><span><b>${nm(it)}</b><br>+${it.up}${p?p.ok?' <b style="color:#1f7a34">pode subir</b>':'':' (máximo)'}</span>`,()=>esc(k));b.style.borderColor=RCOL[it.r]}esc(bs[ljSel.up]?ljSel.up:Object.keys(bs)[0])}
  else{const tenho=new Set([...S.bag,...Object.values(S.gear)].map(i=>i.id)),est=forja?it=>{const p=pedeFab(it);return{tr:p.req.some(q=>q[1]<q[2]),ok:p.ok,tem:tenho.has(it.id)}}:it=>({tr:it.r>=nivelLoja(),ok:it.r<nivelLoja()&&S.gold>=it.price,tem:tenho.has(it.id)}),esc=it=>{ljSel[nome]=it.id;fichaLoja(f,it,forja,de)},todos=[0,1,2,3,4,5,6],elc=ARSENAL.EL.map(([n],i)=>`<span title="${n}">${imgM(FRAG[i])}</span>`),de_=(s,r,e)=>SHOP.find(i=>i.slot==s&&i.r==r&&(e==null?i.el==null:i.el===e));
@@ -4097,10 +4101,141 @@ shop=function(h){if(h.n=='Oficina')return oficina();const forja=h.n=='Forja',ab=
   if(forja)matriz(v,elc,todos,(r,i)=>de_(esp[0],r,i),est,esc,ini.id);else{matriz(v,esp.map(s=>SL[s][0]),todos,(r,i)=>de_(esp[i],r),est,esc,ini.id);if(nome=='Acessórios')for(const[s,n]of[['anel','Anéis elementais'],['amuleto','Amuletos elementais']]){el('h4',v,n);matriz(v,elc,[1,3,5],(r,i)=>de_(s,r,i),est,esc,ini.id)}}
   el('small',v,`<b style="color:#1f7a34">●</b> dá para ${forja?'fabricar':'comprar'} agora · ✔ você já tem · 🔒 bloqueado`);esc(ini)}
  v.scrollTop=y};
-// runas do golpe especial e permanentes
-function telaRunas(l,de){const gr=n=>{el('b',l,n).style.cssText='display:block;margin:6px 0 2px';return el('div',l,'','grid')},g=gr('Runas do golpe especial');
- for(const[id,[n,ic,d]]of Object.entries(RG)){const q=(S.runaG||{})[id]||0,b=btn(g,`<span style="font-size:26px">${ic}</span><span><b>${n}</b>${q?' '+QN[q-1]:''}<br>${d}<br><b>${q?(S.runaSel==id?'✔ em uso':'Usar'):S.forj<2?'🔒 Ferreiro nível 2':'400 de ouro'}</b></span>`,()=>{if(!q){if(S.gold<400||S.forj<2)return;S.gold-=400;S.runaG[id]=1}S.runaSel=id;changed();de()},false,'it');b.disabled=!q&&(S.forj<2||S.gold<400)}
- const p=gr('Runas permanentes');for(const[id,[n,d,,req]]of Object.entries(RUNES)){const q=S.runes[id]||0,c=150*(q+1),b=btn(p,`<img src="${skillArt(n,RICO[id])}" alt=""><span><b>${n}</b> x${q}<br>${d}<br><b>${S.forj<req?'🔒 Ferreiro nível '+req:c+' de ouro'}</b></span>`,()=>{if(S.gold<c||S.forj<req)return;S.gold-=c;S.runes[id]=q+1;changed();de()},false,'it');b.disabled=S.forj<req||S.gold<c}}
+</script>
+<style>
+#inv .rns{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:5px;margin-bottom:6px}#inv .rns button{position:relative;padding:4px 2px 3px;border-width:2px;border-radius:9px;font-size:11px;line-height:1.15;text-align:center}#inv .rns img{width:46px;height:46px;display:block;margin:0 auto 1px}#inv .rns .mn{font-size:24px;line-height:30px;display:block}#inv .rns .on{outline:3px solid #2f8a4a;outline-offset:-2px;background:none;color:inherit}#inv .rns .sem img,#inv .rns .sem .mn{filter:grayscale(.85) opacity(.55)}
+#inv .rns i{position:absolute;right:2px;top:2px;font:700 9px/14px sans-serif;background:#2f8a4a;color:#fff;border-radius:7px;padding:0 5px}#inv .esp{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}#inv .esp button{font-size:11px;padding:2px 8px;min-height:28px;border-radius:8px}#inv .pip{letter-spacing:1px;font-size:9px;color:#8a6a2a}#inv .efs{margin:0;padding-left:16px}#inv .efs li{margin-bottom:2px}#inv .efs .fut{color:#1f7a34;font-weight:700}#inv .efs .nao{opacity:.55}
+</style>
+<script>
+// ===== RPG: runas elementais =====
+// Uma runa por elemento, do nível 1 ao 5 (S.rn). A arma principal e a secundária têm um espaço cada (S.re), que continua valendo quando a arma é trocada.
+// O dano da runa SOMA ao do golpe, nunca o substitui, e passa pela resistência própria do inimigo àquele elemento
+const RNIV=['','Básico','Aprimorado','Avançado','Superior','Máximo'],RPCT=[0,.1,.14,.18,.23,.28],ESPR={arma:'Arma principal',secundaria:'Arma secundária'};
+// talentos e atributos que fortalecem cada elemento: [atributo, texto, peso]. O bônus para em +30%
+const ELR={fogo:{n:'Fogo',i:0,pal:'fogo',tal:['fire','queimadura',.05],
+  ef:n=>`Queima por ${num1(1.6+.4*n)} s`,esp:'Quem cai queimando explode e fere quem está em volta'},
+ gelo:{n:'Gelo',i:1,pal:'gelo',tal:['ice','congelamento',.05],
+  ef:n=>`Deixa lento por ${num1(1.2+.2*n)} s`,esp:'O 5º golpe no mesmo alvo congela por um instante'},
+ raio:{n:'Raio',i:2,pal:'raio',tal:['as','velocidade de ataque',.35],
+  ef:n=>`${12+3*n}% de chance de atordoar por ${num1(.3+.06*n)} s`,esp:'A descarga salta para mais 1 inimigo (2 no nível 5)'},
+ veneno:{n:'Veneno',i:3,pal:'veneno',tal:['crit','crítico',.4],
+  ef:n=>`Envenena por 3 s (${5+2*n}% do seu dano por segundo) e tira ${4+2*n}% da força do inimigo`,esp:'Quem cai envenenado passa o veneno a 3 vizinhos'},
+ terra:{n:'Terra',i:4,pal:'terra',tal:['def','defesa',.5],
+  ef:n=>`Racha a defesa por ${num1(3+.3*n)} s: o inimigo sofre ${5+2*n}% a mais de todos`,esp:'O 6º golpe no mesmo alvo faz o chão tremer em volta'},
+ luz:{n:'Luz',i:6,pal:'luz',tal:['regen','regeneração',30],
+  ef:n=>`Mortos, demônios e sombras perdem o escudo e param por ${num1(.25+.05*n)} s`,esp:'Ferir uma criatura dessas cura 0,5% da sua vida por segundo'},
+ trevas:{n:'Trevas',i:7,pal:'sombra',tal:['ls','roubo de vida',4],
+  ef:n=>`Enfraquece por ${num1(3+.3*n)} s: o inimigo bate ${8+3*n}% mais fraco`,esp:'Quem cai enfraquecido devolve 3 de energia a você'}};
+// elemento visual da habilidade -> runa que ressoa com ela
+const RESSOA={fogo:'fogo',gelo:'gelo',raio:'raio',veneno:'veneno',terra:'terra',natureza:'terra',luz:'luz',sombra:'trevas',sangue:'trevas'};
+// ---------- resistência de cada inimigo a cada elemento (1 = normal) ----------
+const TIPO_RES={goblin:{fogo:1.2,veneno:1.1},lobo:{fogo:1.3,gelo:.75},orc:{veneno:1.2,terra:.85},ogro:{veneno:1.3,terra:.75,raio:1.1},lanceiro:{raio:1.2,gelo:1.1},xama:{trevas:.7,luz:1.15,fogo:1.15},elite:{raio:1.25,terra:.8,fogo:.9},draconete:{fogo:.5,gelo:1.4,raio:1.15},
+diabrete:{fogo:.5,gelo:1.3,luz:1.25,trevas:.85},cultista:{fogo:.6,gelo:1.15,luz:1.25,trevas:.8},demonio:{fogo:.5,gelo:1.25,luz:1.4,trevas:.7},golem:{veneno:.3,raio:.75,terra:1.3,gelo:1.2,fogo:.8},
+esqueleto:{veneno:.4,trevas:.5,luz:1.5,terra:1.25},zumbi:{veneno:.5,trevas:.6,fogo:1.35,luz:1.4},espectro:{terra:.5,veneno:.5,trevas:.5,luz:1.6,raio:1.15},arqueiro_osso:{veneno:.4,trevas:.5,luz:1.5,terra:1.2},abominacao:{veneno:.5,trevas:.7,fogo:1.35,luz:1.35},fortaleza:{veneno:.3,trevas:.7,gelo:.8,terra:1.25,fogo:1.1}},
+POVO_RES={1:{veneno:1.15,fogo:1.1,terra:.9},2:{fogo:.6,gelo:1.25,luz:1.3,trevas:.85},3:{luz:1.4,trevas:.6,veneno:.6,fogo:1.1}},OPOSTO={fogo:'gelo',gelo:'fogo',raio:'terra',terra:'raio',vento:'terra',luz:'trevas',trevas:'luz',veneno:'fogo'};
+const RESE=new Map();
+function resDe(t){let r=RESE.get(t);if(r)return r;const k=Object.keys(ENEMY).find(k=>ENEMY[k]===t)||'',c=CHEFIA[t.chefe];r={...POVO_RES[t.uni?k[1]:String(t.chefe||'').split('_')[1]],...TIPO_RES[k]};
+ if(c){const m=c.el!=null&&FRAG[c.el].slice(2);if(m){r[m]=.5;r[OPOSTO[m]]=Math.max(1.3,r[OPOSTO[m]]||0)}else r.luz=1.2}RESE.set(t,r);return r}
+const resEl=(e,el,pen=0)=>{const r=resDe(e.t)[el]||1;return r<1?r+(1-r)*Math.min(1,pen*1.6):r};
+// ---------- quanto a runa rende ----------
+const bonusTal=el=>{const[k,,f]=ELR[el].tal;return Math.max(0,Math.min(.3,B(k)*f))},harmonia=(el,sl)=>S.gear[sl]&&S.gear[sl].el===ELR[el].i,pctRuna=(el,n,sl)=>RPCT[n]*(sl=='secundaria'?.5:1)*(harmonia(el,sl)?1.2:1)*(1+bonusTal(el));
+// runas em uso: o espaço só funciona com uma arma equipada
+const emUso=()=>Object.keys(ESPR).filter(s=>S.re&&S.re[s]&&S.rn[S.re[s]]&&S.gear[s]).map(s=>({el:S.re[s],n:S.rn[S.re[s]],sl:s}));
+let RT=0,RUN=[],runT=-1,recR_={},golpeEl='';
+function runas(){if(runT<0||RT-runT>.25){runT=RT;const l=emUso();if(l.length){const P=power();RUN=l.map(r=>({...r,p:P,d:P*pctRuna(r.el,r.n,r.sl)}));RUN.pen=B('pen')}else RUN=l}return RUN}
+// recargas internas: por inimigo (podeEl) e do próprio jogador (recR)
+const podeEl=(e,k,s)=>{const r=e.rr||(e.rr={});return!(r[k]>RT)&&(r[k]=RT+s,true)},recR=(k,s)=>!(recR_[k]>RT)&&(recR_[k]=RT+s,true);
+const maisT=(e,k,v)=>{if(!(e[k]>v))e[k]=v},fortao=e=>e.boss||e.mini||e.t.chefe||e.t.base;
+// enfraquecer e rachar: vale o efeito mais forte, e repetir só renova o tempo
+const enfraquece=(e,t,k)=>{if(!(e.fraco>0)||k>=e.fracoK){e.fraco=t;e.fracoK=Math.min(.3,k)}},racha=(e,t,k)=>{if(!(e.queb>0)||k>=e.quebK){e.queb=t;e.quebK=Math.min(.3,k)}},
+envenena=(e,d)=>{e.veneno={t:3,d:e.veneno&&e.veneno.t>0?Math.max(e.veneno.d,d):d}};
+// efeito de cada elemento. g: 1 em inimigo comum e .5 em chefe, que nunca fica parado
+const EFEL={fogo(e,r,g){maisT(e,'burn',(1.6+.4*r.n)*g)},
+gelo(e,r,g){maisT(e,'slow',(1.2+.2*r.n)*g);if(r.n>2&&g==1&&(e.rg=(e.rg||0)+1)>4&&podeEl(e,'gelo',6)){e.rg=0;maisT(e,'stun',.5+.1*r.n);FXB.burst('gelo',e.m.position,.5,4);snd('el_gelo')}},
+raio(e,r,g,d){if(g==1&&Math.random()<.12+.03*r.n&&podeEl(e,'raio',4)){maisT(e,'stun',.3+.06*r.n);bolt(e.m.position,0xc9b0ff)}
+ if(r.n>2&&recR('arco',.5))for(const o of near(e.m.position,5).filter(o=>o!==e).slice(0,r.n>4?2:1)){arcoEl(e.m.position,o.m.position);hit(o,d*.5*resEl(o,'raio',RUN.pen))}},
+veneno(e,r,g){envenena(e,r.p*(.05+.02*r.n)*resEl(e,'veneno',RUN.pen));enfraquece(e,2+.3*r.n,(.04+.02*r.n)*g)},
+terra(e,r,g,d){racha(e,3+.3*r.n,(.05+.02*r.n)*g);if(r.n>2&&(e.rt=(e.rt||0)+1)>5&&podeEl(e,'terra',2)){e.rt=0;const p=e.m.position;ring(p,2.6,0xc08a4a);debris(p,0x8a6a48,6,5,.3);for(const o of near(p,2.6))if(o!==e)hit(o,d*.5*resEl(o,'terra',RUN.pen))}},
+luz(e,r,g){if(resEl(e,'luz')<=1.05)return;e.esc=0;e.semEsc=RT+.6;if(g==1&&podeEl(e,'luz',4))maisT(e,'stun',.25+.05*r.n);if(r.n>2&&recR('luz',1))hp=Math.min(maxHp(),hp+maxHp()*.005)},
+trevas(e,r,g){enfraquece(e,3+.3*r.n,(.08+.03*r.n)*g)}};
+// descarga que liga dois inimigos
+function arcoEl(a,b){if(!podeFx(b))return;const pts=[];for(let i=0;i<=6;i++){const k=i/6,t=k&&k<1?.45:0;pts.push(new THREE.Vector3(a.x+(b.x-a.x)*k+rnd(t),1.2+rnd(t),a.z+(b.z-a.z)*k+rnd(t)))}const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xd6c4ff,transparent:true}));scene.add(l);arts.push({o:l,t:.14,max:.14,grow:0})}
+// cada golpe: primeiro o dano da arma, inteiro; depois o da runa, por cima
+let fxT=0,fxN=0;
+// faíscas na cor do elemento: pontos do sistema de partículas, uma só chamada de desenho para todas
+const RGBE={};for(const k in ELCOR){const c=new THREE.Color(ELCOR[k]);RGBE[k]=[c.r*1.7,c.g*1.7,c.b*1.7]}
+function faiscaEl(el,p,n,f=1,alt=1){if(!podeFx(p))return;const[r,g,b]=RGBE[el],cai=el=='terra'||el=='veneno'||el=='gelo';for(let i=0;i<n;i++)emit(p.x+rnd(.7),alt+rnd(.9),p.z+rnd(.7),rnd(4*f),cai?rnd(2*f):(.6+Math.random()*2.6)*f,rnd(4*f),.35+Math.random()*.3,r,g,b)}
+{const a=strike;strike=function(e,m=1,w,c){if(e.dead)return;const l=runas();a(e,m,w,c);if(!l.length||e.dead)return;let d=0;const g=fortao(e)?.5:1,eh=golpeHab?RESSOA[golpeEl]:'';
+ for(const r of l){const b=r.d*m*(eh==r.el?1.5:1);d+=b*resEl(e,r.el,l.pen);
+  // a mesma runa repete o efeito no mesmo inimigo no máximo a cada 0,3 s; a habilidade do mesmo elemento não espera
+  if(eh==r.el||podeEl(e,'e_'+r.el,.3))EFEL[r.el](e,r,g,b);
+  if(RT-fxT>.1){fxT=RT;fxN=0}if(fxN<5){fxN++;faiscaEl(r.el,e.m.position,3+r.n);if(r.sl=='arma'&&fxN<3)pop(e.m.position,'glow','',ELCOR[r.el],.55+.12*r.n,.12)}}
+ if(!e.dead)hit(e,d)}}
+// defesa rachada: vale para o dano de toda a equipe, das torres e das invocações. No coop quem faz a conta é o host
+{const a=hit;hit=function(e,d){if(e.queb>0&&!coGuest())d*=1+e.quebK;a(e,d)}}
+// quando um inimigo cai com o efeito da runa (do nível 3 em diante)
+{const a=aoCair;aoCair=function(e){a(e);if(!RUN.length||!hero||dead)return;const p=e.m&&e.m.position;if(!p||p.distanceTo(hero.position)>14)return;
+ for(const r of RUN){if(r.n<3)continue;if(r.el=='fogo'&&e.burn>0&&recR('pira',1.2)){const q=p.clone();FXB.burst('fogo',q,1.4,5);explode(q,2.6,r.p*.6,e,0xff7a2a)}
+  if(r.el=='veneno'&&e.veneno&&e.veneno.t>0)for(const o of near(p,4).filter(o=>o!==e).slice(0,3))envenena(o,e.veneno.d*.8);
+  if(r.el=='trevas'&&e.fraco>0&&recR('alma',.3))mana=Math.min(maxMana(),mana+3)}}}
+// ---------- fabricar, evoluir e encaixar ----------
+const RREC=[null,{frag:6,tinta:2},{frag:10,tinta:4,pedra:3,essencia:3},{frag:16,tinta:6,pedra:6,essencia:6,nucleo:1},{frag:24,tinta:8,essencia:12,nucleo:3,estelar:1},{frag:34,tinta:10,essencia:20,nucleo:5,ancestral:1}],ROURO=[0,150,500,1200,2800,6000];
+const receitaRn=(el,n)=>{const rc={};for(const m in RREC[n])rc[m=='frag'?'f_'+el:m]=RREC[n][m];return rc};
+// fabricar (nível 1) pede as três estruturas, como uma arma; evoluir pede Base e Ferreiro
+function pedeRuna(el){const n=(S.rn[el]||0)+1;return n>5?null:exame(receitaRn(el,n),ROURO[n],[['Base',S.base,n+1],...(n<2?[['Comerciante',S.cab,n+1]]:[]),['Ferreiro',S.forj,n+1]])}
+function forjaRuna(el){const p=ELR[el]&&pedeRuna(el);if(!p||!paga(p))return 0;const n=S.rn[el]=(S.rn[el]||0)+1;if(n==1){const s=Object.keys(ESPR).find(s=>S.gear[s]&&!S.re[s]);if(s)S.re[s]=el}runT=-1;changed();return n}
+// cada runa ocupa um espaço só: se já estiver no outro, as duas trocam de lugar
+function encaixa(sl,el){if(!ESPR[sl]||el&&!S.rn[el])return false;const de=el&&Object.keys(ESPR).find(s=>s!=sl&&S.re[s]==el);if(de)S.re[de]=S.re[sl]||'';S.re[sl]=el||'';runT=-1;changed();return true}
+{const a=load;load=function(d){RT=0;recR_={};runT=-1;RUN=[];a(d);const rn={},re={};for(const el in ELR){const n=Math.max(0,Math.min(5,Math.floor((S.rn||{})[el])||0));if(n)rn[el]=n}for(const s in ESPR){const el=(S.re||{})[s];re[s]=rn[el]&&!Object.values(re).includes(el)?el:''}S.rn=rn;S.re=re;if(hero&&emUso().length)buildHero()}}
+{const a=changed;changed=function(){runT=-1;a()}}
+// ---------- tempo dos efeitos e sinais em cima do inimigo ----------
+const SINAL=[['fogo',e=>e.burn>0],['gelo',e=>e.slow>0],['raio',e=>e.stun>0],['veneno',e=>e.veneno&&e.veneno.t>0],['terra',e=>e.queb>0],['trevas',e=>e.fraco>0]],TSIN={};
+const sinais=e=>SINAL.reduce((s,[,f],i)=>s|(f(e)?1<<i:0),0);
+function texSinal(f){if(TSIN[f])return TSIN[f];const l=SINAL.filter((_,i)=>f>>i&1).map(s=>s[0]),c=document.createElement('canvas');c.width=32*l.length;c.height=32;const x=c.getContext('2d');l.forEach((k,i)=>{x.save();x.translate(i*32+2,2);x.scale(1.17,1.17);const p=new Path2D(GLIFO[k]);x.lineJoin='round';x.lineWidth=4;x.strokeStyle='#120c1cdd';x.stroke(p);x.fillStyle=ELCOR[k];x.fill(p);x.restore()});const t=new THREE.CanvasTexture(c);t.n=l.length;return TSIN[f]=t}
+function mostraSinal(e,f){if(!f){if(e.sel)e.sel.visible=false;return}if(!e.sel){e.sel=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));e.sel.position.y=3.05;e.sel.renderOrder=6;e.m.add(e.sel)}const t=texSinal(f);e.sel.visible=true;if(e.sel.material.map!==t){e.sel.material.map=t;e.sel.material.needsUpdate=true}e.sel.scale.set(.42*t.n,.42,1)}
+{const a=hit;hit=function(e,d){a(e,d);if(e.dead&&e.sel){e.m.remove(e.sel);e.sel.material.dispose();e.sel=null}}}
+let sinT=0;const V0=new THREE.Vector3();
+{const a=update;update=function(dt){a(dt);if(!playing||paused||!S||!hero)return;RT+=dt;for(const e of enemies){if(e.fraco>0)e.fraco-=dt;if(e.queb>0)e.queb-=dt}
+ if((sinT-=dt)<=0){sinT=.25;const nv=window.GRAF?GRAF.eu:2,l=[];for(const e of enemies){if(e.dead||e.t.base)continue;const f=sinais(e)|(e.sf||0);if(!f){mostraSinal(e,0);continue}const d=e.m.visible?e.m.position.distanceTo(hero.position):99;if(d<22)l.push([d,e,f]);else mostraSinal(e,0)}
+  l.sort((x,y)=>x[0]-y[0]);l.forEach(([,e,f],i)=>{mostraSinal(e,i<(nv>1?16:8)?f:0);if(nv>1&&i<6&&Math.random()<.5){const k=SINAL.filter((_,j)=>f>>j&1),s=k[Math.random()*k.length|0][0];faiscaEl(s,e.m.position,3,.35,1.1*e.t.s)}})}
+ brilhaRunas(dt)}}
+// ---------- a runa na arma: brilho na lâmina, chama ou cristal do nível 3 em diante e faíscas ao andar ----------
+const TBR={},texBr=c=>TBR[c]||(TBR[c]=(()=>{const q=document.createElement('canvas');q.width=q.height=64;const x=q.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#ffffff');g.addColorStop(.22,c);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(q)})());
+const PONTA={staff:[0,.5,.23],bow:[0,-.7,.25],rifle:[0,-.72,.7],fist:[0,-.72,.12],dagger:[0,-.7,.5]};
+function enfeitaRuna(g,l,cls){const u=g.userData,b=u.limbs;u.rnfx=[];u.rnCor=null;if(!b||b.length<4)return;const novo=(pai,pos,el,n,k,fogo)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fogo?FXB.ptex(ELR[el].pal):texBr(ELCOR[el]),blending:fogo&&/sombra|terra/.test(ELR[el].pal)?THREE.NormalBlending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.35+.09*n}));s.position.set(...pos);s.userData={k,el,n,f:Math.random()*6,fogo};s.scale.set(k,k,1);pai.add(s);u.rnfx.push(s)};
+ for(const r of l){if(!ELR[r.el])continue;if(r.sl=='arma'){u.rnCor=ELCOR[r.el];const p=PONTA[WT[cls]]||[0,-.7,.75];for(const j of DUAS.includes(cls)?[b[3],b[2]]:[b[3]]){novo(j,p,r.el,r.n,.6+.13*r.n);if(r.n>2)novo(j,[p[0],p[1]+.12,p[2]+.1],r.el,r.n,.28+.06*r.n,true)}}
+  else novo(g,[.52,.95,-.05],r.el,r.n,.35+.07*r.n)}}
+function brilhaRunas(dt){for(const g of[hero,...Object.values(coFig).map(f=>f.m)]){const l=g&&g.userData.rnfx;if(!l||!l.length)continue;for(const s of l){const d=s.userData;d.f+=dt*(d.el=='raio'?19:d.el=='fogo'?10:4);const k=d.k*(1+.14*Math.sin(d.f)+(d.el=='raio'&&Math.random()<.1?.5:0));s.scale.set(k,k*(d.fogo?1.35:1),1)}
+  const s=l[0],d=s.userData;if((g.userData.rnT=(g.userData.rnT||0)-dt)<=0&&podeFx(g.position)){g.userData.rnT=.34-.045*d.n;s.getWorldPosition(V0);const c=new THREE.Color(ELCOR[d.el]);emit(V0.x+rnd(.3),V0.y+rnd(.3),V0.z+rnd(.3),rnd(.5),d.el=='gelo'||d.el=='terra'||d.el=='veneno'?-.8:1,rnd(.5),.6,c.r*1.6,c.g*1.6,c.b*1.6)}}}
+{const a=dress;dress=function(){a();if(hero)enfeitaRuna(hero,S.rnv||(S.rn?emUso():[]),S.cls)}}
+// ---------- tela das runas no Ferreiro ----------
+const IRN={};function runaIcon(el,n=0){const k=el+n;if(IRN[k])return IRN[k];const c=ELCOR[el],lum=.25+.15*n;
+ return IRN[k]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity="${lum}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><path d="M31 2L53 9L62 30L54 54L32 62L11 55L2 32L10 10Z" fill="#8b8798" stroke="#16121f" stroke-width="2.5"/><path d="M32 8L49 13L56 31L49 49L32 56L15 49L8 32L15 14Z" fill="#241d33"/><circle cx="32" cy="32" r="27" fill="url(#g)"/><path transform="translate(15.5 ${n?12:15.5}) scale(1.38)" d="${GLIFO[el]}" fill="${c}" stroke="#0c0814" stroke-width="1.2" paint-order="stroke"/>${[...Array(n)].map((_,i)=>`<circle cx="${32+(i-(n-1)/2)*7}" cy="51" r="2.6" fill="#ffe9a0" stroke="#3a2408"/>`).join('')}</svg>`)}
+const pips=n=>`<span class="pip">${'◆'.repeat(n)}${'◇'.repeat(5-n)}</span>`;
+const nomesRes=f=>{const N={goblin:'goblins',lobo:'lobos',orc:'orcs',ogro:'ogros',lanceiro:'lanceiros',xama:'xamãs',elite:'elites',draconete:'draconetes',diabrete:'diabretes',cultista:'cultistas',demonio:'demônios',golem:'golens',esqueleto:'esqueletos',zumbi:'zumbis',espectro:'espectros',arqueiro_osso:'arqueiros de osso',abominacao:'abominações',fortaleza:'base inimiga'};return Object.keys(TIPO_RES).filter(k=>f(TIPO_RES[k])).map(k=>N[k]).join(', ')};
+function fichaRuna(f,el,de){const r=ELR[el],n=S.rn[el]||0,p=pedeRuna(el),on=Object.keys(ESPR).find(s=>S.re[s]==el),sl=on||'arma',P=power(),v=q=>q?`+${num1(100*pctRuna(el,q,sl))}% (${Math.round(P*pctRuna(el,q,sl))} por golpe)`:'nenhum',b=bonusTal(el);
+ f.innerHTML=`<div class="cab"><img src="${runaIcon(el,n||1)}" alt=""><div><b>Runa de ${r.n}</b><br>${n?`Nível ${n} · ${RNIV[n]}`:'Você ainda não tem'}${n<5?` → <b style="color:#1f7a34">nível ${n+1} · ${RNIV[n+1]}</b>`:' (máximo)'}<div class="esp"></div></div></div>
+  <div class="tb"><span>Dano de ${r.n}, somado ao golpe</span><b>${v(n)}</b><b class="n">${n<5?v(n+1):''}</b></div>
+  <ul class="efs"><li>${n?r.ef(n):''}${n&&n<5?'<br>':''}${n<5?`<span class="fut">${n?'→ ':''}${r.ef(n+1)}</span>`:''}</li><li class="${n>2?'':'nao'}">${n>2?'':'🔒 Nível 3: '}${r.esp}</li></ul>
+  ${p?`<h4>${n?'Para evoluir':'Para fabricar'}</h4><div class="ch">${Object.entries(p.rc).map(chMat).join('')}${p.req.map(chReq).join('')}</div>`:''}
+  <p style="margin:6px 0 0"><small>${harmonia(el,sl)?`Mesmo elemento da sua ${ESPR[sl].toLowerCase()}: +20% no dano da runa. `:''}Cresce com ${r.tal[1]}${b?` (agora +${num1(100*b)}%)`:''} e rende 50% a mais em habilidades de ${r.n.toLowerCase()}.<br><b>Forte contra</b> ${nomesRes(t=>t[el]>=1.15)||'ninguém em especial'}. <b>Resistem:</b> ${nomesRes(t=>t[el]<=.8)||'nenhum'}.</small></p>`;
+ if(n)for(const s in ESPR){const aqui=S.re[s]==el,b=btn(f.querySelector('.esp'),`${aqui?'✔ na':'Pôr na'} ${s=='arma'?'principal':'secundária'}`,()=>{encaixa(s,aqui?'':el);de()},aqui);b.disabled=!S.gear[s]&&!aqui;b.title=aqui?'Toque para tirar':''}
+ if(p){const a=el_('div',f,'','ac');btn(a,`${n?'Evoluir':'Fabricar'} por ${mil(p.ouro)} de ouro`,()=>{const q=forjaRuna(el);if(q)msg(`Runa de ${r.n}: nível ${q}`,1.5);de()},false,'vai').disabled=!p.ok;marcaBtn(a,'r|'+el,de)}}
+const el_=el;
+function telaRunas(v,f,de){const bs={},sel=ljSel.runa&&/^[egp]\|/.test(ljSel.runa)?ljSel.runa:'e|'+(S.re.arma||'fogo'),abre=k=>{ljSel.runa=k;for(const q in bs)bs[q].classList.toggle('on',q==k);const[t,id]=k.split('|');t=='e'?fichaRuna(f,id,de):t=='g'?fichaGolpe(f,id,de):fichaPerm(f,id,de)},cel=(g,k,html,sem)=>{bs[k]=btn(g,html,()=>abre(k),false,sem?'sem':'')};
+ el_('div',v,Object.keys(ESPR).map(s=>`<span><b>${ESPR[s]}:</b> ${S.re[s]?`Runa de ${ELR[S.re[s]].n} ${S.rn[S.re[s]]}`:S.gear[s]?'espaço vazio':'sem arma'}</span>`).join(''),'lista');
+ el_('h4',v,'Runas elementais da arma');const g=el_('div',v,'','rns');for(const el in ELR){const n=S.rn[el]||0,on=Object.keys(ESPR).find(s=>S.re[s]==el),p=pedeRuna(el);cel(g,'e|'+el,`<img src="${runaIcon(el,n)}" alt="">${ELR[el].n}<br>${pips(n)}${on?`<i>${on=='arma'?'principal':'secund.'}</i>`:p&&p.ok?`<i>${n?'evoluir':'fabricar'}</i>`:''}`,!n)}
+ el_('h4',v,'Runas do golpe especial');const g2=el_('div',v,'','rns');for(const id in RG){const q=S.runaG[id]||0;cel(g2,'g|'+id,`<span class="mn">${RG[id][1]}</span>${RG[id][0].replace(/^Runa (da |do |das |de )?/,'')}${S.runaSel==id?'<i>em uso</i>':''}`,!q)}
+ el_('h4',v,'Runas permanentes');const g3=el_('div',v,'','rns');for(const id in RUNES)cel(g3,'p|'+id,`<img src="${skillArt(RUNES[id][0],RICO[id])}" alt="" style="border-radius:50%">${RUNES[id][0]}<br>x${S.runes[id]||0}`,!S.runes[id]);abre(bs[sel]?sel:'e|fogo')}
+function fichaGolpe(f,id,de){const[n,ic,d]=RG[id],q=S.runaG[id]||0;f.innerHTML=`<div class="cab"><span style="font-size:42px">${ic}</span><div><b>${n}</b><br>${q?`Qualidade ${QN[q-1]}`:'Você ainda não tem'}<br><small>Uma por vez, no golpe que fecha o combo</small></div></div>${d}.<br><small>Chefes derrubam versões Superior e Suprema.</small>${q?'':`<h4>Requisitos</h4><div class="ch">${chReq(['Ferreiro',S.forj,2])}</div>`}`;
+ const a=el_('div',f,'','ac');btn(a,q?S.runaSel==id?'✔ Em uso':'Usar esta runa':'Comprar por 400 de ouro',()=>{if(!S.runaG[id]){if(S.gold<400||S.forj<2)return;S.gold-=400;S.runaG[id]=1}S.runaSel=id;changed();de()},false,'vai').disabled=q?S.runaSel==id:S.forj<2||S.gold<400}
+function fichaPerm(f,id,de){const[n,d,,req]=RUNES[id],q=S.runes[id]||0,c=150*(q+1);f.innerHTML=`<div class="cab"><img src="${skillArt(n,RICO[id])}" alt="" style="border-radius:50%"><div><b>${n}</b><br>Você tem ${q}<br><small>Vale sempre e acumula</small></div></div>${d} por runa.<h4>Requisitos</h4><div class="ch">${chReq(['Ferreiro',S.forj,req])}</div>`;
+ btn(el_('div',f,'','ac'),`Gravar mais uma por ${mil(c)} de ouro`,()=>{const c=150*((S.runes[id]||0)+1);if(S.gold<c||S.forj<req)return;S.gold-=c;S.runes[id]=(S.runes[id]||0)+1;changed();de()},false,'vai').disabled=S.forj<req||S.gold<c}
+// ---------- coop: a runa aparece na arma do amigo e os efeitos chegam ao host e voltam para todos ----------
+{const a=window.coExtraPacote;window.coExtraPacote=me=>{a(me);if(coRole!='h')return;
+ // só os inimigos com efeito: id.sinais.fraqueza
+ me.st=enemies.filter(e=>!e.dead&&e.id&&sinais(e)).slice(0,40).map(e=>[e.id,sinais(e),e.fraco>0?Math.round(e.fracoK*100):0].map(n=>n.toString(36)).join('.')).join(',')}}
+{const a=coApply;coApply=function(h){a(h);const m=new Map(String(h.st||'').split(',').filter(Boolean).map(s=>{const v=s.split('.').map(n=>parseInt(n,36));return[v[0],v]}));for(const e of enemies){const v=m.get(e.id);e.sf=v?v[1]||0:0;e.fracoH=v?(v[2]||0)/100:0}}}
 </script>
 <style>
 #inv .est{border:1px solid #c9a860;border-radius:10px;padding:8px 10px;background:#ffffff70;min-width:0}#inv .ests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
