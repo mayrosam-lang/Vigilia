@@ -62,9 +62,9 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 
 Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e golpes, visual dos chefes, dados e habilidades, cena final, núcleo.
 
-- **Mapa (`MAPA`)**: só existe chão onde se joga. Vila na origem (metade do lado = raio do muro + 4, refeita por `montaVila` a cada era), corredor até z=-34, zona de combate em (0,-51) com raio 19, três estradas de 11 m e bases em (-48,-92), (0,-108) e (48,-92). `mapaDist(x,z)` diz se um ponto é andável (<=0) e `limita(p,ax,az)` segura quem sai. O relevo é cortado a 31 m da área de jogo. Norte é -z.
-- **Portões (`PORTAO`, `MAPA.portoes`)**: um por estrada, com o visual do povo. `portaoAberto(r)` abre com a wave para os inimigos saírem; `limitaHeroi` só deixa o jogador passar na etapa `inv` daquela base. Use `limitaHeroi` em todo movimento do herói.
-- **Ligação**: a estrada entre as bases só é andável depois que a 1 ou a 3 cai (`abreLigacao`); antes, pedras fecham as pontas.
+- **Mapa (`MAPA`)**: vila na origem (metade do lado = raio do muro + 4, refeita por `montaVila` a cada era), passagem de 22 m de largura e um campo aberto único (`CAMPO`, contorno convexo) com a zona de combate em (0,-66), raio 30, e as três bases, todas a 62 m do centro da zona. O jogador anda livre pelo campo inteiro. `mapaDist(x,z)` diz se um ponto é andável (<=0) e `limita(p,ax,az)` segura quem sai. O relevo é cortado a 28 m da área de jogo. Norte é -z.
+- **Bases muradas (`PORTAO`, `MAPA.portoes`)**: muralha redonda de raio 14 com o portão na entrada, numa estrutura só (`modeloPortao`). `muralha` só deixa passar pelo portão: inimigos sempre; o jogador, quando `acessoBase(r)` (invasão daquela base ou base já destruída). `portaoAberto(r)` abre com a wave. Use `limitaHeroi` em todo movimento do herói.
+- **Ligação**: quando a base 1 ou a 3 cai, aparece a estrada que liga as três (`abreLigacao`), por onde chegam os caçadores.
 - **Filas**: `queue` guarda `tipo@estrada`. Ordem dos povos em `POVOS`; chefes por wave em `chefesDaWave`.
 - **Estado salvo em `S.camp`**: `et` é a etapa (`''` waves, `inv1/3/2` invadir a base, `lid1/3/2` enfrentar o líder, `fim`), `d` são as bases destruídas e `evo` a evolução dos inimigos. `migra` cria o campo em saves antigos.
 - **Sequência**: wave 20, 30 ou 50 vencida → `fimDaWave` → invasão (`nasceBase`) → `baseCaiu` → `casa` teleporta → botão de enfrentar → líder → waves (ou `cena` depois da 50).
