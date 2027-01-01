@@ -328,6 +328,21 @@ const TESTES = {
   },
 
   // Celular: abre uma partida, move com o controle virtual e desenha a cena
+  // Invocações: cada uma na sua vaga, sem sobrepor, sem teletransporte, sem parar em parede e sem passar do limite
+  async invocacoes({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = []; for (const c of ['invocador', 'necromante', 'druida', 'engenheiro']) for (const nivel of [1, 25]) {
+        load(fresh(c)); S.lvl = nivel; S.core = 1e6; hero.position.set(0, 0, 5); let pulos = 0, parede = 0, juntas = 0, pares = 0, mais = 0; const H = hero.position, inv = SK[c].map((k, i) => k[4].v == 'summon' ? i : -1).filter(i => i >= 0);
+        const conj = () => { for (const i of inv) { mana = 999; cds = cds.map(() => 0); cast(i); } allies.forEach(a => a.t = 29); }, soltas = () => allies.filter(a => !a.fixed);
+        const passa = () => { hp = maxHp(); const l = soltas().map(a => [a, a.m.position.x, a.m.position.z]); update(.033); if (allies.length > maxTropa()) mais++; const m = soltas(); for (const [a, x, z] of l) if (m.includes(a)) { if (Math.hypot(a.m.position.x - x, a.m.position.z - z) > 1) pulos++; if (!livreT(a.m.position.x, a.m.position.z)) parede++; }
+          for (let i = 0; i < m.length; i++) for (let j = 0; j < i; j++) { pares++; if (m[i].m.position.distanceTo(m[j].m.position) < (corpoT(m[i]) + corpoT(m[j])) * .6) juntas++; } };
+        for (const [x, z] of [[0, 5], [0, -9], [0, -25], [15, -55], [0, -40], [0, -20], [0, -6], [7, 4]]) { conj(); for (let i = 0; i < 260; i++) { const dx = x - H.x, dz = z - H.z; keys.w = Math.hypot(dx, dz) > .6; if (keys.w) yaw = Math.atan2(-dx, -dz); passa(); } const l = soltas().filter(a => a.m.position.distanceTo(H) > 4.5); if (l.length) ruins.push(`${c}: ${l.length} ficou longe em ${x},${z}`); }
+        keys.w = false; if (pulos) ruins.push(c + ': pulou ' + pulos); if (parede > 20) ruins.push(c + ': dentro de parede ' + parede); if (juntas > pares * .01) ruins.push(`${c}: sobrepostas ${juntas}/${pares}`); if (mais) ruins.push(c + ': passou do limite');
+      } return ruins;
+    });
+    confere(!r.length, r.join('; '));
+  },
+
   // Opções gráficas: mudam só o desenho. O dano de todas as habilidades é igual com tudo ligado e tudo desligado
   async graficos({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {

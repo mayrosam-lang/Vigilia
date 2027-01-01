@@ -99,3 +99,7 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
 - Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
 - Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
+
+## Movimento das invocações
+
+`tropa(dt)` decide alvo e dano; `formacao()` dá a cada invocação uma vaga fixa em duas alas atrás do dono (grandes ao lado, corredor da câmera livre); `andaT()` move com aceleração, separação e desvio de obstáculos (`livreT`, `retaT`) e, sem caminho reto, segue as `migalhas` (passos do dono). Só reaparece ao lado do dono a mais de 24 m ou presa por 3 s. Os clones do shinobi usam o mesmo `andaT`. Limites: `raise` (10) e `maxTropa()` (2 a 6), iguais aos de antes.

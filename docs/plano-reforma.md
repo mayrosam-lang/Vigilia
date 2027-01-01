@@ -17,7 +17,7 @@ Pedido do dono do jogo. Regra dele: um comando por vez, terminado e testado ante
 Marque aqui ao terminar cada uma (feita = testada, publicada e conferida no site).
 
 - [x] 1. Configurações: abas, seção "Otimização de desempenho", salvar e restaurar padrão
-- [ ] 2. Invocações: formação inteligente
+- [x] 2. Invocações: formação inteligente
 - [ ] 3. Ataque básico próprio de cada classe, com fila de comandos
 - [ ] 4. Habilidades: mecânica própria para cada uma das 200
 - [ ] 5. Splash arts e ícones por habilidade, com marca de função, e painel de informações
