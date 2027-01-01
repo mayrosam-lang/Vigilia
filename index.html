@@ -3093,7 +3093,7 @@ function cena(cl){if(S.camp.et!='fim')return;limpaGolpes();inv.hidden=true;coLea
 // ---------- mapa conforme a campanha ----------
 const mapaG=new THREE.Group(),modelos={},GIRO={1:.91,2:0,3:-.91};let mapaSig='';scene.add(mapaG);
 // a construção some enquanto a câmera estiver dentro dela, para não tampar o jogador
-scene.onBeforeRender=()=>{for(const m of mapaG.children)if(m.userData.base)m.visible=Math.hypot(cam.position.x-m.position.x,cam.position.z-m.position.z)>10;
+scene.onBeforeRender=()=>{for(const m of mapaG.children)if(m.userData.base)m.visible=Math.hypot(cam.position.x-m.position.x,cam.position.z-m.position.z)>10;if(!hero)return;
  for(const r of[1,2,3]){const b=MAPA.bases[r],h=Math.hypot(hero.position.x-b.x,hero.position.z-b.z);PORTAO[r].g.visible=!(h>b.r&&h<b.r+6&&Math.hypot(cam.position.x-b.x,cam.position.z-b.z)<b.r)}};
 // portões: abrem com a wave para os inimigos saírem; o véu segura o jogador até a hora de invadir
 const PORTAO={};for(const r of[1,2,3]){const g=new THREE.Group(),q=MAPA.portoes[r],folha=modeloBarreira(r),veu=new THREE.Mesh(new THREE.PlaneGeometry(7.2,4.9),new THREE.MeshBasicMaterial({color:{1:0xffb03a,2:0xff4a2a,3:0x8aff9a}[r],transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));

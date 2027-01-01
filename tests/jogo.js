@@ -93,6 +93,8 @@ const TESTES = {
       if (!e.foco) ruins.push('não focou o jogador à vista'); dead = 99; for (let i = 0; i < 300; i++) update(.033); if (e.foco) ruins.push('não largou o jogador morto'); if (segm(e.via, e.m.position) > 3) ruins.push('não voltou para a estrada'); dead = 0;
       // muros seguram quem persegue de fora
       load(fresh('guerreiro')); running = true; queue = ['orc@2']; spawnT = 0; update(.033); const m = enemies[0]; m.m.position.set(2, 0, -17); m.w = 8; for (let i = 0; i < 60; i++) { hp = maxHp(); hero.position.set(2, 0, -6); update(.033); } if (m.m.position.z > -10) ruins.push('atravessou o muro');
+      // o mapa pode ser desenhado no menu, antes de existir herói
+      { const h = hero; hero = undefined; try { ren.render(scene, cam); } catch (e) { ruins.push('desenho sem herói: ' + e.message); } hero = h; }
       // bases à mesma distância da zona, e campo livre: o herói anda de qualquer ponto a qualquer ponto fora das muralhas
       const compr = [1, 2, 3].map(q => { const v = MAPA.rotas[q]; let t = 0; for (let i = 1; i < v.length; i++) t += Math.hypot(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]); return t; }); if (Math.max(...compr) - Math.min(...compr) > .1) ruins.push('caminhos diferentes: ' + compr);
       if (MAPA.zona.r < 30) ruins.push('zona menor que 30 m'); load(fresh('guerreiro'));
