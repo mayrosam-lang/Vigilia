@@ -3339,7 +3339,8 @@ function configG(){if(!gMexeu)GRAF=doMotor();const top=frame('Configurações');
 // Uma ação é algo que dura: um golpe, um projétil, uma área. Só o jogador que usou causa dano; para os amigos ela é só desenho.
 let acoes=[];
 function acao(dur,passo,fim,presa){const a={t:0,dur:Math.max(.001,dur),passo,fim,presa,o:[],dono};acoes.push(a);return a}
-function encerra(a){for(const o of a.o){scene.remove(o);o.traverse(m=>{if(m.material&&m.userData.meu)m.material.dispose()})}a.o.length=0}
+function encerra(a){for(const o of a.o){scene.remove(o);if(o.userData.meu&&PECAS.length<60)PECAS.push(o);else o.traverse(m=>{if(m.material&&m.userData.meu)m.material.dispose()})}a.o.length=0}
+const PECAS=[]; // peças de efeito guardadas para reuso: menos lixo de memória no meio da luta
 function limpaAcoes(){acoes.forEach(encerra);acoes=[];escudo=0;if(hero)hero.position.y=0}
 {const a=update;update=function(dt){a(dt);if(!playing)return;for(const q of acoes.slice()){if(q.presa&&dead>0){encerra(q);hero.position.y=0;acoes.splice(acoes.indexOf(q),1);continue}
   const era=dono;dono=q.dono;try{q.t+=dt;const k=Math.min(1,q.t/q.dur);if(q.passo)q.passo(k,dt,q);if(k>=1||q.acabou){const i=acoes.indexOf(q);if(i<0)continue;acoes.splice(i,1);encerra(q);if(q.fim)q.fim()}}finally{dono=era}if(!playing)return}
@@ -3389,7 +3390,9 @@ const meioArco=a=>{const g=new THREE.RingGeometry(.45,1,26,1,-Math.PI/2-a/2,a).r
 const TFIO=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d'),d=x.createImageData(128,64);for(let j=0;j<64;j++)for(let i=0;i<128;i++){const u=i/127,v=1-j/63,p=Math.pow(Math.sin(Math.PI*u),.7),ini=1-p*.95,q=Math.max(0,(v-ini)/(1-ini+.001)),fio=Math.exp(-Math.pow((v-.93)/.05,2)),a=Math.min(1,(q*q*.55*(.8+.2*Math.sin(v*60+u*9))+fio)*p)*(v>.985?.4:1);d.data.set([255,255,255,a*255],(j*128+i)*4)}x.putImageData(d,0,0);return new THREE.CanvasTexture(c)})();
 const geoArco=a=>GEO['a'+a.toFixed(1)]=GEO['a'+a.toFixed(1)]||meioArco(a),GDISCO=new THREE.CircleGeometry(1,30).rotateX(-Math.PI/2),GANEL=new THREE.RingGeometry(.8,1,36).rotateX(-Math.PI/2),GFEIXE=new THREE.CylinderGeometry(.5,.5,1,8,1,true).rotateX(Math.PI/2).translate(0,0,.5),GFUNIL=new THREE.CylinderGeometry(1,.28,1,12,3,true).translate(0,.5,0);
 // malha própria da ação; some sozinha quando ela termina. Sem efeitos ligados, devolve uma peça que não entra na cena
-function peca(a,geo,cor,op=.8,soma=true,p){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:cor,map:geo.userData.arco?TFIO:null,transparent:true,opacity:op,depthWrite:false,side:2,blending:soma?THREE.AdditiveBlending:THREE.NormalBlending}));m.userData.meu=1;if(podeFx(p||null)){scene.add(m);a.o.push(m)}else m.material.dispose();return m}
+function peca(a,geo,cor,op=.8,soma=true,p){const m=PECAS.pop()||new THREE.Mesh(geo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:2})),t=m.material,mapa=geo.userData.arco?TFIO:null;
+ m.geometry=geo;m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0,'XYZ');m.scale.set(1,1,1);m.renderOrder=0;m.userData={meu:1};t.color.set(cor);t.opacity=op;t.blending=soma?THREE.AdditiveBlending:THREE.NormalBlending;if(t.map!==mapa){t.map=mapa;t.needsUpdate=true}
+ if(podeFx(p||null)){scene.add(m);a.o.push(m)}else m.material.dispose();return m}
 // corpo sólido (arma, pedra, animal): sempre aparece para quem usou
 function corpo(a,g,p){if(dono=='out'&&!podeFx(p||null))return g;scene.add(g);a.o.push(g);return g}
 const P2=(p,a,d,y=0)=>new THREE.Vector3(p.x+Math.sin(a)*d,y,p.z+Math.cos(a)*d),dif=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))),dXZ=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),rumo2=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z),hexN=c=>parseInt(c.slice(1),16);
@@ -3416,7 +3419,7 @@ function contexto(g,cls,i,at,m,r,real){const[name,,,,o]=SK[cls][i],M=motivo(name
  C.anda=(x,z)=>{if(!real||dead)return;const ax=hero.position.x,az=hero.position.z;hero.position.x=x;hero.position.z=z;limitaHeroi(hero.position,ax,az)};return C}
 // explosão própria de cada elemento
 function estoura(C,p,r,forte=1){const e=C.el;C.som(forte>1.2?'boom':'el_'+e);ring(p,r,C.num);C.brilho(p,r*1.1,1,.3);C.faisca(p,r*.8,Math.round(12*forte));if(forte>=1)light(p,2.5);if(forte>1)shake=Math.max(shake,.25);if(e=='terra'||e=='fogo'||e=='aco')debris(p,C.pn[2],Math.round(8*forte),7,.4);if(e=='fogo'||e=='sombra')for(let i=0;i<3;i++)fumo({x:p.x+rnd(r),z:p.z+rnd(r)},2,C.pn[2])}
-function voo(C,obj,de,ate,t,passo,fim,arco=0){const a=acao(t,(k,dt)=>{const q=ate();obj.position.lerpVectors(de,q,k);obj.position.y+=Math.sin(Math.PI*k)*arco;obj.lookAt(q.x,q.y+Math.cos(Math.PI*k)*arco*2,q.z);if((a.r=(a.r||0)-dt)<=0){a.r=.045;C.brilho(obj.position,.9,obj.position.y,.2)}if(passo)passo(obj.position,k,dt,a)},fim);obj.position.copy(de);corpo(a,obj,de);return a}
+function voo(C,obj,de,ate,t,passo,fim,arco=0){const a=acao(t,(k,dt)=>{const q=ate();obj.position.lerpVectors(de,q,k);obj.position.y+=Math.sin(Math.PI*k)*arco;obj.lookAt(q.x,q.y+Math.cos(Math.PI*k)*arco*2,q.z);if((a.r=(a.r||0)-dt)<=0){a.r=low?.1:.045;C.brilho(obj.position,.9,obj.position.y,.2)}if(passo)passo(obj.position,k,dt,a)},fim);obj.position.copy(de);corpo(a,obj,de);return a}
 const mao=C=>V(P2(C.p(),C.ang,.6),1.35),peito=e=>V(e.m.position,Math.min(2.2,e.t.s*.9));
 function cristal(a,C,x,z,h,inc=0){const m=new THREE.Mesh(SPIKE,mat(C.pn[C.el=='gelo'?1:2]));m.position.set(x,h*.4,z);m.scale.set(.5,h,.5);m.rotation.set(rnd(inc),0,rnd(inc));if(podeFx({x,z})){scene.add(m);a.o.push(m)}return m}
 const sobeCristal=(l,k)=>l.forEach(m=>{const h=m.userData.h=m.userData.h||m.scale.y,v=Math.min(1,k*6,(1-k)*4);m.scale.y=Math.max(.01,h*v);m.position.y=h*v*.45});
