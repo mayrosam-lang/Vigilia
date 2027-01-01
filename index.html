@@ -555,27 +555,29 @@ function nextCell(p){const x=cx(p.x),z=cx(p.z);let best=null,bd=dist[z*GN+x];for
 // ===== inteligência dos inimigos =====
 function hurtHero(d){if(dodge<=0&&!dead){const df=Math.min(.6,B('def'));hp-=d*(1-df-(block&&sta>0?.7*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
 // quem vê um jogador vai atrás dele; sem alvo, segue a própria faixa da estrada até a vila
-function rumo(p,g){const a=p.z,b=g.z;if(a<-60&&b>-34)return{x:0,z:-46};if(a<=-33.5&&b>-33.5)return{x:0,z:-31};if(a>-34&&a<-20.5&&b>-20&&Math.abs(g.x)>4)return{x:0,z:-19};
+function rumo(p,g){const a=p.z,b=g.z;if(a<-60&&b>-34)return{x:0,z:-46};if(a<=-34&&b<=-33.5&&a>-56!=b>-56&&Math.abs(g.x)>8)return{x:g.x<0?-8:8,z:a>-56?-57:-54.5};if(a<=-33.5&&b>-33.5)return{x:0,z:-31};if(a>-34&&a<-20.5&&b>-20&&Math.abs(g.x)>4)return{x:0,z:-19};
  if(a>-20.5&&b<-20.5&&Math.abs(p.x)>3)return{x:0,z:-20};if(a>-34&&b<-34)return{x:0,z:-36};return g}
+function naVila(p){return Math.abs(p.x)<36&&Math.abs(p.z)<36?occ[cx(p.z)*GN+cx(p.x)]:null}
 function reta(e,p){let m=1,bd=1e9;for(let i=1;i<e.via.length;i++){const[ax,az]=e.via[i-1],[bx,bz]=e.via[i],dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(p.x-ax-dx*k,p.z-az-dz*k);if(d<bd){bd=d;m=i}}e.w=m}
 function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S.camp?S.camp.evo:0;
  for(const e of enemies){if(e.dead)continue;const t=e.t,p=e.m.position;if(t.base){defendeBase(e,dt,jog);continue}
   if(e.v===undefined){e.v=.9+Math.random()*.2;e.sp=Math.random()*9;e.abil=4+Math.random()*4;e.stag=0;e.rush=0}if(!e.via){e.rota=e.rota||2;e.via=estrada(e.rota,e.rota);reta(e,p);e.faixa=0}
-  e.cd-=dt;e.slow-=dt;e.pulse-=dt;e.stag-=dt;e.abil-=dt;e.rush-=dt;e.stun=(e.stun||0)-dt;e.esc=(e.esc||0)-dt;e.conj=(e.conj||0)-dt;e.sp+=dt*6;
+  e.cd-=dt;e.slow-=dt;e.pulse-=dt;e.fila=(e.fila||0)-dt;e.stag-=dt;e.abil-=dt;e.rush-=dt;e.stun=(e.stun||0)-dt;e.esc=(e.esc||0)-dt;e.conj=(e.conj||0)-dt;e.sp+=dt*6;
   if(e.burn>0){e.burn-=dt;hit(e,power()*.25*dt);if(e.dead)continue}
   const k=e.hp/e.max,dmg=t.dmg*forcaInim(e);e.m.scale.setScalar(t.s*(e.tam||1)*(e.pulse>0?1.08:1));
   e.m.rotation.x=e.stag>0?-e.stag*1.6:e.rush>0?.35:t.sp>2.5?.14:0;e.m.rotation.z=k<.3?Math.sin(e.sp)*.09:0;
   if(k<.35&&Math.random()<dt*3)smoke(p,.7,1.2*t.s,0x7a2a22);
   const alvo=jogadorPerto(jog,p);if(e.stun<=0&&t.chefe)habilidades(e,alvo,dt);
-  if(e.av){const a=e.av,dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),q=a.v*dt,ax=p.x,az=p.z;if(d<=q||(a.t-=dt)<=0)e.av=null;if(d>.01){const m=Math.min(1,q/d);p.x+=dx*m;p.z+=dz*m;limita(p,ax,az);e.m.rotation.y=Math.atan2(dx,dz)}continue}
+  if(e.av){const a=e.av,dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),q=a.v*dt,ax=p.x,az=p.z;if(d<=q||(a.t-=dt)<=0)e.av=null;if(d>.01){const m=Math.min(1,q/d);p.x+=dx*m;p.z+=dz*m;limita(p,ax,az);const o=naVila(p);if(o&&o!==naVila({x:ax,z:az})){p.x=ax;p.z=az;e.av=null}e.m.rotation.y=Math.atan2(dx,dz)}continue}
   if(e.stun>0||e.stag>.1||e.conj>0)continue;
   // foco: enxerga de longe e só desiste se o jogador fugir bastante ou morrer
-  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&(e.cac||alvo.d<(e.foco?ve*1.5:ve));
+  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&(e.cac&&(e.foco||p.z>-56||etapaLider())||alvo.d<(e.foco?ve*1.5:ve));
   if(e.foco&&!foca)reta(e,p);e.foco=foca;
   const alto=2.2+t.s*.3,corpo=1+t.s*.35;let goal={x:0,z:0},reach=alto,target=null,marcha=1,estr=false;
   if(foca){goal=rumo(p,alvo);const direto=goal===alvo;reach=direto?t.range?Math.min(t.range,10):corpo:0;target=direto?'jog':null;
    if(!t.fly){const dx=goal.x-p.x,dz=goal.z-p.z,l=Math.hypot(dx,dz)||1,qx=p.x+dx/l*1.5,qz=p.z+dz/l*1.5,o=Math.abs(qx)<36&&Math.abs(qz)<36&&(l>reach||!direto)?occ[cx(qz)*GN+cx(qx)]:null;if(o){goal={x:o.d.x,z:o.d.z};target=o;reach=1.6+t.s*.3}}}
   else if(e.posto){goal=e.posto;reach=1}
+  else if(e.cac&&!alvo){goal=p;reach=1}
   else if(p.z<-22||e.w<e.via.length-1&&p.z<-19){const[bx,bz]=e.via[e.w],[ax,az]=e.via[e.w-1],l=Math.hypot(bx-ax,bz-az)||1,f=e.faixa||0;goal={x:bx-(bz-az)/l*f,z:bz+(bx-ax)/l*f};reach=0;estr=true;
    if(((p.x-bx)*(bx-ax)+(p.z-bz)*(bz-az))/l>-1.2){if(e.w<e.via.length-1)e.w++;else goal={x:f,z:-18}}if(p.z<-60&&(!alvo||alvo.d>28))marcha=1.8}
   else if(t.fly){reach=t.range}
@@ -584,14 +586,14 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
    if(tw&&tw.m.position.distanceTo(p)<3){goal=tw.m.position;target=tw;reach=1.6+t.s*.3}else if(n&&n.s){goal=n;target=n.s;reach=1.6+t.s*.3}else if(n&&Math.hypot(p.x,p.z)>3){goal=n;reach=0}
    if(t.range&&!target&&Math.hypot(p.x,p.z)<t.range){goal={x:0,z:0};reach=t.range}}
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,ax=p.x,az=p.z;e.m.rotation.y=Math.atan2(dx,dz);
-  if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
-  else if(e.posto&&!foca);
+  if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
+  else if((e.posto||e.cac)&&!foca);
   else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;const eu=target=='jog'&&alvo.eu,outro=target=='jog'&&!alvo.eu;
    if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)hurtHero(dmg)}else if(target&&target.d)target.hp-=dmg;else if(!target)S.core-=dmg})}
    else if(eu)hurtHero(dmg);else if(outro);else if(target){target.hp-=dmg*(t.siege||e.boss?2.5:1);debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd('stone')}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){S.core-=dmg;debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone')}
    if(t.heal)enemies.forEach(o=>{if(!o.dead&&!o.boss&&!o.t.base&&o.m.position.distanceTo(p)<6){o.hp=Math.min(o.max,o.hp+o.max*.05);pop(o.m.position,'glow','','#3ccf7a',1.6,.4)}})}
   // ninguém anda em cima de ninguém
-  for(const o of enemies){if(o===e||o.dead||o.t.base)continue;const ox=p.x-o.m.position.x,oz=p.z-o.m.position.z,r=(t.s+o.t.s)*.42,q=ox*ox+oz*oz;if(q<r*r&&q>1e-4){const l=Math.sqrt(q),f=(r-l)/l*Math.min(1,dt*8)*(o.t.s>t.s?.8:.35);p.x+=ox*f;p.z+=oz*f}}
+  for(const o of enemies){if(o===e||o.dead||o.t.base)continue;const ox=p.x-o.m.position.x,oz=p.z-o.m.position.z,r=(t.s+o.t.s)*.42,q=ox*ox+oz*oz;if(q<r*r&&q>1e-4){if(ox*dx+oz*dz<0&&o.t.s>t.s*.7)e.fila=.25;const l=Math.sqrt(q),f=(r-l)/l*Math.min(1,dt*8)*(o.t.s>t.s?.8:.35);p.x+=ox*f;p.z+=oz*f}}
   limita(p,ax,az);p.y=t.fly?1.6+Math.sin(e.sp*.5)*.3:0;
   if(t.chefe)continue;
   // investida do demônio e pancada do golem
@@ -2550,7 +2552,7 @@ H('gancho',16,(e,a,o)=>{const q=pos(e),an=rumo(q,a),t=T7(o.t||.8),f={x:a.x,z:a.z
  depois(e,t,()=>avanca(e,r2(f.x),r2(f.z),26));depois(e,t+.35,()=>{const b=perto(e,f);G(e,o,'cone',pos(e),o.k2||1.8,{a:rumo(pos(e),b),r:o.r||5,l:.7,t:.75})})});
 H('marca',24,(e,a,o)=>{for(const j of todos(a))for(let i=0;i<(o.n||1);i++)G(e,o,'circulo',i?anda(j,i*2.4+j.x,(o.r||3)*1.9):j,o.k||2.6,{r:o.r||3,t:(o.t||1.3)+i*.25})});
 H('leque',16,(e,a,o)=>{const n=o.n||5,q=pos(e),an=rumo(q,a),s=o.ab||.3;conj(e,.8);for(let i=0;i<n;i++){const b=an+(i-(n-1)/2)*s;G(e,o,'projetil',anda(q,b,n>6?3:2),o.k||.9,{a:b,r:o.r||17,l:o.v||11,t:o.t||.8})}});
-H('sombra',24,(e,a,o)=>{const q={x:a.x,z:a.z},r=o.r||2.8,t=foge(r,o.t||1);conj(e,t+.3);G(e,o,'circulo',q,o.k||2,{r,t});depois(e,t-.08,()=>{pos(e).x=q.x;pos(e).z=q.z});
+H('sombra',24,(e,a,o)=>{const q={x:a.x,z:a.z},r=o.r||2.8,t=foge(r,o.t||1);conj(e,t+.3);G(e,o,'circulo',q,o.k||2,{r,t});depois(e,t-.08,()=>corre(e,q,.08));
  if(o.k2)depois(e,t+.3,()=>G(e,o,'cone',pos(e),o.k2,{a:rumo(pos(e),perto(e,q)),r:5.5,l:.6,t:.75}))});
 H('rastro',18,(e,a,o)=>{const n=o.n||6;for(let i=0;i<n;i++)depois(e,.01+i*(o.esp||.45),()=>G(e,o,'circulo',perto(e,a),o.k||1,{r:o.r||1.8,t:.75}))});
 H('dois_lados',7,(e,a,o)=>{const q=pos(e),an=rumo(q,a),l=o.l||.8,r=o.r||6,x={x:q.x,z:q.z},m=o.inv?-1:1,t=T7(o.t||.8);conj(e,t+.9);G(e,o,'cone',x,o.k||1.9,{a:an+l*m,r,l:l-.02,t});depois(e,.6,()=>G(e,o,'cone',x,o.k||1.9,{a:an-l*m,r,l:l-.02,t}))});
@@ -3015,7 +3017,7 @@ function estrada(r,de){const k=r+'-'+de;if(estradas[k])return estradas[k];const 
 let vezFaixa=0;
 {const antes=spawn;spawn=function(){const[k,rs]=String(queue[0]).split('@');queue[0]=k;antes();const e=enemies[enemies.length-1],r=+rs||rotasAbertas(S.wave)[0],p=e.m.position,fontes=vivas();
  e.rota=r;e.cac=!!(S.camp&&S.camp.d[r]&&!e.t.base);e.evo=S.camp?S.camp.evo:0;
- e.via=estrada(r,e.cac&&fontes.length?fontes[vezFaixa%fontes.length]:r);e.w=1;e.faixa=e.t.chefe?0:[-1.9,0,1.9,-1,1][vezFaixa++%5];
+ e.via=estrada(r,e.cac&&fontes.length&&!etapaLider()?fontes[vezFaixa%fontes.length]:r);e.w=1;e.faixa=e.t.chefe?0:[-1.9,0,1.9,-1,1][vezFaixa++%5];
  if(etapaLider()&&e.t.chefe){e.w=2;p.set(e.via[1][0]+(vezFaixa%5-2)*3*(e.t.s<2),0,e.via[1][1])}else p.set(e.via[0][0]+e.faixa,0,e.via[0][1]+4);const kv=e.t.chefe?1:1+.25*e.evo;e.hp*=kv;e.max*=kv;
  if(e.t.chefe){e.tam=1;e.faixa=0;snd('horn');msg(`💀 ${e.t.n}, ${e.t.titulo}: “${e.t.fala}”`,4)}}}
 // ---------- golpes dos chefes: o host dispara e cada aparelho desenha e fere o próprio herói ----------
