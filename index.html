@@ -571,7 +571,7 @@ function nextCell(p){const x=cx(p.x),z=cx(p.z);let best=null,bd=dist[z*GN+x];for
 // ===== inteligência dos inimigos =====
 // dano mágico atravessa metade da defesa e o bloqueio segura menos
 let magico=false;function fere(d,m){if(!(d>0))return;magico=!!m;try{hurtHero(d)}finally{magico=false}}
-function hurtHero(d){if(dodge<=0&&!dead){d*=1-B(magico?'rele':'rfis');const df=Math.min(.6,B('def'))*(magico?.5:1);hp-=d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
+function hurtHero(d){if(dodge<=0&&!dead){d*=1-B(magico?'rele':'rfis');const df=Math.min(.55,B('def'))*(magico?.5:1);hp-=d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
 // quem vê um jogador vai atrás dele; sem alvo, segue a própria faixa da estrada até a vila
 const lugar=p=>{if(p.z>-20.5)return'v';if(p.z>-41&&Math.abs(p.x)<9.1)return'c';for(let i=1;i<4;i++){const b=MAPA.bases[i];if(Math.hypot(p.x-b.x,p.z-b.z)<b.r)return i}return'z'};
 function rumo(p,g){const a=lugar(p),b=lugar(g);if(a==b&&a!='z')return g;
@@ -914,7 +914,9 @@ const l9=load;load=function(d){V3.forEach(v=>{scene.remove(v.o);solta(v.o)});V3.
 const PIC={};let pr=null,pedir;
 function portrait(k){if(PIC[k])return PIC[k];const oS=S,oh=hero,od=dead;try{if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(220,260);const sc=new THREE.Scene(),ca=new THREE.PerspectiveCamera(34,220/260,.1,50);ca.position.set(0,1.7,5.3);ca.lookAt(0,1.3,0);sc.add(new THREE.HemisphereLight(0xfff2d6,0x555577,1.15));pr={r,sc,ca}}
  S={cls:k,lvl:1,tal:{},eq:{},gear:{},inv:[],up:{},runes:{}};hero=null;dead=0;buildHero();const g=hero;g.rotation.y=.45;pr.sc.add(g);pr.r.render(pr.sc,pr.ca);PIC[k]=compose(k,pr.r.domElement);pr.sc.remove(g)}catch(err){console.error(err);PIC[k]=''}finally{S=oS;hero=oh;dead=od}return PIC[k]}
-var img=k=>{if(!PIC[k])pedir(k);return`<img decoding="async" data-pic="${k}" ${PIC[k]?`src="${PIC[k]}"`:''} alt="${CLASSES[k].n}">`};
+// semRetrato: as telas antigas do menu montam os 20 cartões e logo são trocadas; sem isto, abrir o jogo desenharia todos à toa
+var semRetrato=true;
+var img=k=>{if(!PIC[k]&&!semRetrato)pedir(k);return`<img decoding="async" data-pic="${k}" ${PIC[k]?`src="${PIC[k]}"`:''} alt="${CLASSES[k].n}">`};
 function detail(k){const m=$('menu'),c=CLASSES[k],[f,a,ar,p,w,h]=LORE[k].split('|');
  const stat=(n,v,max)=>`<div class="st"><span>${n}</span><i><b style="width:${Math.min(100,100*v/max)}%"></b></i></div>`,all=Object.values(CLASSES);
  m.innerHTML=`<div class="det">${img(k)}<div><h2>${c.n}</h2><p><i>${h}.</i></p>${stat('Vida',c.hp,240)}${stat('Dano por segundo',c.dmg/c.cd,50)}${stat('Alcance',c.range,12)}</div></div><p>Função: ${f}<br>Arma: ${a}. Armadura: ${ar}<br>Passiva: ${p}<br>Fraqueza: ${w}</p><p>${SK[k].map(s=>s[1]+' '+s[0]).join(', ')}</p><p>Talentos: ${CT[k].map(t=>t.n).join(', ')}<br>Ascensões: ${ascOf(k).map(t=>t.n).join(' ou ')}</p>`;
@@ -1787,7 +1789,7 @@ const aplica=coApply;coApply=function(h){
  const n=JSON.stringify([h.b,h.d,h.fc]);if(nivel&&n!=nivel&&painel&&!inv.hidden){painel();painel=null}nivel=n};
 // evolução: qualquer jogador pede, o host paga com os cristais da equipe e todos recebem
 // quatro estruturas, cada uma com o próprio nível de 1 a 7. Só Cristais pagam, e nenhuma mexe no nível da outra
-var NOMES={base:'Base',cab:'Comerciante',forj:'Ferreiro',muro:'Muralhas'},CUSTO={base:lv=>Math.round(80*Math.pow(lv,1.8)),cab:lv=>60*lv*lv,forj:lv=>70*lv*lv,muro:lv=>70*lv*lv};
+var NOMES={base:'Base',cab:'Comerciante',forj:'Ferreiro',muro:'Muralhas'},CUSTO={base:lv=>Math.round(80*Math.pow(lv,2.1)),cab:lv=>Math.round(60*Math.pow(lv,2.3)),forj:lv=>Math.round(70*Math.pow(lv,2.3)),muro:lv=>Math.round(70*Math.pow(lv,2.3))};
 function dados(k){const lv=k=='muro'?nMura():S[k]||1,max=7,custo=CUSTO[k](lv);
  return{lv,max,custo,pode:!running&&lv<max&&(S.cri||0)>=custo}}
 // visto: nível que o jogador tinha na tela. Se outro já evoluiu, o pedido não vale e nada é cobrado
@@ -1946,7 +1948,7 @@ const R=['I','II','III','IV','V','VI','VII'],COR=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb
 const NVR=[1,4,8,13,19,26,33],EXTRAS=[0,1,1,2,2,3,3];
 // atributos de cada espaço: o primeiro é o principal, os outros entram nessa ordem conforme a raridade sobe
 const ATR={fis:{arma:'fis critd pen forca',secundaria:'fis critd as prec',elmo:'hp prec rfis forca',armadura:'def rfis hp forca',calcas:'hp rfis spd def',botas:'spd as prec rfis',luvas:'as critd forca prec',escudo:'def rfis hp rele',anel:'crit critd pen forca',amuleto:'cdr pen crit hp',reliquia:'regen ls hp forca',cinto:'hp forca def rfis',pulseira:'as pen crit forca',brinco:'crit prec critd spd'},
-mag:{arma:'mag critd pen int',secundaria:'mag mreg cdr int',elmo:'hp int mreg rele',armadura:'def rele int hp',calcas:'hp mreg rele def',botas:'spd cdr mreg rele',luvas:'as critd int mreg',escudo:'def rele hp mreg',anel:'crit critd int pen',amuleto:'cdr pen int crit',reliquia:'regen mreg cdr int',cinto:'hp int rele mreg',pulseira:'as pen int crit',brinco:'crit int critd cdr'}};
+mag:{arma:'mag critd pen int',secundaria:'mag mreg cdr int',elmo:'hp int mreg rele',armadura:'def rfis rele hp',calcas:'hp rfis mreg def',botas:'spd cdr mreg rele',luvas:'as critd int mreg',escudo:'def rfis rele hp',anel:'crit critd int pen',amuleto:'cdr pen int crit',reliquia:'regen mreg cdr int',cinto:'hp int rele mreg',pulseira:'as pen int crit',brinco:'crit int critd cdr'}};
 Object.assign(SN,{fis:'dano físico',mag:'poder mágico',poison:'veneno',stun:'atordoamento',fire:'queimadura',ice:'congelamento',chain:'raio em cadeia'});
 function elemento(st,i,t){const[, ,k,v]=EL[i];st[k]=(st[k]||0)+(v?v*t:.3+.2*t)}
 // catálogo da classe: id próprio, sete raridades (I a VII). É a única fonte do Ferreiro, do Shopping e do que cai dos inimigos
@@ -3290,9 +3292,9 @@ function golpe(g){golpeLocal(g);if(coRole=='h'){const n=(v,c=100)=>Math.round((v
 const danoDe=e=>e.t.dmg*forcaInim(e);
 // ---------- curva de dificuldade: [na wave 1, quanto sobe por wave, teto] ----------
 // os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
-const DIF=window.DIF={vida:[.62,.09,4.9],forca:[.5,.079,4],vidaC:[.75,.055,3],forcaC:[.48,.052,2.8],heroi:[1,.056,3.5],nucleo:.04,
+const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],forcaC:[.48,.095,6],heroi:[1,.056,3.5],nucleo:.07,
  // tropa comum: quantos por base, vida e força. sala: o que cada amigo a mais soma
- tropa:[1,.42,16],vidaT:[.5,.045,2.15],forcaT:[.5,.053,2.9],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2}};
+ tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2}};
 // heroi: peso a mais só nos golpes contra o jogador; o núcleo não sente
 {const antes=hurtHero;hurtHero=function(d){antes(d*curvaD('heroi'))}}
 // o núcleo cresce devagar: sem este alívio, meia dúzia de inimigos soltos o derrubaria em segundos nas waves altas
@@ -4437,12 +4439,12 @@ const PALCO={on:false,l:[],fila:[],t:0,q:0,ult:0,len:16,modo:'',giro:0,
  // um herói por quadro: o menu aparece na hora, mesmo em celular simples
  poe(lista,modo){this.limpa();this.modo=modo;this.fila=lista;this.on=true;this.t=0;this.q=0;for(const o of[hero,...enemies.map(e=>e.m),...structs.map(s=>s.m)])if(o)o.visible=false},
  fecha(){if(!this.on)return;this.on=false;this.limpa()},
- passo(dt){this.t+=dt;const f=this.fila.shift();if(f){const m=comHeroi(f.c,traje(f.c,f.r),()=>heroiSolto());m.position.set(f.x,0,f.z);m.rotation.y=f.a||0;m.scale.setScalar(1.12);if(this.modo=='um')m.rotation.y=this.giro;scene.add(m);this.l.push(m)}
+ passo(dt){if(document.readyState!='complete')return;this.t+=dt;const f=this.fila.shift();if(f){const m=comHeroi(f.c,traje(f.c,f.r),()=>heroiSolto());m.position.set(f.x,0,f.z);m.rotation.y=f.a||0;m.scale.setScalar(1.12);if(this.modo=='um')m.rotation.y=this.giro;scene.add(m);this.l.push(m)}
   const s=calmoM?0:Math.sin(this.t*.25);if(this.modo=='um'){cam.position.set(2.75,2.1,-46.2);cam.lookAt(2.75,1.45,-52)}else{cam.position.set(-2.2+s*.5,1.9,-43.6);cam.lookAt(-2.2+s*.15,2.35,-52)}
   for(const m of this.l)anim(m,dt)},
  // 30 quadros por segundo bastam no menu e poupam a bateria
- // em aparelho lento o fundo vira uma foto: só redesenha quando algo muda
- vivo(){if(!this.on||document.hidden)return false;const n=performance.now(),d=n-this.ult;this.ult=n;if(this.fila.length){this.q=0;return true}if(++this.q>4&&this.q<40&&d<1000)this.len+=(d-this.len)*.25;return this.len>45?this.q<6:this.q%2==0}};
+ // em aparelho lento o fundo vira uma foto: só redesenha quando algo muda. Enquanto os heróis são montados, nada é desenhado
+ vivo(){if(!this.on||document.hidden||document.readyState!='complete')return false;const n=performance.now(),d=Math.min(400,n-this.ult);this.ult=n;if(this.fila.length){this.q=0;return false}if(++this.q>1&&this.q<40)this.len+=(d-this.len)*.3;return this.len>38?this.q<3:this.q%2==0}};
 window.palcoVivo=dt=>{if(PALCO.on)PALCO.passo(dt)};window.palcoDesenha=()=>PALCO.vivo();
 const calmoM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 {const a=load;load=function(d){PALCO.fecha();a(d)}}
@@ -4502,7 +4504,7 @@ function escolheM(k,modo){const m=telaM('herois'),c0=cabM(m,modo=='solo'?'Escolh
  filtra();mostra(CLASSES[k]?k:'guerreiro');if(!cs[heroiM].hidden){const b=cs[heroiM];fita.scrollLeft=b.offsetLeft-fita.clientWidth/2+30}}
 const vira=()=>innerHeight>innerWidth;
 detail=function(k){PALCO.giro=.35;escolheM(k,'solo')};coDetalhe=function(k){const m=$('menu');m.hidden=false;PALCO.giro=.35;escolheM(k,'coop')};
-{const a=menu;menu=function(){a();running=false;casaM()}}
+{const a=menu;menu=function(){semRetrato=true;try{a()}finally{semRetrato=false}running=false;casaM()}}
 const cssM=document.createElement('style');cssM.textContent=`#g:has(#menu:not([hidden])) :is(#hud,#wave,#acts,#joy,#top,#build,#qst,#g>.p:not(#menu):not(#inv)){display:none!important}#inv{z-index:9}
 #menu.novo{position:absolute;inset:0;margin:0;width:100%;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));text-align:left;color:#f6efdc;background:linear-gradient(90deg,#0d0b1af2 0,#0d0b1ac0 34%,#0d0b1a22 62%,#0d0b1a00);display:flex;flex-direction:column;gap:8px;overflow:hidden}
 #menu.novo[hidden]{display:none}#menu.novo button{display:block;width:auto;margin:0;color:#f6efdc;background:#241f3dd9;border:2px solid #7a6a3c;border-radius:10px;min-height:38px;padding:6px 12px;text-align:center;cursor:pointer}#menu.novo button.on{background:#c9a030;color:#1a1208;border-color:#ffe28a;font-weight:700}#menu.novo button:focus-visible{outline:3px solid #fff}#menu.novo button:active{filter:brightness(1.25)}#menu.novo button:disabled{opacity:.45}

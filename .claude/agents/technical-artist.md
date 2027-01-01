@@ -22,7 +22,7 @@ Antes de tudo, leia `docs/arquitetura.md`. As regras do `CLAUDE.md` valem para v
 - No celular, `MeshStandardMaterial` vira `MeshLambertMaterial`. Todo material precisa ficar bom nos dois.
 - Efeito novo tem versão reduzida para `low`, limite de quantidade e descarte no fim.
 - Efeito não pode esconder o herói nem o aviso de ataque do inimigo.
-- Confira com imagem: `CAPTURA=/caminho/tela.png node tests/jogo.js celular`. Sem placa de vídeo, o modo de computador aparece com chão preto (item 7 do diagnóstico).
+- Confira com imagem: `CAPTURA=/caminho/tela.png node tests/jogo.js celular`. O chão preto no modo de computador foi corrigido (item 7 do diagnóstico); se voltar, é regressão.
 
 ## Como trabalhar
 

@@ -62,4 +62,4 @@ Cada etapa termina com os testes dela passando, os antigos também, e commit na 
 | 5 Runas dos sete elementos | feita |
 | 6 Aparência e telas | feita |
 | 7 Otimização automática, menu e heróis | feita |
-| 8 | a fazer |
+| 8 Balanceamento e publicação | feita |

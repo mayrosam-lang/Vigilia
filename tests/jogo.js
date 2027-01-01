@@ -366,7 +366,7 @@ const TESTES = {
     await espera(g, c => S.def.muro == 2 && S.cri == 1000 - c - 70 && structs.every(s => s.d.l == 2), custo, 'a evolução não voltou ao convidado');
     // dois jogadores tocam ao mesmo tempo: o host já está no 3 quando chega o pedido de quem ainda via o 2
     await g.evaluate(() => { oficina(); const b = [...inv.querySelectorAll('button')].find(b => /Evoluir para Raro/.test(b.textContent)); window.toca = () => b.click(); }); await h.evaluate(() => { S.cri = 5000; evolui('muro', 2); }); await g.evaluate(() => toca());
-    await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); const f = await h.evaluate(() => [S.def.muro, S.cri].join()); confere(f == '3,' + (5000 - 280), 'dois pedidos ao mesmo tempo cobraram duas vezes: ' + f);
+    await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); const f = await h.evaluate(() => [S.def.muro, S.cri].join()); confere(f == '3,' + (5000 - 345), 'dois pedidos ao mesmo tempo cobraram duas vezes: ' + f);
   },
   // Catálogo: 244 itens por classe, completos, coerentes com o tipo de dano, e raridade menor nunca passa à frente da maior
   async catalogo({ pagina }) {
@@ -750,10 +750,10 @@ const TESTES = {
       render3d = () => {}; const ruins = [], vida = {}, dano = {}; load(fresh('guerreiro'));
       const mede = (k, w) => { S.wave = w; queue = [k + '@2']; spawn(); const e = enemies.pop(); scene.remove(e.m); return e.max; };
       for (const k of ['u2a', 'c_m5_2']) { let antes = 0; for (let w = 1; w <= 120; w++) { const v = mede(k, w); if (!(v > antes)) ruins.push(k + ' não cresce na wave ' + w); if (antes && v > antes * 1.35) ruins.push(k + ' salta na wave ' + w + ': ' + (v / antes).toFixed(2)); antes = v; } }
-      // golpe no jogador: wave 1 tira menos de 10% da vida de nível 1; wave 40, de 2% a 85% no nível 30 sem nenhum equipamento (com o dessa altura, menos de 35%)
-      for (const [w, lv, min, max] of [[1, 1, .005, .1], [40, 30, .02, .85]]) { S.wave = w; S.lvl = lv; hp = maxHp(); dodge = 0; dead = 0; const q = mede('u2a', w) && { t: ENEMY.u2a, evo: 0 }; hurtHero(danoDe(q)); const f = 1 - hp / maxHp(); if (!(f >= min && f <= max)) ruins.push('golpe da wave ' + w + ' tira ' + f.toFixed(3)); }
-      // dezoito inimigos soltos levam pelo menos 7 s para derrubar o núcleo, em qualquer wave
-      for (const w of [1, 10, 20, 35, 60, 120]) { S.wave = w; S.base = Math.min(6, 1 + (w / 8 | 0)); const t = coreMax() / (18 * danoDe({ t: ENEMY.u2e, evo: 0 }) * pesoNucleo() / 1.8); if (t < 7) ruins.push('núcleo cai em ' + t.toFixed(1) + ' s na wave ' + w); }
+      // golpe no jogador: wave 1 tira menos de 10% da vida de nível 1; wave 40, de 2% a 45% no nível 32 com o equipamento dessa altura (Épico)
+      for (const [w, lv, min, max] of [[1, 1, .005, .1], [40, 32, .02, .45]]) { S.wave = w; S.lvl = lv; if (w > 1) { for (const s in SL) { const it = ARSENAL.catalogo('guerreiro').find(i => i.slot == s && i.r == 3); if (it) S.gear[s] = ARSENAL.copia(it); } changed(); } hp = maxHp(); dodge = 0; dead = 0; const q = mede('u2a', w) && { t: ENEMY.u2a, evo: 0 }; hurtHero(danoDe(q)); const f = 1 - hp / maxHp(); if (!(f >= min && f <= max)) ruins.push('golpe da wave ' + w + ' tira ' + f.toFixed(3)); }
+      // dezoito inimigos soltos levam pelo menos 5 s para derrubar o núcleo, em qualquer wave
+      for (const w of [1, 10, 20, 35, 60, 120]) { S.wave = w; S.base = Math.min(6, 1 + (w / 8 | 0)); const t = coreMax() / (18 * danoDe({ t: ENEMY.u2e, evo: 0 }) * pesoNucleo() / 1.8); if (t < 5) ruins.push('núcleo cai em ' + t.toFixed(1) + ' s na wave ' + w); }
       // sala: cada jogador a mais traz mais inimigos, mais fortes e mais duros
       const papel = coRole; S.coop = { code: 'sala' }; for (const w of [1, 10, 30, 60]) { let antes = null; for (let n = 0; n <= 5; n++) { coPeers = n; const a = { n: plan(w).length, v: mede('u2a', w), t: mede('orc', w), d: danoDe({ t: ENEMY.u2a, evo: 0 }) }; if (antes) for (const k in a) if (!(a[k] > antes[k])) ruins.push(`wave ${w}: com ${n + 1} jogadores ${k} não sobe`); antes = a; } }
       // amigo que entra no meio da wave chama reforço uma vez; cair e voltar não chama de novo

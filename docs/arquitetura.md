@@ -46,11 +46,11 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Habilidades (10 por classe) | `DEF`, `EXTRA`, `NOVAS`, `SK`, `MOTIVOS`, `TABELA` | `skill`, `cast`, `motivo`, `afeta`, `FORMAS` |
 | Dano | `BAL`, `KIT`, `EL`, `RG`, `SETS` | `power`, `B(atributo)`, `strike`, `hit`, `heavy`, `runaGolpe`, `hurtHero` |
 | Talentos e vantagens | `CT`, `CR`, `CR2`, `ASC`, `PERKS` | `talents`, `classTab` |
-| Itens (14 espaços) | `SL`, `BASEV`, `MODELOS`, `SHOP`, `PECA` | `makeItem`, `give`, `loot`, `equip`, `shop`, `bagPanel` |
+| Itens (14 espaços) | `SL`, `BASEV`, `ARSENAL`, `SHOP`, `SINGULAR`, `MATER` | `ARSENAL.catalogo`, `criaUnico`, `give`, `loot`, `equip`, `bagPanel`, `dress`, `look` |
 | Inimigos | `ENEMY`, `THEMES`, `STUFF` | `plan(wave)`, `spawn`, `enemyAI`, `monster`, `reskin` |
 | Caminhos | grade `GN` de 37x37, células de 2 m | `nav`, `nextCell` |
 | Construções | `BUILD`, `PARTE`, `PN`, `S.def` | `makeStruct`, `skin`, `towersAI`, `vila`, `expandir`, `reparaTudo` |
-| Base (6 eras) | `ERAS`, `VR` | `montaBase`, `applyBase`, `juntaLojas`, `evolui` |
+| Quatro estruturas (Base, Comerciante, Ferreiro, Muralhas, 7 níveis cada) | `ERAS`, `VR`, `NOMES`, `CUSTO` | `montaBase`, `applyBase`, `juntaLojas`, `dados`, `evolui`, `pede` |
 | Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `torso` | `anim`, `mergeFig` |
 | Visual | `MAT`, `STEEL`, `TX`, `ARCO` | `part`, `mesh`, `artTex`, `pop`, `ring`, `trail`, `burst`, `emit` |
 | Qualidade | `high`, `low`, `nivelG` (0 a 4), `fraco` | `render3d`, `degrau`, `coLeve`, `onScreen` |
@@ -95,7 +95,8 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 
 Último bloco do `index.html`. `GOP` descreve cada opção (nome, explicação, valores); `GRAF` guarda as escolhas em uso; `aplicaG()` passa para o motor; `configG()` desenha a aba Gráfico.
 
-- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o comportamento automático de sempre (`degrau`, `coLeve`).
+- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o estado em que o motor começa (`doMotor`, e `coLeve` no coop).
+- **Otimização automática**: `TETO` é a escolha do jogador e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS`, e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa. Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
 - `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
 - Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
 - Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
@@ -115,3 +116,17 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
 - **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
 - Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
+
+## RPG: itens, lojas, materiais e runas
+
+- **Raridades** (`RN`, `RCOL`, 0 a 7): Comum, Incomum, Raro, Épico, Lendário, Legado, Mítico, Único. `rar4` marca a conversão de saves antigos.
+- **Catálogo** (`ARSENAL.catalogo(classe)`): 244 itens por classe, com ID, nível (`nv`), espaço, elemento (`el`) e atributos. É a única fonte do Ferreiro, do Shopping e do que cai. `ATR` diz os atributos de cada espaço para classes físicas e mágicas. Únicos ficam em `SINGULAR` e só caem do próprio chefe.
+- **Estruturas**: só Cristais pagam. A raridade que uma loja vende é limitada por `nivelLoja()` (Base e Comerciante); fabricar pede também o Ferreiro.
+- **Ferreiro**: `receita`, `pedeFab`, `fabrica`; `custoUp`, `pedeUp`, `aprimora` (só o que está equipado, até +10). Toda ação passa por `exame` e `paga`, que cobram tudo ou nada.
+- **Runas elementais**: `S.rn` (nível por elemento), `S.re` (encaixe na arma principal e na secundária), `pedeRuna`, `forjaRuna`, `encaixa`, `emUso`. O dano soma ao da arma em `golpeEl`.
+- **Aparência**: `look(it)` dá estágio, cor e acabamento; `dress` monta as peças por família (placa, couro, manto). `caraH()` é a assinatura: `buildHero` só remonta quando ela muda e une tudo com `mergeFig`. `heroiSolto()` monta uma cópia para prévias.
+- **Curva**: tudo em `DIF`. A defesa do herói para em 55% (`hurtHero`).
+
+## Menu inicial
+
+Último bloco do `index.html`. `menu` chama as camadas antigas (que limpam o estado) e depois `casaM()`. `detail(k)` e `coDetalhe(k)` abrem `escolheM(k, modo)`. `PALCO` põe heróis na cena 3D: monta um por quadro, só depois de a página carregar, e vira imagem parada em aparelho lento. `comHeroi(classe, equipamento, fn)` empresta `S` para consultar uma classe sem tocar na partida.
