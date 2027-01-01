@@ -619,8 +619,8 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
   else if((e.posto||e.cac)&&!foca);
   else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;if(t.uni)e.obra=target&&target.d?target:null;const eu=target=='jog'&&alvo.eu,outro=target=='jog'&&!alvo.eu;
-   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)target.hp-=dmg;else if(!target)S.core-=dmg})}
-   else if(eu)hurtHero(dmg);else if(outro);else if(target){target.hp-=dmg*(t.siege||e.boss?2.5:1);debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd('stone')}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){S.core-=dmg;debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone')}
+   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)target.hp-=dmg;else if(!target)S.core-=dmg*pesoNucleo()})}
+   else if(eu)hurtHero(dmg);else if(outro);else if(target){target.hp-=dmg*(t.siege||e.boss?2.5:1);debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd('stone')}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){S.core-=dmg*pesoNucleo();debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone')}
    if(t.heal)enemies.forEach(o=>{if(!o.dead&&!o.boss&&!o.t.base&&o.m.position.distanceTo(p)<6){o.hp=Math.min(o.max,o.hp+o.max*.05);pop(o.m.position,'glow','','#3ccf7a',1.6,.4)}})}
   // ninguém anda em cima de ninguém
   for(const o of enemies){if(o===e||o.dead||o.t.base)continue;const ox=p.x-o.m.position.x,oz=p.z-o.m.position.z,r=(t.s+o.t.s)*.42,q=ox*ox+oz*oz;if(q<r*r&&q>1e-4){if(ox*dx+oz*dz<0&&o.t.s>t.s*.7)e.fila=.25;const l=Math.sqrt(q),f=(r-l)/l*Math.min(1,dt*8)*(o.t.s>t.s?.8:.35);p.x+=ox*f;p.z+=oz*f}}
@@ -3117,15 +3117,23 @@ let vezFaixa=0;
 {const antes=spawn;spawn=function(){const[k,rs]=String(queue[0]).split('@');queue[0]=k;antes();const e=enemies[enemies.length-1],r=+rs||rotasAbertas(S.wave)[0],p=e.m.position,fontes=vivas();
  e.rota=r;e.cac=!!(S.camp&&S.camp.d[r]&&!e.t.base&&(fontes.length||etapaLider()));e.evo=S.camp?S.camp.evo:0;
  e.via=estrada(r,e.cac&&fontes.length&&!etapaLider()?fontes[vezFaixa%fontes.length]:r);e.w=1;e.faixa=e.t.chefe?0:[-1.9,0,1.9,-1,1][vezFaixa++%5];
- if(etapaLider()&&e.t.chefe){e.w=2;p.set(e.via[1][0]+(vezFaixa%5-2)*3*(e.t.s<2),0,e.via[1][1])}else p.set(e.via[0][0]+e.faixa,0,e.via[0][1]+4);const kv=(e.t.chefe?1:1+.25*e.evo)*(e.t.uni?vidaUni():1);e.hp*=kv;e.max*=kv;
+ if(etapaLider()&&e.t.chefe){e.w=2;p.set(e.via[1][0]+(vezFaixa%5-2)*3*(e.t.s<2),0,e.via[1][1])}else p.set(e.via[0][0]+e.faixa,0,e.via[0][1]+4);const kv=(e.t.chefe?curvaD('vidaC'):1+.25*e.evo)*(e.t.uni?vidaUni():1);e.hp*=kv;e.max*=kv;
  if(e.t.chefe){e.tam=1;e.faixa=0;snd('horn');msg(`💀 ${e.t.n}, ${e.t.titulo}: “${e.t.fala}”`,4)}}}
 // ---------- golpes dos chefes: o host dispara e cada aparelho desenha e fere o próprio herói ----------
 const GK=['circulo','cone','linha','anel','poca','projetil'];let gId=Math.floor(Date.now()/100)%1e8,gEnvio=[],gVisto=0;
 function golpe(g){golpeLocal(g);if(coRole=='h'){const n=(v,c=100)=>Math.round((v||0)*c)/c;gEnvio.push({em:performance.now(),d:[++gId,GK.indexOf(g.k),n(g.x,10),n(g.z,10),n(g.a),n(g.r,10),n(g.l),n(g.t),Math.round(g.d||0),g.c||0,n(g.dur,10),g.m?1:0]});if(gEnvio.length>60)gEnvio.shift()}}
 const danoDe=e=>e.t.dmg*forcaInim(e);
-// os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas
-const vidaUni=()=>Math.min(2,.28+.045*(S.wave-1))*(1+.2*(S.coop?coExtra():0));
-const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.uni?Math.min(1,.4+.025*(S.wave-1)):1)*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
+// ---------- curva de dificuldade: [na wave 1, quanto sobe por wave, teto] ----------
+// os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
+const DIF=window.DIF={vida:[.42,.042,2.6],forca:[.5,.04,1.6],vidaC:[.6,.024,1.7],forcaC:[.42,.028,1.5],heroi:[.95,.025,2.1],nucleo:.07};
+// heroi: peso a mais só nos golpes contra o jogador; o núcleo não sente
+{const antes=hurtHero;hurtHero=function(d){antes(d*curvaD('heroi'))}}
+// o núcleo cresce devagar: sem este alívio, meia dúzia de inimigos soltos o derrubaria em segundos nas waves altas
+const pesoNucleo=()=>1/(1+DIF.nucleo*(S.wave-1));
+const curvaD=k=>Math.min(DIF[k][2],DIF[k][0]+DIF[k][1]*(S.wave-1));
+// no coop pesa mais com os dois primeiros amigos e menos com os outros: junto com o aumento de coSpawn, acompanha o dano do grupo
+const vidaUni=()=>{const n=coExtra();return curvaD('vida')*(1+.35*Math.min(n,2)+.15*Math.max(0,n-2))};
+const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.uni?curvaD('forca'):e.t.chefe?curvaD('forcaC'):1)*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
 let agenda=[];
 function depois(e,seg,fn){agenda.push({t:seg,e,fn})}
 function avanca(e,x,z,vel){e.av={x,z,v:vel,t:1.6}}

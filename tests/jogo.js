@@ -391,6 +391,21 @@ const TESTES = {
     confere(!r.length, r.slice(0, 12).join('; '));
   },
 
+  // Curva de dificuldade: cresce sem saltos, tem teto, e o começo não mata quem acabou de entrar
+  async dificuldade({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], vida = {}, dano = {}; load(fresh('guerreiro'));
+      const mede = (k, w) => { S.wave = w; queue = [k + '@2']; spawn(); const e = enemies.pop(); scene.remove(e.m); return e.max; };
+      for (const k of ['u2a', 'c_m5_2']) { let antes = 0; for (let w = 1; w <= 120; w++) { const v = mede(k, w); if (!(v > antes)) ruins.push(k + ' não cresce na wave ' + w); if (antes && v > antes * 1.35) ruins.push(k + ' salta na wave ' + w + ': ' + (v / antes).toFixed(2)); antes = v; } }
+      // golpe no jogador: wave 1 tira menos de 10% da vida de nível 1; wave 40, de 2% a 40% no nível 30
+      for (const [w, lv, min, max] of [[1, 1, .005, .1], [40, 30, .02, .4]]) { S.wave = w; S.lvl = lv; hp = maxHp(); dodge = 0; dead = 0; const q = mede('u2a', w) && { t: ENEMY.u2a, evo: 0 }; hurtHero(danoDe(q)); const f = 1 - hp / maxHp(); if (!(f >= min && f <= max)) ruins.push('golpe da wave ' + w + ' tira ' + f.toFixed(3)); }
+      // dezoito inimigos soltos levam pelo menos 12 s para derrubar o núcleo, em qualquer wave
+      for (const w of [1, 10, 20, 35, 60, 120]) { S.wave = w; S.base = Math.min(6, 1 + (w / 8 | 0)); const t = coreMax() / (18 * danoDe({ t: ENEMY.u2e, evo: 0 }) * pesoNucleo() / 1.8); if (t < 12) ruins.push('núcleo cai em ' + t.toFixed(1) + ' s na wave ' + w); }
+      return ruins;
+    });
+    confere(!r.length, r.slice(0, 8).join('; '));
+  },
+
   // Opções gráficas: mudam só o desenho. O dano de todas as habilidades é igual com tudo ligado e tudo desligado
   async graficos({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {

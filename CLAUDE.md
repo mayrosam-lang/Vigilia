@@ -24,7 +24,7 @@ Leia `docs/arquitetura.md` antes de mexer em qualquer sistema. Problemas conheci
 ```
 node tests/verifica.js            # 1 s, sem dependências: sintaxe, bibliotecas, saves, agentes
 node tests/jogo.js                # cerca de 2 min, precisa do Playwright
-node tests/jogo.js classes coop   # só alguns: abre recursos classes progresso chefe chefes unicos waves renasce estradas campanha saveantigo coop campanhacoop efeitos combate arte invocacoes graficos graficoscoop celular
+node tests/jogo.js classes coop   # só alguns: abre recursos classes progresso chefe chefes unicos waves dificuldade renasce estradas campanha saveantigo coop campanhacoop efeitos combate arte invocacoes graficos graficoscoop celular
 ```
 
 `tests/base.json` é a fotografia de classes, habilidades, inimigos e números. Só regrave com `--atualiza-base` quando a mudança de balanceamento foi pedida, e mostre a diferença ao usuário.
