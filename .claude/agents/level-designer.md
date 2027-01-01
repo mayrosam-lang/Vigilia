@@ -18,7 +18,7 @@ Antes de tudo, leia `docs/arquitetura.md`. As regras do `CLAUDE.md` valem para v
 
 ## Cuidados desta área
 
-- O mapa usa células de 2 m; posições de construção são números pares entre -34 e 34. O caminho até o núcleo (0, 0) precisa existir.
+- O mapa usa células de 2 m; posições de construção são números pares dentro da vila (|x|<=21, z entre -21 e 20). Fora dela o mapa segue `MAPA` e `mapaDist`; veja "Campanha das três estradas" em `docs/arquitetura.md`. O caminho até o núcleo (0, 0) precisa existir.
 - Construções vão ao coop como tipo e posição na grade: tipo novo precisa entrar em `coT`, sempre no fim da lista.
 - Há limite de 50 inimigos vivos, e o pacote do coop também leva só 50.
 - Curva: cada wave um pouco mais difícil, alívio depois do chefe. Mostre uma tabela de quantidade por wave antes e depois.

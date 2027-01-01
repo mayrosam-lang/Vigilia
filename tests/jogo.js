@@ -63,6 +63,86 @@ const TESTES = {
     confere(!dif.length, `${dif.length} diferença(s) em relação a base.json:\n    ` + dif.slice(0, 15).join('\n    '));
   },
 
+  // Os 32 chefes: cada um surge com visual próprio, usa habilidades e não gera erro nem número inválido
+  async chefes({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], nomes = new Set(), kits = new Set(); render3d = () => {};
+      for (const k in CHEFES) {
+        load(fresh('guerreiro')); S.wave = 20; S.lvl = 30; running = true; queue = ['c_' + k + '@2']; spawnT = 0;
+        let golpes = 0; const antes = golpeLocal; golpeLocal = g => { golpes++; for (const c of ['x', 'z', 't', 'd']) if (!Number.isFinite(g[c] || 0)) ruins.push(k + ': golpe com ' + c + ' inválido'); antes(g); };
+        try {
+          update(.033); const e = enemies[0]; hero.position.set(0, 0, -46); e.m.position.set(3, 0, -55); let fechou = 0;
+          for (let i = 0; i < 900; i++) { hp = maxHp(); S.core = 9e5; dead = 0; if (i == 450) e.hp = e.max * .4; update(.033); if (!Number.isFinite(e.m.position.x + e.m.position.z + e.hp)) { ruins.push(k + ': posição ou vida inválida'); break; } if (mapaDist(e.m.position.x, e.m.position.z) > 2) fechou++; }
+          if (!e.boss || !e.t.n) ruins.push(k + ': sem nome'); if (!golpes) ruins.push(k + ': não atacou'); if (!e.furia) ruins.push(k + ': sem fúria'); if (fechou > 30) ruins.push(k + ': saiu do mapa');
+          nomes.add(e.t.n); kits.add(JSON.stringify(e.t.hab));
+        } catch (err) { ruins.push(k + ': ' + err.message); } finally { golpeLocal = antes; }
+      }
+      if (nomes.size != 32 || kits.size != 32) ruins.push(`repetidos: ${nomes.size} nomes, ${kits.size} conjuntos`); return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+
+  // Inimigos andam pela própria estrada, focam o jogador à vista e voltam ao caminho quando ele morre
+  async estradas({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = []; render3d = () => {}; load(fresh('guerreiro')); S.wave = 4; towersAI = () => {}; $('start').click(); let fora = 0, passos = 0; const usadas = new Set(), chegou = new Set();
+      const segm = (v, p) => { let m = 1e9; for (let i = 1; i < v.length; i++) { const [a, b] = v[i - 1], [c, d] = v[i], x = c - a, z = d - b, k = Math.max(0, Math.min(1, ((p.x - a) * x + (p.z - b) * z) / (x * x + z * z))); m = Math.min(m, Math.hypot(p.x - a - x * k, p.z - b - z * k)); } return m; };
+      for (let i = 0; i < 2600; i++) { S.core = 1e5; hp = maxHp(); hero.position.set(0, 0, 12); update(.033); for (const e of enemies) { usadas.add(e.rota); if (e.m.position.z < -24 && !e.foco) { passos++; if (segm(e.via, e.m.position) > 4.5) fora++; } if (e.m.position.z > -24) chegou.add(e.rota); } }
+      if (usadas.size != 3) ruins.push('não usou as três estradas'); if (chegou.size != 3) ruins.push('nem toda estrada chega à base: ' + [...chegou]); if (fora > passos * .03) ruins.push(`andou fora da estrada em ${fora} de ${passos}`);
+      load(fresh('guerreiro')); running = true; queue = ['orc@1']; spawnT = 0; update(.033); const e = enemies[0]; e.m.position.set(-34, 0, -74); e.w = 3; hero.position.set(-30, 0, -66); hp = maxHp(); update(.033);
+      if (!e.foco) ruins.push('não focou o jogador à vista'); dead = 99; for (let i = 0; i < 300; i++) update(.033); if (e.foco) ruins.push('não largou o jogador morto'); if (segm(e.via, e.m.position) > 3) ruins.push('não voltou para a estrada'); dead = 0;
+      // muros seguram quem persegue de fora
+      load(fresh('guerreiro')); running = true; queue = ['orc@2']; spawnT = 0; update(.033); const m = enemies[0]; m.m.position.set(2, 0, -17); m.w = 8; for (let i = 0; i < 60; i++) { hp = maxHp(); hero.position.set(2, 0, -6); update(.033); } if (m.m.position.z > -10) ruins.push('atravessou o muro');
+      return ruins;
+    });
+    confere(!r.length, r.join('; '));
+  },
+
+  // Campanha inteira: 20, base 1, líder, 30, base 3, líder, 50, base 2, chefe final, cena e menu
+  async campanha({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const log = []; load(fresh('mago')); S.lvl = 30; store(); const id = S.id;
+      const anda = (ate, mata = true) => { for (let i = 0; i < 9000; i++) { S.core = 9e5; hp = maxHp(); dead = 0; update(.033); if (mata && i % 4 == 0) for (const e of [...enemies]) if (!e.t.base && e.v !== undefined) hit(e, 1e9); if (ate()) return true; } return false; };
+      const volta = () => { const v = saves.find(x => x.id == id); load(JSON.parse(JSON.stringify(v))); };
+      for (const [w, b] of [[20, 1], [30, 3], [50, 2]]) {
+        S.wave = w; const ab = rotasAbertas(w); if (ab.length != 1 || ab[0] != b) log.push(`wave ${w}: estradas ${ab}`); $('start').click(); const vistos = new Set();
+        if (!anda(() => { enemies.forEach(e => { vistos.add(e.rota); if (e.t.chefe) vistos.add(e.t.chefe); }); return S.camp.et == 'inv' + b; })) { log.push(`wave ${w} não levou à invasão`); break; }
+        if ([1, 2, 3].some(x => x != b && vistos.has(x))) log.push(`wave ${w}: veio inimigo por estrada fechada`); for (const k of { 20: ['s20'], 30: ['s30'], 50: ['s50a', 's50b'] }[w]) if (!vistos.has(k)) log.push('faltou ' + k);
+        volta(); if (S.camp.et != 'inv' + b || !enemies.some(e => e.t.base)) log.push(`base ${b} não voltou ao recarregar`); ui(); if (!$('start').hidden) log.push('botão de wave visível na invasão');
+        hero.position.set(MAPA.bases[b].x, 0, MAPA.bases[b].z + 8); update(.033); if (!near(hero.position, 3).some(e => e.t.base)) log.push('base fora do alcance do corpo a corpo'); hit(enemies.find(e => e.t.base), 1e9);
+        if (!anda(() => S.camp.et == 'lid' + b)) { log.push(`base ${b} caiu e o líder não foi liberado`); break; }
+        if (Math.hypot(hero.position.x, hero.position.z) > 9) log.push('não teleportou para a vila'); volta(); ui(); if ($('start').hidden || !/Enfrentar/.test($('start').textContent)) log.push('sem botão de enfrentar');
+        $('start').click(); const ch = new Set(); if (!anda(() => { enemies.forEach(e => ch.add(e.t.chefe)); return b == 2 ? S.camp.et == 'fim' : S.camp.et == ''; })) { log.push(`líder ${b} não terminou`); break; }
+        for (const k of LIDER[b]) if (!ch.has(k)) log.push('faltou ' + k); if (b != 2) { if (S.wave != w + 1) log.push(`depois do líder ${b}: wave ${S.wave}`); if (S.camp.evo != (b == 1 ? 1 : 2)) log.push('sem evolução');
+          $('start').click(); let cac = false; for (let i = 0; i < 900; i++) { S.core = 9e5; hp = maxHp(); update(.033); cac = cac || enemies.some(e => e.rota == b && e.cac); } if (!cac) log.push(`estrada ${b} sem caçadores depois da queda`); volta(); }
+      }
+      for (let i = 0; i < 200 && playing; i++) update(.033); return { log, cena: !!window.cenaFinalAberta };
+    });
+    confere(!r.log.length, r.log.join('; ')); confere(r.cena, 'a cena final não abriu');
+    for (let i = 0; i < 4 && await p.evaluate(() => window.cenaFinalAberta); i++) { await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => /Pular/.test(b.textContent)).pop().click()); await p.waitForTimeout(400); }
+    confere(await p.evaluate(() => !window.cenaFinalAberta && !playing && !$('menu').hidden && /Jogar individual/.test($('menu').innerText)), 'não voltou ao menu depois dos créditos');
+  },
+
+  // Campanha no coop: golpes, invasão, teleporte, líder e final chegam ao convidado
+  async campanhacoop({ pagina }) {
+    const h = await pagina(), g = await pagina();
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; setInterval(() => { if (playing) { hp = maxHp(); dead = 0; } }, 30); }); }
+    await h.evaluate(() => { const d = coData('guerreiro'); d.wave = 20; d.lvl = 30; return coStart('h', 'camp', d); });
+    await g.evaluate(() => coStart('g', 'camp', coData('mago')));
+    const espera = (p, f, msg, t = 20000) => p.waitForFunction(f, null, { timeout: t }).catch(() => { throw new Error(msg); });
+    await espera(g, () => coAceito && S.wave == 20 && structs.length, 'convidado não entrou');
+    await h.evaluate(() => { setInterval(() => { if (playing) S.core = 1000; }, 30); towersAI = () => {}; queue = []; $('start').click(); queue = ['c_s20@1']; }); await g.evaluate(() => { window.golpes = 0; const a = golpeLocal; golpeLocal = x => { golpes++; a(x); }; near = () => []; });
+    await espera(g, () => enemies.some(e => e.boss && e.t.chefe == 's20'), 'chefe não apareceu para o convidado');
+    await g.evaluate(() => setInterval(() => playing && !window.solta && hero.position.set(0, 0, -50), 20)); await h.evaluate(() => { const e = enemies.find(e => e.t.chefe); e.m.position.set(0, 0, -60); e.w = e.via.length - 3; });
+    await espera(h, () => enemies.some(e => e.t.chefe && e.foco), 'chefe não focou o convidado'); await espera(g, () => golpes > 0, 'golpes do chefe não chegaram ao convidado');
+    await g.evaluate(() => { const e = enemies.find(e => e.boss); hit(e, 1e9); });
+    await espera(g, () => S.camp.et == 'inv1' && enemies.some(e => e.t.base), 'invasão não chegou ao convidado'); await g.evaluate(() => { solta = 1; hero.position.set(-60, 0, -90); hit(enemies.find(e => e.t.base), 1e9); });
+    await espera(g, () => S.camp.et == 'lid1' && Math.hypot(hero.position.x, hero.position.z) < 9, 'convidado não foi teleportado'); await h.evaluate(() => $('start').click());
+    await espera(g, () => enemies.some(e => e.t.chefe == 'l1'), 'líder não apareceu para o convidado'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9))); await espera(g, () => S.camp.et == '' && S.camp.evo == 1, 'convidado não recebeu a evolução');
+    await h.evaluate(() => { S.wave = 51; S.camp.et = 'lid2'; S.camp.d = { 1: 1, 2: 1, 3: 1 }; $('start').click(); queue = ['c_final@2']; }); await espera(g, () => enemies.some(e => e.t.chefe == 'final'), 'chefe final não chegou'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9)));
+    await espera(g, () => window.cenaFinalAberta, 'cena final não abriu no convidado'); await espera(h, () => window.cenaFinalAberta, 'cena final não abriu no host');
+  },
+
   // Cada classe usa ataque, golpe forte, esquiva e as 10 habilidades contra inimigos
   async classes({ pagina }) {
     const p = await pagina(), ruins = await p.evaluate(() => {
@@ -93,7 +173,7 @@ const TESTES = {
     const p = await pagina();
     const r = await p.evaluate(() => {
       load(fresh('arqueiro')); store(); const ouro = S.gold; $('start').click();
-      for (let i = 0; i < 4000 && running; i++) { S.core = 1000; hp = maxHp(); update(.033); enemies.forEach(e => e.m.position.length() < 12 && hit(e, 1e6)); }
+      for (let i = 0; i < 4000 && running; i++) { S.core = 1000; hp = maxHp(); update(.033); enemies.forEach(e => e.m.position.length() < 40 && hit(e, 1e6)); }
       return { wave: S.wave, ganhou: S.gold - ouro, gold: S.gold, id: S.id };
     });
     confere(r.wave == 2 && r.ganhou > 0, 'a wave 1 não terminou com prêmio: ' + JSON.stringify(r));
@@ -102,23 +182,23 @@ const TESTES = {
     confere(s && s.ok && s.wave == 2 && s.gold == r.gold, 'o salvamento não voltou igual: ' + JSON.stringify(s));
   },
 
-  // Chefe na wave 10 e derrota voltando ao começo do bloco de 10 waves
+  // Comandantes na wave 10 e derrota voltando ao começo do bloco de 10 waves
   async chefe({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       load(fresh('guerreiro')); S.wave = 10; S.lvl = 20; $('start').click(); let chefe = false;
-      for (let i = 0; i < 2500 && running && !chefe; i++) { S.core = 1000; hp = maxHp(); update(.033); chefe = enemies.some(e => e.boss); if (!chefe) enemies.forEach(e => hit(e, 1e6)); }
+      for (let i = 0; i < 2500 && running && !chefe; i++) { S.core = 1000; hp = maxHp(); update(.033); chefe = new Set(enemies.filter(e => e.boss).map(e => e.rota)).size == 3; if (!chefe) enemies.filter(e => !e.boss).forEach(e => hit(e, 1e6)); if (false) enemies.forEach(e => hit(e, 1e6)); }
       const nivel = S.lvl; S.core = 0; update(.033);
       return { chefe, running, wave: S.wave, manteve: S.lvl == nivel };
     });
-    confere(r.chefe, 'o chefe não apareceu na wave 10');
+    confere(r.chefe, 'os três comandantes não apareceram na wave 10');
     confere(!r.running && r.wave == 1 && r.manteve, 'derrota com resultado errado: ' + JSON.stringify(r));
   },
 
   // Salvamento da primeira versão (chave antiga, poucos campos) precisa continuar abrindo
   async saveantigo({ pagina }) {
-    const p = await pagina(() => { if (!localStorage.getItem('vigilia_saves')) localStorage.setItem('vigilia1', JSON.stringify({ cls: 'mago', lvl: 7, xp: 10, gold: 555, wave: 6, core: 900, b: [{ t: 'muro', x: 4, z: 4, l: 1 }] })); });
-    const r = await p.evaluate(() => { const v = saves[0]; load(JSON.parse(JSON.stringify(v))); for (let i = 0; i < 30; i++) update(.033); return { lvl: S.lvl, gold: S.gold, wave: S.wave, antiga: localStorage.getItem('vigilia1') }; });
-    confere(r.lvl == 7 && r.gold == 555 && r.wave == 6 && r.antiga === null, 'migração errada: ' + JSON.stringify(r));
+    const p = await pagina(() => { if (!localStorage.getItem('vigilia_saves')) localStorage.setItem('vigilia1', JSON.stringify({ cls: 'mago', lvl: 7, xp: 10, gold: 555, wave: 34, core: 900, b: [{ t: 'muro', x: 4, z: 4, l: 1 }] })); });
+    const r = await p.evaluate(() => { const v = saves[0]; load(JSON.parse(JSON.stringify(v))); for (let i = 0; i < 30; i++) update(.033); return { lvl: S.lvl, gold: S.gold, wave: S.wave, antiga: localStorage.getItem('vigilia1'), camp: Object.keys(S.camp.d) + '|' + S.camp.evo }; });
+    confere(r.lvl == 7 && r.gold == 555 && r.wave == 34 && r.antiga === null && r.camp == '1,3|2', 'migração errada: ' + JSON.stringify(r));
   },
 
   // Host e convidado em duas páginas: entrada, classe única, vila e inimigos sincronizados, dano do convidado

@@ -47,7 +47,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Dano | `BAL`, `KIT`, `EL`, `RG`, `SETS` | `power`, `B(atributo)`, `strike`, `hit`, `heavy`, `runaGolpe`, `hurtHero` |
 | Talentos e vantagens | `CT`, `CR`, `CR2`, `ASC`, `PERKS` | `talents`, `classTab` |
 | Itens (14 espaços) | `SL`, `BASEV`, `MODELOS`, `SHOP`, `PECA` | `makeItem`, `give`, `loot`, `equip`, `shop`, `bagPanel` |
-| Inimigos | `ENEMY`, `THEMES`, `STUFF` | `plan(wave)`, `spawn`, `enemyAI`, `monster`, `reskin`, `viraCampeao` |
+| Inimigos | `ENEMY`, `THEMES`, `STUFF` | `plan(wave)`, `spawn`, `enemyAI`, `monster`, `reskin` |
 | Caminhos | grade `GN` de 37x37, células de 2 m | `nav`, `nextCell` |
 | Construções | `BUILD`, `PARTE`, `PN`, `S.def` | `makeStruct`, `skin`, `towersAI`, `vila`, `expandir`, `reparaTudo` |
 | Base (6 eras) | `ERAS`, `VR` | `montaBase`, `applyBase`, `juntaLojas`, `evolui` |
@@ -57,6 +57,18 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Som | `SFX` (sintetizado, sem arquivos) | `snd` |
 
 `strike` é o golpe do herói (crítico, resistência, efeitos). `hit` é o dano puro, usado também por torres e veneno: quem aplica recompensa por morte é `hit`.
+
+## Campanha das três estradas
+
+Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e golpes, visual dos chefes, dados e habilidades, cena final, núcleo.
+
+- **Mapa (`MAPA`)**: vila na origem, corredor até z=-34, zona de combate em (0,-46) e bases inimigas em (-62,-98), (0,-116) e (62,-98). `mapaDist(x,z)` diz se um ponto é andável (<=0) e `limita(p,ax,az)` segura quem sai da área. Norte é -z, de onde vêm os inimigos.
+- **Filas**: `queue` guarda `tipo@estrada`. Ordem dos povos em `POVOS`; chefes por wave em `chefesDaWave`.
+- **Estado salvo em `S.camp`**: `et` é a etapa (`''` waves, `inv1/3/2` invadir a base, `lid1/3/2` enfrentar o líder, `fim`), `d` são as bases destruídas e `evo` a evolução dos inimigos. `migra` cria o campo em saves antigos.
+- **Sequência**: wave 20, 30 ou 50 vencida → `fimDaWave` → invasão (`nasceBase`) → `baseCaiu` → `casa` teleporta → botão de enfrentar → líder → waves (ou `cena` depois da 50).
+- **IA**: `enemyAI` segue `e.via` na faixa `e.faixa`; foca o jogador mais próximo à vista e volta com `reta`. `e.cac` marca caçadores, que só perseguem jogadores. Perto da vila usa `nextCell`.
+- **Chefes**: dados em `CHEFES`, habilidades em `HAB`, aparência em `VISUAL`; entram em `ENEMY` como `c_<id>`.
+- **Golpes**: o host chama `golpe(g)`; cada aparelho desenha (`golpeLocal`) e fere só o próprio herói. Seguem no campo `gp` do pacote; a etapa segue em `cp`.
 
 ## Coop
 
