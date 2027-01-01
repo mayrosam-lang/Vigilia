@@ -572,6 +572,37 @@ const TESTES = {
     await h.evaluate(() => clearInterval(t0)); await espera(g, id => { const e = enemies.find(e => e.id == id); return !(e.sf & 32) && !e.fracoH; }, id2, 'o sinal da fraqueza não sumiu'); confere(await h.evaluate(() => !S.rn.terra) && await g.evaluate(() => !S.rn.trevas), 'a runa de um passou para o outro');
   },
 
+  // Cada item muda o corpo do seu jeito, o novo substitui o antigo sem deixar sobra e as peças ficam unidas
+  async aparencia({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t);
+      const cara = () => { const m = heroiSolto(), l = []; m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) l.push(o.geometry.uuid.slice(0, 6) + o.matrixWorld.elements.map(v => v.toFixed(2)).join() + (o.material.color ? o.material.color.getHex() : '')); }); return l.sort().join('|'); };
+      for (const cls of ['guerreiro', 'mago', 'assassino', 'berserker', 'fuzileiro', 'monge']) { load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls), nu = cara(), vistos = new Map();
+        for (const it of cat) { S.gear = { [it.slot]: ARSENAL.copia(it) }; const c = cara(); if (c == nu) ruins.push(`${cls}: ${it.name} não aparece`); else if (c != nu && vistos.has(c)) ruins.push(`${cls}: ${it.name} igual a ${vistos.get(c)}`); vistos.set(c, it.name); }
+        for (const u in SINGULAR) { const it = criaUnico(u); S.gear = { [it.slot]: it }; const c = cara(); if (vistos.has(c) || c == nu) ruins.push(`${cls}: ${it.name} sem aparência própria`); vistos.set(c, it.name); } }
+      // trocar muitas vezes dá o mesmo corpo que vestir direto
+      load(fresh('guerreiro')); S.lvl = 40; const cat = ARSENAL.catalogo('guerreiro'), veste = r => { for (const s of [...Object.keys(SL), 'anel2', 'brinco2']) { const it = cat.find(i => i.slot == s.replace('2', '') && i.r == r); if (it) S.gear[s] = ARSENAL.copia(it); } }; const nu = cara();
+      for (let r = 0; r < 7; r++) { veste(r); changed(); } const fim = cara(); load(fresh('guerreiro')); S.lvl = 40; veste(6); diz(cara() == fim, 'sobrou peça antiga depois de trocar'); changed();
+      let n = 0; hero.traverse(o => { if (o.isMesh && o.visible && o.material.visible !== false) n++; }); diz(n < 18, n + ' malhas no herói completo'); const h = hero; changed(); diz(hero === h, 'o boneco foi remontado sem nada mudar'); S.gear = {}; changed(); diz(hero !== h && cara() == nu, 'tirar tudo não devolve o corpo original'); diz(scene.children.filter(o => o === h).length == 0, 'boneco antigo continua na cena');
+      for (let i = 0; i < 8; i++) { attack && (atkCd = 0, attack()); update(.05); } diz(Number.isFinite(hero.position.x), 'animação');
+      return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; '));
+  },
+
+  // Inventário: ficha com todos os campos, equipar, tirar, vender, materiais e runas; tocar não remonta a tela
+  async inventario({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t), q = s => inv.querySelector(s), bt = t => [...inv.querySelectorAll('button')].find(b => b.textContent.startsWith(t));
+      load(fresh('guerreiro')); playing = true; $('menu').hidden = true; S.lvl = 20; const cat = ARSENAL.catalogo('guerreiro'), pega = (s, r) => { const it = ARSENAL.copia(cat.find(i => i.slot == s && i.r == r)); it.og = 'i|orc|7'; it.nw = 1; S.bag.push(it); return it; }, a = pega('arma', 1), b = pega('arma', 2), c = pega('elmo', 6), d = pega('anel', 1); S.gold = 100;
+      bagPanel(); diz(inv.querySelectorAll('.gr .cel').length == 4 && inv.querySelectorAll('.gr em').length == 4, 'mochila'); const toca = it => [...inv.querySelectorAll('.gr .cel')].find(x => x.querySelector('img').alt == nm(it)).click(); const grade = q('.gr').firstChild; toca(a); diz(q('.gr').firstChild === grade, 'tocar remontou a grade'); diz(!a.nw && inv.querySelectorAll('.gr em').length == 3, 'selo de novo');
+      const t = q('.fic').innerText || q('.fic').textContent; for (const x of [a.name, 'Incomum', 'Nível necessário', 'Guerreiro', 'Dano', 'Defesa', 'Atributos', 'Bônus elementais', 'Elemento', 'Aprimoramento', 'Descrição', 'Origem', 'wave 7', 'Seu dano']) diz(t.includes(x), 'a ficha não mostra ' + x);
+      bt('Equipar').click(); diz(S.gear.arma === a && S.bag.length == 3, 'equipar'); toca(b); bt('Equipar').click(); diz(S.gear.arma === b && S.bag.includes(a), 'trocar'); toca(c); diz(bt('Equipar').disabled && q('.fic').textContent.includes('Precisa do nível'), 'nível baixo deixou equipar'); toca(d); bt('Equipar no 2º').click(); diz(S.gear.anel2 === d, 'segundo anel'); bt('Desequipar').click(); diz(!S.gear.anel2 && S.bag.includes(d), 'desequipar');
+      const o = S.gold, v = sell(d); toca(d); bt('Vender (').click(); diz(S.gold == o + v && !S.bag.includes(d), 'vender'); bt('Vender vários').click(); toca(a); bt('Vender 1 por').click(); diz(!S.bag.includes(a) && S.bag.length == 1, 'vender vários');
+      S.mat.ferro = 9; S.rn = { fogo: 2 }; bagPanel(); bt('Materiais').click(); diz(q('.fic').textContent.includes('Usado em') && q('.gr .cel'), 'materiais'); bt('Runas').click(); bt('Pôr na principal').click(); diz(S.re.arma == 'fogo', 'runa pelo inventário'); bt('Tudo').click();
+      talents(); const tn = inv.querySelectorAll('.tn'), arv = q('.tree'); inv.querySelector('.tn.pode').click(); diz(q('.tree') === arv && inv.querySelectorAll('.tn.on').length == 1, 'talento: tocar remontou a árvore'); const s0 = JSON.stringify(S.tal); bt('Evoluir').click(); diz(JSON.stringify(S.tal) != s0, 'evoluir talento'); COMBATE.painelHab(); const l = q('.hab .lst'); l.children[3].click(); diz(q('.hab .lst') === l && l.children[3].classList.contains('on'), 'habilidades'); bt('Fechar').click(); diz(inv.hidden && !paused, 'fechar'); return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; '));
+  },
+
   async coop({ pagina }) {
     const h = await pagina(), g = await pagina();
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }

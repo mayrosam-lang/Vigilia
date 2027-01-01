@@ -60,4 +60,5 @@ Cada etapa termina com os testes dela passando, os antigos também, e commit na 
 | 3 Catálogo, drop e Únicos | feita |
 | 4 Comerciante e Ferreiro | feita |
 | 5 Runas dos sete elementos | feita |
-| 6 a 8 | a fazer |
+| 6 Aparência e telas | feita |
+| 7 e 8 | a fazer |
