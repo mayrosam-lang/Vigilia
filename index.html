@@ -1486,7 +1486,7 @@ const coSpawn=spawn;spawn=function(){coSpawn();const e=enemies[enemies.length-1]
 const coExtra=()=>S&&S.coop?coPeers:0;
 const coPlan=plan;plan=function(w){const q=coPlan(w),base=q.filter(k=>k!='chefe'),n=Math.round(base.length*.25*coExtra());for(let i=0;i<n;i++)q.splice(Math.floor((i+1)*q.length/(n+1)),0,base[i%base.length]);return q};
 const coHurt=hurtHero;hurtHero=function(d){coHurt(d*(1+.08*coExtra()))};
-const coAI=enemyAI;enemyAI=function(dt){if(!coGuest())return coAI(dt);if(dead)return;const P=hero.position;for(const e of enemies){const t=e.t,p=e.m.position,d=Math.hypot(p.x-P.x,p.z-P.z);e.cd-=dt;if(t.base||e.cd>0)continue;const dmg=t.dmg*forcaInim(e);
+const coAI=enemyAI;enemyAI=function(dt){if(!coGuest())return coAI(dt);if(dead)return;const P=hero.position;for(const e of enemies){const t=e.t,p=e.m.position,d=Math.hypot(p.x-P.x,p.z-P.z);e.cd-=dt;if(t.base||e.cj||e.cd>0)continue;const dmg=t.dmg*forcaInim(e);
  if(d<1.6+t.s*.5){e.cd=1.2;e.m.userData.swing=.25;hurtHero(dmg)}
  else if(t.range&&d<Math.min(t.range,10)+1){e.cd=1.8;let perto=true;for(const k in coFig){const f=coFig[k].m;if(f.visible&&f.position.distanceTo(p)<d)perto=false}if(!perto)continue;e.m.userData.swing=.25;const to=V(P,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),V(p,1.6),()=>to,d/18,'#ff6a1a',()=>{if(playing&&P.distanceTo(to.clone().setY(0))<1.6)hurtHero(dmg)})}}};
 const coTw=towersAI;towersAI=function(dt){if(!coGuest())coTw(dt)};
@@ -1561,7 +1561,7 @@ function coDesenha(f,kind,i,tx,tz){const c=CLASSES[f.c],de=coPara(f.m.position),
  else{ring(ce,rad,num);pop(ce,'glow','',col,4,.4)}}
 // a sala do Claude aceita no máximo 4 KB por jogador: corta primeiro os efeitos, depois as tropas, por último os inimigos
 function coCabe(me){const n=()=>new TextEncoder().encode(JSON.stringify(me)).length;
- while(n()>3900&&me.ev&&me.ev.length)me.ev=me.ev.slice(1);if(n()>3900)me.al='';
+ while(n()>3900&&me.ev&&me.ev.length)me.ev=me.ev.slice(1);if(n()>3900)me.al='';while(n()>3900&&me.gp&&me.gp.length>20)me.gp=me.gp.slice(1);
  while(n()>3900&&me.e){const i=me.e.lastIndexOf(';');me.e=i<0?'':me.e.slice(0,i)}}
 function coEventos(f,q){const l=Array.isArray(q.ev)?q.ev:[];const topo=l.length?l[l.length-1][0]:0;
  if(f.seq===undefined){f.seq=topo;return}
@@ -3019,7 +3019,7 @@ let vezFaixa=0;
  if(etapaLider()&&e.t.chefe){e.w=2;p.set(e.via[1][0]+(vezFaixa%5-2)*3*(e.t.s<2),0,e.via[1][1])}else p.set(e.via[0][0]+e.faixa,0,e.via[0][1]+4);const kv=e.t.chefe?1:1+.25*e.evo;e.hp*=kv;e.max*=kv;
  if(e.t.chefe){e.tam=1;e.faixa=0;snd('horn');msg(`💀 ${e.t.n}, ${e.t.titulo}: “${e.t.fala}”`,4)}}}
 // ---------- golpes dos chefes: o host dispara e cada aparelho desenha e fere o próprio herói ----------
-const GK=['circulo','cone','linha','anel','poca','projetil'];let gId=0,gEnvio=[],gVisto=0;
+const GK=['circulo','cone','linha','anel','poca','projetil'];let gId=Math.floor(Date.now()/100)%1e8,gEnvio=[],gVisto=0;
 function golpe(g){golpeLocal(g);if(coRole=='h'){const n=(v,c=100)=>Math.round((v||0)*c)/c;gEnvio.push({em:performance.now(),d:[++gId,GK.indexOf(g.k),n(g.x,10),n(g.z,10),n(g.a),n(g.r,10),n(g.l),n(g.t),Math.round(g.d||0),g.c||0,n(g.dur,10)]});if(gEnvio.length>60)gEnvio.shift()}}
 const danoDe=e=>e.t.dmg*forcaInim(e);
 const forcaInim=e=>(1+.05*(S.wave-1))*(e.t.chefe?e.furia?1.1:1:1+.15*(S.camp?S.camp.evo:0));
@@ -3045,10 +3045,11 @@ function baseCaiu(r){S.camp.d[r]=1;for(const e of enemies)if(!e.dead){e.dead=tru
 // todos voltam para a vila
 function casa(){const l=etapaLider();if(!dead)hero.position.set(rnd(2.5),0,5);pop(hero.position,'glow','','#8fe8ff',7,.7);ring(hero.position,4,0x8fe8ff);snd('horn');msg(l==2?'Prepare-se: a última wave espera por você':'De volta à vila. Quando estiver pronto, enfrente o líder',5)}
 function fimDaWave(w){const l=etapaLider(),c=S.camp;
- if(l){S.wave=w;if(l==2){c.et='fim';S.zerou=(S.zerou||0)+1;store();msg('👑 O líder supremo caiu! A vila está salva!',4);depois(null,3.5,cena);return}
+ if(l){S.wave=w;if(l==2){c.et='fim';S.zerou=(S.zerou||0)+1;store();msg('👑 O líder supremo caiu! A vila está salva!',4);const cl=elenco();depois(null,3.5,()=>cena(cl));return}
   c.et='';c.evo++;store();msg(`👑 Líder derrotado! A estrada ${l} se ligou às outras e os inimigos evoluíram`,6);return}
  const r={20:1,30:3,50:2}[w];if(r){c.et='inv'+r;nasceBase(r);store();msg(`⚔️ Caminho livre! Siga a luz e destrua a base ${LADO[r]}`,7)}}
-function cena(){const cl=[S.cls,...Object.values(coFig).map(f=>f.c)];if(S.camp.et!='fim')return;limpaGolpes();inv.hidden=true;coLeave();playing=false;running=false;$('menu').hidden=true;cenaFinal(cl,()=>{menu()})}
+const elenco=()=>[S.cls,...Object.values(coFig).map(f=>f.c)];
+function cena(cl){if(S.camp.et!='fim')return;limpaGolpes();inv.hidden=true;coLeave();playing=false;running=false;$('menu').hidden=true;cenaFinal(cl,()=>{menu()})}
 // ---------- mapa conforme a campanha ----------
 const mapaG=new THREE.Group(),modelos={};let mapaSig='';scene.add(mapaG);
 function atualizaMapa(){const c=S&&S.camp||{d:{},et:''},w=S?S.wave:1,inv=etapaInvade(),ab=inv?[inv]:rotasAbertas(w),fecha=[1,2,3].filter(r=>!ab.includes(r)),k=JSON.stringify([c.d,fecha,inv]);if(k===mapaSig)return;mapaSig=k;
@@ -3066,6 +3067,7 @@ reskin=function(e){const n=S.camp?S.camp.evo:0;if(!n||e.t.chefe||e.t.base||e.t==
 function migra(d){const w=d.wave||1,c={et:'',d:{},evo:0};if(w>20){c.d[1]=1;c.evo++}if(w>30){c.d[3]=1;c.evo++}if(w>50)d.wave=50;return c}
 {const antes=load;load=function(d){const R=VR[(d.vilaB||1)-1],l=Array.isArray(d.b)?d.b:[],k=l.find(v=>v.t=='canhao'&&v.x==0&&v.z==-R),q=l.find(v=>v.t=='portao'&&v.x==-4&&v.z==-R);if(k&&q){k.x=-4;q.x=0}if(!d.camp)d.camp=migra(d);const c=d.camp;if(c.et=='fim')c.et='lid2';if(c.et.startsWith('inv')&&c.d[c.et[3]])c.et='lid'+c.et[3];
  agenda=[];gEnvio=[];gVisto=0;limpaGolpes();antes(d);mapaSig='';atualizaMapa();if(etapaInvade()&&!coGuest())nasceBase(etapaInvade())}}
+{const antes=fail;fail=function(){agenda=[];gEnvio=[];limpaGolpes();antes()}}
 {const antes=menu;menu=function(){agenda=[];limpaGolpes();farol(null);mapaSig='';antes()}}
 const SOL=sun.position.clone();let mapaT=0;scene.add(sun.target);
 {const antes=update;update=function(dt){const w=S.wave;antes(dt);if(!playing)return;const p=hero.position;
@@ -3085,12 +3087,13 @@ const SOL=sun.position.clone();let mapaT=0;scene.add(sun.target);
 let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const e of enemies)if(!e.dead&&e.t.chefe&&e.t.s>2.5&&e.m.position.distanceTo(hero.position)<26)a=Math.max(a,1+(e.t.s-2)*.42);recuo+=(a-recuo)*Math.min(1,dt*1.5)}}
 // ---------- coop ----------
 {const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(coRole!='h'||!S.camp)return;const c=S.camp,n=performance.now();me.cp=[c.et,[1,2,3].map(r=>c.d[r]?1:0).join(''),c.evo].join('|');
- gEnvio=gEnvio.filter(g=>n-g.em<700);if(gEnvio.length)me.gp=gEnvio.slice(-40).map(g=>g.d)}}
+ gEnvio=gEnvio.filter(g=>n-g.em<700);const cj=enemies.filter(e=>e.t.chefe&&!e.dead&&(e.conj>0||e.av||e.stun>0)).map(e=>e.id);if(cj.length)me.cj=cj;if(gEnvio.length)me.gp=gEnvio.slice(-40).map(g=>g.d)}}
 {const antes=coApply;coApply=function(h){const[et,d,evo]=String(h.cp||'').split('|'),c=S.camp,novo=typeof et=='string'&&d&&/^(inv[123]|lid[123]|fim)?$/.test(et);
+ if(running&&!h.run&&h.w<=S.wave&&(!novo||et==c.et)){for(const e of enemies){e.dead=true;scene.remove(e.m);delete coPend[e.id]}enemies=[];limpaGolpes()}
  if(novo){const era=c.et;c.et=et;c.d={};[...d].forEach((v,i)=>{if(v=='1')c.d[i+1]=1});c.evo=Math.min(9,+evo||0);
-  if(et!=era){if(et.startsWith('lid'))casa();else if(et.startsWith('inv'))msg(`⚔️ Caminho livre! Siga a luz e destrua a base ${LADO[et[3]]}`,7);else if(et=='fim'){S.zerou=(S.zerou||0)+1;msg('👑 O líder supremo caiu! A vila está salva!',4);depois(null,2.5,cena)}else if(era.startsWith('lid'))msg('👑 Líder derrotado! Os inimigos evoluíram',5)}}
- antes(h);for(const e of enemies)if(e.t.chefe&&!e.boss){e.boss=true;msg(`💀 ${e.t.n}, ${e.t.titulo}: “${e.t.fala}”`,4)}
- if(Array.isArray(h.gp))for(const g of h.gp){if(!Array.isArray(g)||!(g[0]>gVisto)||!g.every(Number.isFinite)||!GK[g[1]])continue;gVisto=g[0];golpeLocal({k:GK[g[1]],x:g[2],z:g[3],a:g[4],r:Math.min(40,g[5]),l:g[6],t:Math.min(6,g[7]),d:g[8],c:g[9],dur:Math.min(12,g[10])})}}}
+  if(et!=era){if(et.startsWith('lid'))casa();else if(et.startsWith('inv'))msg(`⚔️ Caminho livre! Siga a luz e destrua a base ${LADO[et[3]]}`,7);else if(et=='fim'){S.zerou=(S.zerou||0)+1;msg('👑 O líder supremo caiu! A vila está salva!',4);const cl=elenco();depois(null,2.5,()=>cena(cl))}else if(era.startsWith('lid'))msg('👑 Líder derrotado! Os inimigos evoluíram',5)}}
+ antes(h);for(const e of enemies)if(e.t.chefe)e.cj=Array.isArray(h.cj)&&h.cj.includes(e.id);for(const e of enemies)if(e.t.chefe&&!e.boss){e.boss=true;msg(`💀 ${e.t.n}, ${e.t.titulo}: “${e.t.fala}”`,4)}
+ if(Array.isArray(h.gp))for(const g of h.gp){if(!Array.isArray(g)||!(g[0]>gVisto)||!g.every(Number.isFinite)||!GK[g[1]])continue;gVisto=g[0];if(!document.hidden)golpeLocal({k:GK[g[1]],x:g[2],z:g[3],a:g[4],r:Math.min(40,g[5]),l:g[6],t:Math.min(6,g[7]),d:g[8],c:g[9],dur:Math.min(12,g[10])})}}}
 // a cena final cobre a tela: não desenha o 3D por baixo
 {const antes=render3d;render3d=function(...a){if(!window.cenaFinalAberta)return antes(...a)}}
 </script>
