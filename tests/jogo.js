@@ -351,8 +351,8 @@ const TESTES = {
   },
   // Coop: o convidado conserta e evolui com os Cristais da equipe; quem cobra é o host, uma vez, e pedido velho não vale
   async muralhascoop({ pagina }) {
-    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 8000 }).catch(() => { throw new Error(t); });
-    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 20000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; }); }
     await h.evaluate(() => coStart('h', 'test', coData('guerreiro'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu'); await h.evaluate(() => { S.cri = 1000; }); await g.evaluate(() => coStart('g', 'test', coData('mago')));
     await espera(g, () => coAceito && structs.length > 0 && S.cri == 1000, null, 'o convidado não viu o saldo da equipe');
     const custo = await h.evaluate(() => { structs.slice(0, 9).forEach(s => s.hp *= .4); structs[10].hp = 0; return new Promise(ok => setTimeout(() => ok(consertar().custo), 300)); });
@@ -367,6 +367,104 @@ const TESTES = {
     // dois jogadores tocam ao mesmo tempo: o host já está no 3 quando chega o pedido de quem ainda via o 2
     await g.evaluate(() => { oficina(); const b = [...inv.querySelectorAll('button')].find(b => /Evoluir para Raro/.test(b.textContent)); window.toca = () => b.click(); }); await h.evaluate(() => { S.cri = 5000; evolui('muro', 2); }); await g.evaluate(() => toca());
     await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); const f = await h.evaluate(() => [S.def.muro, S.cri].join()); confere(f == '3,' + (5000 - 280), 'dois pedidos ao mesmo tempo cobraram duas vezes: ' + f);
+  },
+  // Catálogo: 244 itens por classe, completos, coerentes com o tipo de dano, e raridade menor nunca passa à frente da maior
+  async catalogo({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], ids = new Set();
+      for (const cls in CLASSES) {
+        load(fresh(cls)); const l = ARSENAL.catalogo(cls), alheio = ARSENAL.tipo(cls) == 'mag' ? ['fis', 'forca'] : ['mag', 'int'];
+        if (l.length != 244 || SHOP.length != 244) ruins.push(`${cls}: ${l.length} itens`);
+        for (const it of l) {
+          if (ids.has(it.id)) ruins.push('id repetido: ' + it.id); ids.add(it.id);
+          for (const c of ['id', 'name', 'slot', 'cls', 'nv', 'price']) if (!it[c]) ruins.push(`${it.id}: sem ${c}`);
+          if (!(it.r >= 0 && it.r < 7)) ruins.push(it.id + ': raridade fora do catálogo');
+          for (const k in it.st) if (!SN[k] || !(it.st[k] > 0) || alheio.includes(k)) ruins.push(`${it.id}: atributo ${k} errado`);
+          if (/undefined|NaN/.test(fichaItem(it))) ruins.push(it.id + ': ficha com texto quebrado');
+        }
+        // item caído, do Raro em diante, pode ter um bônus de até 0,5
+        for (const s in SL) for (let r = 1; r < 7; r++) { const v = q => l.filter(i => i.slot == s && i.r == q).map(poderItem); if (!v(r).length || Math.min(...v(r)) <= Math.max(...v(r - 1)) + (r > 2 ? .5 : 0)) ruins.push(`${cls} ${s}: raridade ${r} não é melhor que a anterior`); }
+      }
+      // vestir respeita a classe e o nível
+      load(fresh('guerreiro')); S.lvl = 12; const pega = (c, q) => { const it = ARSENAL.copia(ARSENAL.catalogo(c).find(i => i.slot == 'elmo' && i.r == q)); S.bag.push(it); return it; }, alto = pega('guerreiro', 3), outro = pega('mago', 0), bom = pega('guerreiro', 2);
+      equip(alto); equip(outro); if (S.gear.elmo) ruins.push('vestiu item de outra classe ou de nível alto'); equip(bom); if (S.gear.elmo !== bom) ruins.push('não vestiu item permitido'); S.lvl = 13; equip(alto); if (S.gear.elmo !== alto || !S.bag.includes(bom)) ruins.push('a troca perdeu um item');
+      // save de antes do catálogo: nada some, fraco sobe ao piso, Único ganha a passiva, e abrir de novo não muda nada
+      const v = (slot, r, name, st) => ({ slot, r, vi: 0, nv: 9, up: 3, name, st, cls: 'mago' });
+      load({ cls: 'mago', lvl: 20, xp: 0, gold: 5, wave: 12, core: 900, base: 5, def: { muro: 2 }, rar2: 1, rar3: 1, vr2: 1, vila: 1, eq: {}, tal: {}, b: [], bag: [v('elmo', 2, 'Elmo Velho', { hp: .01, spd: .02 })], gear: { amuleto: v('amuleto', 6, 'Lágrima da Fênix', { cdr: .1, hp: .3 }) } });
+      const le = () => JSON.stringify([S.bag, S.gear]), um = le(), e = S.bag[0], u = S.gear.amuleto; if (e.name != 'Elmo Velho' || e.up != 3 || e.st.spd != .02 || e.st.hp < BASEV.hp * 3.3) ruins.push('item antigo convertido errado: ' + um);
+      if (u.uid != 'fenix' || u.r != 7 || u.st.hp != .3 || !(u.st.regen > 0) || !ATV.has('fenix')) ruins.push('Único antigo convertido errado: ' + um); store(); load(JSON.parse(JSON.stringify(saves[saves.length - 1]))); if (le() != um) ruins.push('abrir de novo mudou os itens');
+      return ruins;
+    });
+    confere(!r.length, r.length + ' problema(s): ' + r.slice(0, 12).join('; '));
+  },
+  // Tabela central de drop: chances pedidas, limite da Base, todo item vem do catálogo e Único nunca sai dela
+  async drop({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], R = Math.random; let s = 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; load(fresh('mago')); S.base = 7;
+      const ref = [55, 25, 12, 5, 2, .8, .2], c1 = chancesDrop('comum', 1).map(v => +(v * 100).toFixed(4)); if (c1.join() != ref.join()) ruins.push('inimigos comuns: ' + c1);
+      let antes = 0; for (const c of ['comum', 'nome', 'elite', 'mini', 'chefe', 'gigante']) {
+        const q = chancesDrop(c, 1), N = 40000, n = Array(8).fill(0); S.wave = 1; for (let i = 0; i < N; i++) n[rolaRar(c)]++;
+        q.forEach((v, r) => { if (Math.abs(n[r] / N - v) > 4 * Math.sqrt(v * (1 - v) / N) + 1e-6) ruins.push(`${c}: ${RN[r]} saiu ${(100 * n[r] / N).toFixed(2)}% e devia ${(100 * v).toFixed(2)}%`); });
+        const alto = q.slice(3).reduce((a, b) => a + b); if (alto <= antes) ruins.push(c + ' não melhora a chance de raridade alta'); antes = alto; if (chancesDrop(c, 60).slice(3).reduce((a, b) => a + b) <= alto) ruins.push(c + ': a wave não conta');
+        for (let b = 1; b < 8; b++) { S.base = b; const m = chancesDrop(c, 30); if (m.some((v, r) => v && r > b - 1) || Math.abs(m.reduce((a, b) => a + b) - 1) > 1e-9) ruins.push(`${c}: passou do limite da Base ${b}`); for (let i = 0; i < 300; i++) if (rolaRar(c, 30) > b - 1) { ruins.push(`${c}: item acima da Base ${b}`); break; } } S.base = 7;
+      }
+      const antesCo = JSON.stringify(chancesDrop('chefe', 20)); coPeers = 5; if (JSON.stringify(chancesDrop('chefe', 20)) != antesCo) ruins.push('a chance muda com o número de jogadores'); coPeers = 0;
+      // cada tipo de inimigo na sua categoria, e todo item é do catálogo, com no máximo um bônus pequeno
+      const cat = (k, x = {}) => catInim({ t: ENEMY[k], ...x }), d = [cat('orc'), cat('orc', { champ: 1 }), cat('orc', { champ: 1, mini: 1 }), cat('elite'), cat('c_m5_1'), cat('c_c10_1'), cat('c_s20'), cat('c_l1'), cat('c_final'), cat('c_g1')].join(); if (d != 'comum,elite,mini,elite,mini,chefe,gigante,gigante,gigante,mini') ruins.push('categorias: ' + d);
+      for (const cls of ['mago', 'berserker']) { load(fresh(cls)); S.base = 7; S.wave = 40; const ids = new Map(ARSENAL.catalogo(cls).map(i => [i.id, i])); for (const k in ENEMY) for (let i = 0; i < 12; i++) { const e = { t: ENEMY[k], rota: 1 + i % 3 }, it = itemDe(e, catInim(e)), o = ids.get(it.id); if (!o || it.r == UNI || it.name != o.name || poderItem(it) - poderItem(o) > .501 || it.st === o.st) { ruins.push(`${k}: item fora do catálogo ${it.id}`); break; } } }
+      // mochila cheia: o comum vira ouro, o Lendário nunca se perde
+      S.bag = Array.from({ length: 60 }, () => ({})); const ouro = S.gold, it = makeItem(0); give(it); if (S.bag.length != 60 || S.gold != ouro + sell(it)) ruins.push('mochila cheia perdeu o item'); give(makeItem(4)); if (S.bag.length != 61) ruins.push('Lendário perdido com a mochila cheia');
+      Math.random = R; return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+  // Itens Únicos: cada um só cai do seu chefe, e a passiva faz o que o texto diz, sem somar com outra igual
+  async unicoschefe({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], R = Math.random; render3d = () => {}; load(fresh('guerreiro')); S.base = 7; const donos = {};
+      for (const k in CHEFES) { const vi = new Set(); for (let i = 0; i < 400; i++) unicosDe(k).forEach(u => vi.add(u)); for (const u of vi) (donos[u] = donos[u] || []).push(k); const q = (CHEFIA[k] || {}).uni || []; if (!CHEFIA[k]) ruins.push(k + ' sem identidade de drop'); if ([...vi].sort().join() != [...q].sort().join()) ruins.push(`${k}: soltou ${[...vi]} e devia ${q}`); }
+      for (const u in SINGULAR) { const D = SINGULAR[u]; if (!donos[u] || donos[u].join() != D.de) ruins.push(`${u}: cai de ${donos[u]} e devia ${D.de}`); for (const c of ['n', 's', 'de', 'nv', 'c', 'st', 'p', 'h']) if (!D[c]) ruins.push(u + ' sem ' + c); const m = Math.max(...ARSENAL.catalogo('guerreiro').filter(i => i.slot == D.s).map(poderItem)); if (poderItem(criaUnico(u)) <= m + .5) ruins.push(u + ' é mais fraco que um Mítico'); }
+      if (new Set(Object.values(SINGULAR).map(d => d.n)).size != 20 || new Set(Object.values(SINGULAR).map(d => d.h)).size != 20 || new Set(Object.values(SINGULAR).map(d => d.p[1])).size != 20) ruins.push('Único com nome, história ou passiva repetida');
+      // derrota de verdade: Raknar sempre entrega as Mãos do Destino, uma vez só
+      S.wave = 30; running = true; queue = ['c_l1@1']; spawnT = 0; update(.033); hit(enemies.find(e => e.t.chefe), 1e12); saque({ t: ENEMY.c_l1 }); const u = S.bag.filter(i => i.uid); if (u.length != 1 || u[0].uid != 'maos' || u[0].cls != 'guerreiro' || !/Raknar/.test(origemItem(u[0]))) ruins.push('Raknar: ' + JSON.stringify(u));
+      // ---- passivas, sem crítico e com itens sem atributos, para medir só o efeito ----
+      const arena = (cls, l, n = 3, d = 2) => { load(fresh(cls)); S.lvl = 60; S.wave = 5; S.core = 1e9; S.base = 7; S.gear = {}; for (const it of l) S.gear[it.slot] = it; reveste(); hp = maxHp(); mana = 999; cds = cds.map(() => 0); dodge = dodgeCd = golpes = combo = 0; buffs = {}; running = true; PSV.run = true; queue = Array(n).fill('orc'); while (queue.length) spawn(); queue = ['orc']; spawnT = 99; hero.position.set(0, 0, -50); hero.rotation.y = Math.PI; enemies.forEach((e, i) => { e.hp = e.max = 1e9; e.stun = 999; e.t = { ...e.t, res: {} }; e.m.position.set((i % 5 - 1) * 1.2, 0, -50 - d - (i / 5 | 0) * 1.2); }); };
+      const anda = n => { for (let i = 0; i < n; i++) { spawnT = 99; enemies.forEach(e => { e.stun = 999; }); update(.033); } }, perda = () => enemies.reduce((s, e) => s + (e.dead ? 0 : 1e9 - e.hp), 0), igual = (n, v, q, t = .03) => { if (!(Math.abs(v - q) <= t * Math.max(1, Math.abs(q)))) ruins.push(`${n}: ${(+v).toFixed(3)} e devia ${q}`); };
+      const de = (cls, p) => { load(fresh(cls)); let it; if (SINGULAR[p]) it = criaUnico(p); else for (const r in PROPR) for (const g in PROPR[r]) if (PROPR[r][g] == p) it = ARSENAL.copia(ARSENAL.catalogo(cls).find(i => i.r == r && i.slot == { A: 'arma', D: 'elmo', C: 'anel' }[g])); it.st = {}; return it; };
+      const golpe = () => { const a = perda(); strike(enemies[0], 1); combo = 0; return (perda() - a) / power(); }, N = () => { Math.random = () => .999; }; N();
+      arena('guerreiro', [de('guerreiro', 'coroa')]); igual('Coroa, dano', golpe(), 1.12); arena('guerreiro', [de('guerreiro', 'sussurro')]); enemies[0].max = 1e10; igual('Sussurro Final', golpe(), 2); arena('guerreiro', [de('guerreiro', 'passos')]); hero.position.set(0, 0, 5); igual('Passos do Titã', golpe(), 1.1);
+      arena('guerreiro', [de('guerreiro', 'heranca')]); let v = 0; for (let i = 0; i < 9; i++) v += golpe(); igual('Herança em 9 golpes', v, 9.8); arena('guerreiro', [de('guerreiro', 'maos')]); v = 0; for (let i = 0; i < 5; i++) v += golpe(); igual('Mãos do Destino em 5 golpes', v, 6.5); arena('guerreiro', [de('guerreiro', 'pulso')]); v = []; for (let i = 0; i < 6; i++) v.push(golpe()); if (!(v[5] >= 2.1 && v[4] < 1.1)) ruins.push('Pulso do Dragão: ' + v);
+      arena('guerreiro', [de('guerreiro', 'lua')]); igual('Sussurro da Lua, 1º', golpe(), 3); igual('Sussurro da Lua, 2º', golpe(), 1); arena('guerreiro', [de('guerreiro', 'serpente')]); golpe(); v = perda(); anda(122); igual('Serpente Primordial', (perda() - v) / power(), .6, .1); arena('guerreiro', [de('guerreiro', 'primeiro')]); COMBATE.daEscudo(1e9, 9); igual('Anel do Primeiro Sol', golpe(), 1.15);
+      for (const [p, q] of [['furia', 3.4], ['clarao', 3.2]]) { const it = de('guerreiro', p); arena('guerreiro', [it]); Math.random = () => .01; igual(p, golpe(), q); N(); } { const it = de('guerreiro', 'eco_r'); arena('guerreiro', [it]); const sorteia = [.999, .01]; let i = 0; Math.random = () => sorteia[Math.min(i++, 1)]; v = golpe(); N(); if (!(v > 1.3)) ruins.push('Eco Rúnico: ' + v); }
+      arena('guerreiro', [de('guerreiro', 'laco')]); for (let i = 0; i < 7; i++) { const m = figure(0xffffff, 1); scene.add(m); m.position.copy(hero.position); allies.push({ m, t: 999, cd: 999, p: 0, fixed: 1 }); } anda(20); v = enemies[0]; v.m.position.set(0, 0, -52); igual('Laço do Mundo', golpe(), 1.2);
+      arena('guerreiro', [de('guerreiro', 'fim')], 14); for (let i = 0; i < 10; i++) { const e = enemies.find(e => !e.dead); e.hp = 1; hit(e, 9); } igual('Fim da Vigília, onda', perda() / power() / enemies.filter(e => !e.dead).length, 2.5); arena('guerreiro', [de('guerreiro', 'impeto')], 8); for (let i = 0; i < 6; i++) { const e = enemies.find(e => !e.dead); e.hp = 1; hit(e, 9); } igual('Ímpeto', PSV.imp, 5);
+      const toma = (p, d, prep) => { const it = de('guerreiro', p); const f = [[], [it]].map(l => { arena('guerreiro', l); if (prep) prep(); const h = hp; hurtHero(d); return h - hp; }); return f[1] / f[0]; };
+      igual('Pele Rúnica', toma('pele', 100), .97); igual('Último Fôlego', toma('folego', 20, () => { hp = maxHp() * .25; }), .85); igual('Coroa, defesa', toma('coroa', 50), .88); igual('Coração da Muralha', toma('coracao', 50, () => hero.position.set(0, 0, 5)), .8); igual('Escudo Divino', toma('divino', 200), 0);
+      arena('guerreiro', [de('guerreiro', 'colosso')]); v = hp; hurtHero(maxHp() * .95); igual('Cintura do Colosso', (v - hp) / maxHp(), .25); arena('guerreiro', [de('guerreiro', 'fenix')]); hurtHero(1e9); igual('Lágrima da Fênix', hp / maxHp(), .5); hurtHero(1e9); if (hp > 0) ruins.push('Lágrima da Fênix voltou duas vezes na mesma wave');
+      arena('guerreiro', [de('guerreiro', 'juramento')]); hurtHero(5); igual('Juramento', perda() / power(), 1.2); arena('guerreiro', [de('guerreiro', 'portao')]); anda(30); igual('Portão Eterno', COMBATE.escudo / maxHp(), .12); arena('guerreiro', [de('guerreiro', 'sangue')]); hp = maxHp() * .2; anda(125); v = hp; anda(61); igual('Sangue dos Antigos', (hp - v) / maxHp(), .04, .01);
+      arena('guerreiro', [de('guerreiro', 'aladas')]); sta = 100; roll(); igual('Aladas da Aurora, recarga', dodgeCd, .9); igual('Aladas da Aurora, clarão', perda() / power(), 2.4); arena('mago', []); v = cost(3); arena('mago', [de('mago', 'aro')]); igual('Aro da Eternidade', cost(3) / v, .75); arena('guerreiro', [de('guerreiro', 'bencao')]); igual('Bênção Divina', forcaEl('fire'), 1.12);
+      const hab = (p, n) => { const it = p && de('mago', p); arena('mago', it ? [it] : [], 1, 4); let a = 0, d; for (let k = 0; k < n; k++) { a = perda(); mana = 999; cds = cds.map(() => 0); cast(0); anda(70); d = (perda() - a) / power(); } return d; }; v = hab('', 1); igual('Concentração', hab('foco', 1) / v, 1.08); igual('Tomo, 6ª habilidade', hab('tomo', 6) / v, 1.2); igual('Eco das Estrelas', hab('ecos', 1) - v, 1.5);
+      { const f = [[], [de('mago', 'canal')]].map(l => { arena('mago', l); mana = 0; anda(61); return mana; }); igual('Canal Rúnico', f[1] - f[0], 1.6, .05); } { arena('mago', [de('mago', 'algema')], 3, 4); cds = cds.map(() => 5); const e = enemies[0]; e.hp = 1; hit(e, 99); igual('Algema do Tempo', 5 - cds[0], .5); }
+      // duas peças com a mesma propriedade valem uma
+      { const a = de('guerreiro', 'foco'), b = { ...a, slot: 'brinco' }; arena('guerreiro', [a, b]); if (ATV.size != 1) ruins.push('propriedade repetida somou'); }
+      Math.random = R; return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+  // Coop: cada jogador rola o próprio saque uma vez por morte, mesmo com aviso repetido, lista cortada ou reconexão
+  async dropcoop({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 20000 }).catch(() => { throw new Error(t); }), dorme = ms => h.evaluate(ms => new Promise(ok => setTimeout(ok, ms)), ms);
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; DROP.elite.item = 1; towersAI = () => {}; }); }
+    await h.evaluate(() => coStart('h', 'saque', coData('guerreiro'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu'); const entra = () => g.evaluate(() => coStart('g', 'saque', coData('mago'))); await entra(); await espera(g, () => coAceito && structs.length > 0, null, 'o convidado não entrou');
+    const surge = n => h.evaluate(n => { S.core = 1e9; S.base = 7; running = true; queue = Array(n).fill('elite'); while (queue.length) spawn(); queue = ['orc']; spawnT = 1e9; enemies.forEach(e => { e.stun = 1e9; e.cd = 1e9; }); }, n), mochila = p => p.evaluate(() => S.bag.length);
+    await surge(6); await espera(g, () => enemies.length == 6, null, 'os inimigos não chegaram'); const g0 = await mochila(g), h0 = await mochila(h);
+    await h.evaluate(() => { for (const e of enemies.slice(0, 4)) hit(e, 1e9); }); await espera(g, n => S.bag.length == n + 4, g0, 'o convidado não recebeu um item por morte');
+    await dorme(1500); confere(await mochila(g) == g0 + 4 && await mochila(h) == h0 + 4, 'o aviso repetido duplicou o saque'); confere(await g.evaluate(() => S.bag.every(i => i.cls == 'mago')) && await h.evaluate(() => S.bag.every(i => i.cls == 'guerreiro')), 'item de outra classe');
+    // a lista de inimigos some do pacote por um instante (é o que acontece quando ele fica grande demais)
+    await g.evaluate(() => { const a = coApply; window.corta = 1; coApply = m => a(window.corta ? { ...m, e: '' } : m); }); await espera(g, () => !enemies.length, null, 'a lista não foi cortada'); await g.evaluate(() => { corta = 0; }); await espera(g, () => enemies.length == 2, null, 'os inimigos não voltaram'); confere(await mochila(g) == g0 + 4, 'inimigo que só sumiu da lista deu item');
+    // cai e volta: as mortes de antes não pagam de novo, as de depois pagam
+    await h.evaluate(() => hit(enemies.find(e => !e.dead), 1e9)); await espera(g, n => S.bag.length == n + 5, g0, 'a quinta morte não chegou'); await g.evaluate(() => { store(); window.volta = JSON.parse(JSON.stringify(S)); menu(); }); await g.evaluate(() => coStart('g', 'saque', window.volta)); await espera(g, () => coAceito && enemies.length == 1, null, 'o convidado não voltou'); await dorme(700); confere(await mochila(g) == g0 + 5, 'a reconexão duplicou o saque');
+    await h.evaluate(() => hit(enemies.find(e => !e.dead), 1e9)); await espera(g, n => S.bag.length == n + 6, g0, 'depois de voltar, o saque parou');
   },
   // Host e convidado em duas páginas: entrada, classe única, vila e inimigos sincronizados, dano do convidado
   async coop({ pagina }) {

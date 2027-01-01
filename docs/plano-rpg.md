@@ -57,4 +57,5 @@ Cada etapa termina com os testes dela passando, os antigos também, e commit na 
 |---|---|
 | 1 Raridades | feita |
 | 2 Estruturas, Cristais e Muralhas | feita |
-| 3 a 8 | a fazer |
+| 3 Catálogo, drop e Únicos | feita |
+| 4 a 8 | a fazer |

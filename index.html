@@ -243,10 +243,11 @@ function bolt(p,col){const pts=[];for(let i=0;i<=8;i++)pts.push(new THREE.Vector
 function strike(e,mult=1,word='TCHAK!',col='#ffd23f'){if(e.dead)return;const crit=Math.random()<critC(),d=power()*mult*(crit?critD():1),p=e.m.position;
  if(!e.boss){const dx=p.x-hero.position.x,dz=p.z-hero.position.z,l=Math.hypot(dx,dz)||1;p.x+=dx/l*.4;p.z+=dz/l*.4}e.pulse=.12;
  pop(p,'burst',crit?'CRÍTICO '+Math.round(d):word,crit?'#e8262f':col,crit?3.4:2,crit?.45:.25,crit?2.1:1.3);
- if(crit){shake=.18;if(T('sangue'))e.burn=Math.min(6,1+.5*T('sangue'))}
- hp=Math.min(maxHp(),hp+d*(.15*T('roubo')/(T('roubo')+15)+B('ls')));if(B('ice'))e.slow=1.5;if(B('fire'))e.burn=3;
+ if(crit){shake=.18;if(ATV.size)aoCritico(e,d);if(T('sangue'))e.burn=Math.min(6,1+.5*T('sangue'))}
+ hp=Math.min(maxHp(),hp+d*(.15*T('roubo')/(T('roubo')+15)+B('ls')));if(B('ice'))e.slow=1.5*forcaEl('ice');if(B('fire'))e.burn=3;
  if(B('chain'))near(p,4).filter(o=>o!=e).slice(0,2).forEach(o=>{bolt(o.m.position,0xfff27a);hit(o,d*B('chain'))});hit(e,d)}
-const critC=()=>Math.min(.85,.05+B('crit')+.6*T('crit')/(T('crit')+15)),critD=()=>2+.15*T('critdmg');
+var critCerto=false,ATV=new Set(); // ATV: propriedades e passivas dos itens vestidos agora
+const critC=()=>critCerto?1:Math.min(.85,.05+B('crit')+.6*T('crit')/(T('crit')+15)),critD=()=>2+.15*T('critdmg')+B('critd');
 const shoot=(e,o,dur,mult,word,col)=>launch(o,V(hero.position,1.4),()=>V(e.m.position,e.t.s*.9),Math.max(.08,hero.position.distanceTo(e.m.position)/(dur<.2?30:18)),col,()=>strike(e,mult,word,col));
 $('bTal').onclick=()=>playing&&talents();
 const FC={};function faceTex(hero){if(FC[hero])return FC[hero];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.lineCap='round';
@@ -502,19 +503,13 @@ const RN=['Comum','Incomum','Raro','Épico','Lendário','Legado','Mítico','Úni
 const RSIM=['M12 4A8 8 0 1 1 11.9 4ZM12 9A3 3 0 1 0 12.1 9Z','M12 3L21 20H3Z','M12 1L20 12L12 23L4 12Z','M12 0L15 9L24 12L15 15L12 24L9 15L0 12L9 9Z','M12 1L15 9L23.5 9.3L16.8 14.6L19.1 22.8L12 18L4.9 22.8L7.2 14.6L.5 9.3L9 9Z','M3 2H21V12Q20 20 12 23.5Q4 20 3 12ZM12 6L8 11L12 17L16 11Z','M12 0L14.3 6.5L20.5 3.5L17.5 9.7L24 12L17.5 14.3L20.5 20.5L14.3 17.5L12 24L9.7 17.5L3.5 20.5L6.5 14.3L0 12L6.5 9.7L3.5 3.5L9.7 6.5Z','M3 20L1 6L7.5 11L12 3L16.5 11L23 6L21 20ZM3 21H21V23.5H3Z'];
 const rsim=(r,t=11)=>`<svg class="rs" viewBox="0 0 24 24" width="${t}" height="${t}" aria-hidden="true"><path d="${RSIM[r]}" fill="${RCOL[r]}" fill-rule="evenodd"/></svg>`;
 const SL={elmo:['Capacete','hp'],armadura:['Armadura','def'],calcas:['Calças','hp'],botas:['Botas','spd'],luvas:['Luvas','as'],arma:['Arma principal','dmg'],secundaria:['Arma secundária','dmg'],escudo:['Escudo','def'],anel:['Anel','crit'],amuleto:['Amuleto','cdr'],reliquia:['Artefato','regen'],cinto:['Cinto','hp'],pulseira:['Pulseira','as'],brinco:['Brinco','crit']};
-const BASEV={hp:.06,def:.025,spd:.025,as:.04,dmg:.07,crit:.02,cdr:.025,regen:.002,ls:.006},SN={hp:'vida',def:'defesa',spd:'velocidade',as:'vel. de ataque',dmg:'dano',crit:'crítico',cdr:'recarga',regen:'regeneração',ls:'roubo de vida'},SETS={Lobo:'spd',Dragão:'dmg',Titã:'hp'};
-// 3 modelos por espaço: nome, atributo principal
-const MODELOS={elmo:'Elmo de Ferro:hp,Capuz Sombrio:crit,Coroa de Ossos:cdr',armadura:'Couraça:def,Manto do Viajante:spd,Cota de Escamas:hp',calcas:'Grevas:def,Calças de Caça:spd,Saiote de Guerra:hp',botas:'Botas Pesadas:def,Botas Aladas:spd,Botas do Duelista:as',luvas:'Manoplas:dmg,Luvas Ágeis:as,Garras:crit',arma:'Arma Ígnea:dmg,Arma Glacial:dmg,Arma da Precisão:crit',secundaria:'Punhal:as,Orbe de Mão:cdr,Aljava Rúnica:dmg,Machadinha:dmg,Adaga de Caça:crit,Grimório:cdr,Lanterna Espiritual:regen,Totem Guardião:hp,Foice Curta:ls,Pistola de Bolso:as,Tocha de Guerra:dmg,Varinha:cdr',escudo:'Broquel:as,Escudo Torre:def,Égide Espinhosa:hp',anel:'Anel de Rubi:dmg,Anel do Vampiro:ls,Anel do Falcão:crit',amuleto:'Presa Pendente:dmg,Coração de Fênix:regen,Olho Místico:cdr',reliquia:'Cálice do Vampiro:ls,Tomo da Sabedoria:cdr,Ídolo Antigo:regen',cinto:'Cinturão:hp,Faixa de Seda:spd,Cinto de Bolsas:cdr,Cinturão de Placas:def,Corda do Monge:regen,Cinto do Caçador:dmg',pulseira:'Bracelete:def,Corrente de Punho:as,Pulseira de Contas:regen,Algema Rúnica:dmg,Bracel de Espinhos:crit,Fita Trançada:spd',brinco:'Argola:crit,Pingente de Gota:cdr,Brinco de Presa:dmg,Brinco de Pena:spd,Estrela Cadente:as,Lua de Prata:regen'};
-const UNICO={elmo:'Coroa do Último Rei',armadura:'Coração da Muralha',calcas:'Passos do Titã',botas:'Aladas da Aurora',luvas:'Mãos do Destino',arma:'Fim da Vigília',secundaria:'Sussurro Final',escudo:'Portão Eterno',anel:'Anel do Primeiro Sol',amuleto:'Lágrima da Fênix',reliquia:'Tomo da Sabedoria Perdida',cinto:'Laço do Mundo|Cintura do Colosso|Serpente Primordial',pulseira:'Algema do Tempo|Pulso do Dragão|Aro da Eternidade',brinco:'Eco das Estrelas|Sussurro da Lua|Lágrima do Sol'};
-const FORCA=[1,1.5,2.2,2.7,3.2,3.7,4.2,5.5],EXTRAS=[0,1,2,2,3,3,4,4],SUF=['do Aprendiz','do Soldado','do Veterano','do Herói','do Campeão','da Linhagem','dos Deuses'],maxRar=()=>Math.min(MITICO,(S.base||1)-1);
-function makeItem(min,unico){const top=maxRar(),q=Math.random(),r=unico?UNI:Math.max(Math.min(min,top),top-(q<.55?2:q<.93?1:0),0),nv=S.lvl,esc=FORCA[r]*(1+.015*Math.min(nv,50)),ks=Object.keys(SL),slot=ks[Math.random()*ks.length|0],vi=Math.random()*MODELOS[slot].split(',').length|0,[base,main]=MODELOS[slot].split(',')[vi].split(':'),st={[main]:BASEV[main]*esc*(.95+Math.random()*.1)};
- const outros=Object.keys(BASEV).filter(k=>k!=main);for(let i=0;i<EXTRAS[r];i++){const k=outros.splice(Math.random()*outros.length|0,1)[0];st[k]=BASEV[k]*esc*.5}
- if(slot=='arma'&&vi<2)st[vi?'ice':'fire']=1;const it={slot,r,st,vi,nv,up:0,name:r==UNI?UNICO[slot].split('|')[vi%UNICO[slot].split('|').length]:base+' '+SUF[r]};if(r>=2&&r<UNI)it.set=Object.keys(SETS)[Math.random()*3|0];return it}
+const BASEV={hp:.06,def:.025,spd:.025,as:.04,dmg:.07,crit:.02,cdr:.025,regen:.002,ls:.006,forca:.03,int:.03,critd:.06,pen:.03,prec:.025,rfis:.018,rele:.018,mreg:.3},SN={hp:'vida',def:'defesa',spd:'velocidade',as:'vel. de ataque',dmg:'dano',crit:'crítico',cdr:'recarga',regen:'regeneração',ls:'roubo de vida',forca:'força',int:'inteligência',critd:'dano crítico',pen:'penetração',prec:'precisão',rfis:'resistência física',rele:'resistência elemental'},SETS={Lobo:'spd',Dragão:'dmg',Titã:'hp'};
+const maxRar=()=>Math.min(MITICO,(S.base||1)-1);
+var makeItem,loot; // todo item sai do catálogo da classe e toda queda sai da tabela central: ver 'RPG: atributos, drop e Únicos'
 const desc=it=>Object.entries(it.st).map(([k,v])=>`+${(v*(1+.1*it.up)*100).toFixed(1)}% ${SN[k]}`).join(', ')+(it.set?` · Conjunto ${it.set}`:'')+(it.cls?` · Só ${CLASSES[it.cls].n}`:'');
 const B1=B;B=function(k){let v=B1(k)+((PAS[S.cls]||{})[k]||0);const n={};for(const it of Object.values(S.gear||{})){if(it.cls&&it.cls!=S.cls)continue;v+=(it.st[k]||0)*(1+.1*it.up);if(it.set)n[it.set]=(n[it.set]||0)+1}
  for(const x in n)if(SETS[x]==k)v+=n[x]>=4?.25:n[x]>=2?.1:0;if(k=='dmg'&&S.cls=='berserker'&&typeof hp=='number')v+=Math.max(0,1-hp/maxHp())*.5;return v};
-function give(it){if(S.bag.length>=60){S.gold+=30*(it.r+1);return}S.bag.push(it);msg(`Item ${RN[it.r]}: ${SL[it.slot][0]}`,1.5)}
-function loot(e){const b=e.boss,x=Math.random();if(b){S.mat.pedra+=5;S.mat.essencia+=10;give(makeItem(4));if(Math.random()<.15){give(makeItem(0,true));msg('Item ÚNICO caiu!',3)}if(Math.random()<.5)daRuna(Math.random()<.2?3:2)}else{if(x<.3)S.mat.ferro+=1+(e.t.elite?3:0);if(x>.85)S.mat.essencia+=1;if(Math.random()<(e.t.elite?.2:.01))S.mat.pedra+=1;if(Math.random()<(e.t.elite?.3:.035))give(makeItem(e.t.elite?2:0))}}
+var give; // recebe um item na mochila: ver o mesmo bloco
 const h0=hit;hit=function(e,d){const was=e.dead;h0(e,d);if(e.dead&&!was)loot(e)};
 $('bBag').onclick=()=>playing&&bagPanel();
 $('bInfo').onclick=()=>{if(!playing)return;const[f,a,ar,p,w,h]=LORE[S.cls].split('|');panel(CLASSES[S.cls].n,`<i>${h}.</i><br>Função: ${f}<br>Arma: ${a} · Armadura: ${ar}<br>Passiva: ${p}<br>Fraqueza: ${w}<br>Suprema: ${SK[S.cls][5][0]}`,[])};
@@ -524,7 +519,7 @@ const bh1=buildHero;buildHero=function(){bh1();const w=WP[S.cls];if(!w)return;co
  if(w=='hammer'){bar(h,0x6b4a2a,.1,.1,1.2,0,-.7,.6);bar(h,0x8a8f99,.55,.45,.35,0,-.7,1.2)}if(w=='scythe'){bar(h,0x3a2a22,.1,1.9,.1,0,-.4,.2);bar(h,0xd6d6e6,.06,.14,1,0,.52,.65)}if(w=='staff'){bar(h,0x6b4a2a,.1,1.8,.1,0,-.4,.15);part(BALL2,CLASSES[S.cls].c,.34,.34,.34,0,.62,.15,h)}};
 // combate: energia, fôlego, bloqueio, golpe forte, combo
 let mana=100,sta=100,block=false,combo=0,comboT=0,charge=0;
-const cost=i=>10+i*8;
+const cost=i=>Math.round((10+i*8)*(ATV.has('aro')?.75:1));
 const ca0=cast;cast=function(i,at){if(mana<cost(i))return;mana-=cost(i);ca0(i,at)};
 const at0=attack;attack=function(){if(atkCd>0||dead||block)return;const alvo=near(hero.position,CLASSES[S.cls].range*(1+B('alc'))).sort((a,b)=>a.m.position.distanceTo(hero.position)-b.m.position.distanceTo(hero.position))[0];at0();atkCd/=1+B('as');const c=CLASSES[S.cls],l=near(hero.position,c.range);if(!l.length)return;combo=Math.min(10,combo+1);comboT=1.5;
  if(S.cls=='ladino')l[0].burn=3;if(S.cls=='monge'&&Math.random()<.2)l[0].stun=1.2;};
@@ -535,7 +530,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k=='f')heavy();if(
 // famílias de inimigos
 Object.assign(ENEMY,{esqueleto:{c:0xd9d2bc,hp:55,dmg:8,sp:2.4,g:6,xp:12,s:1,res:{arrow:.75,bullet:.75}},zumbi:{c:0x6f8a62,hp:130,dmg:9,sp:1.3,g:7,xp:15,s:1.1,res:{orb:1.3}},lanceiro:{c:0x8a6a2a,hp:45,dmg:9,sp:2.2,g:7,xp:14,s:1,range:9},xama:{c:0x2aa89a,hp:60,dmg:5,sp:1.8,g:10,xp:22,s:1,range:10,heal:1},demonio:{c:0xb3261e,hp:140,dmg:16,sp:3,g:14,xp:34,s:1.3,res:{orb:.7}},golem:{c:0x7d776c,hp:320,dmg:24,sp:1.1,g:22,xp:55,s:1.8,siege:1,res:{melee:.75,arrow:.75,bullet:.75,orb:1.3}},draconete:{c:0xd2571e,hp:170,dmg:16,sp:2.6,g:25,xp:60,s:1.4,fly:1,range:6},elite:{c:0x3a2a6a,hp:250,dmg:20,sp:2.2,g:35,xp:80,s:1.5,elite:1}});
 var plan=function(w){const abre=l=>l.filter(x=>w>=x[1]).map(x=>x[0]),l=abre([['goblin',1],['zumbi',2],['lobo',3],['lanceiro',4],['orc',5],['esqueleto',7],['xama',9],['demonio',13]]),h=abre([['ogro',6],['elite',11],['golem',15],['draconete',17]]),q=[];for(let i=0;i<Math.min(45,6+2*w);i++)q.push(h.length&&i%8==7?h[((i>>3)+w)%h.length]:l[(i+w)%l.length]);if(w%10==0)q.push('chefe');return q};
-const sm0=strike;strike=function(e,m=1,w,c){sm0(e,m*((e.t.res||{})[CLASSES[S.cls].atk]||1)*(1+.03*combo),w,c)};
+const sm0=strike;strike=function(e,m=1,w,c){sm0(e,m*furaRes(e)*(1+.03*combo),w,c)};
 const up2=update;update=function(dt){ const h=hp,w=S.wave;up2(dt);if(!playing)return;
  /* defesa e bloqueio são aplicados em hurtHero */
  if(block){sta-=22*dt;if(sta<=0)block=false}else sta=Math.min(100,sta+18*dt);mana=Math.min(maxMana(),mana+(7+S.lvl*.1)*dt);if(!dead)hp=Math.min(maxHp(),hp+maxHp()*B('regen')*dt);
@@ -576,7 +571,7 @@ function nextCell(p){const x=cx(p.x),z=cx(p.z);let best=null,bd=dist[z*GN+x];for
 // ===== inteligência dos inimigos =====
 // dano mágico atravessa metade da defesa e o bloqueio segura menos
 let magico=false;function fere(d,m){if(!(d>0))return;magico=!!m;try{hurtHero(d)}finally{magico=false}}
-function hurtHero(d){if(dodge<=0&&!dead){const df=Math.min(.6,B('def'))*(magico?.5:1);hp-=d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
+function hurtHero(d){if(dodge<=0&&!dead){d*=1-B(magico?'rele':'rfis');const df=Math.min(.6,B('def'))*(magico?.5:1);hp-=d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
 // quem vê um jogador vai atrás dele; sem alvo, segue a própria faixa da estrada até a vila
 const lugar=p=>{if(p.z>-20.5)return'v';if(p.z>-41&&Math.abs(p.x)<9.1)return'c';for(let i=1;i<4;i++){const b=MAPA.bases[i];if(Math.hypot(p.x-b.x,p.z-b.z)<b.r)return i}return'z'};
 function rumo(p,g){const a=lugar(p),b=lugar(g);if(a==b&&a!='z')return g;
@@ -594,7 +589,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   if(e.v===undefined){e.v=.9+Math.random()*.2;e.sp=Math.random()*9;e.abil=4+Math.random()*4;e.stag=0;e.rush=0}if(!e.via){e.rota=e.rota||2;e.via=estrada(e.rota,e.rota);reta(e,p);e.faixa=0}
   e.cd-=dt;e.slow-=dt;e.pulse-=dt;e.fila=(e.fila||0)-dt;e.stag-=dt;e.abil-=dt;e.rush-=dt;e.stun=(e.stun||0)-dt;e.esc=(e.esc||0)-dt;e.conj=(e.conj||0)-dt;e.sp+=dt*6;
   if(!t.fly){const o=naVila(p);if(o&&o.hp>0&&e.ux!==undefined&&naVila({x:e.ux,z:e.uz})!==o){p.x=e.ux;p.z=e.uz}e.ux=p.x;e.uz=p.z}
-  if(e.burn>0){e.burn-=dt;hit(e,power()*.25*dt);if(e.dead)continue}
+  if(e.burn>0){e.burn-=dt;hit(e,power()*.25*forcaEl('fire')*dt);if(e.dead)continue}
   const k=e.hp/e.max,dmg=t.dmg*forcaInim(e);e.m.scale.setScalar(t.s*(e.tam||1)*(e.pulse>0?1.08:1));
   e.m.rotation.x=e.stag>0?-e.stag*1.6:e.rush>0?.35:t.sp>2.5?.14:0;e.m.rotation.z=k<.3?Math.sin(e.sp)*.09:0;
   if(k<.35&&Math.random()<dt*3)smoke(p,.7,1.2*t.s,0x7a2a22);
@@ -680,8 +675,11 @@ const CAT={'Armas':['arma','secundaria'],'Defesa':['elmo','armadura','calcas','b
 const SHOP=[];for(const slot in SEC)TIER.forEach((n,i)=>{const a=SL[slot][1],b=SEC[slot];SHOP.push({id:slot+i,name:`${SL[slot][0]} ${n}`,slot,r:i,req:i+1,price:40+90*(i+1)*(i+1),up:0,col:TC2[i],st:{[a]:BASEV[a]*(1+(i+1)*.7),[b]:BASEV[b]*(1+i*.5)}})});
 for(const[id,[slot,name,,price,st,req=1]]of Object.entries(ITEMS))SHOP.push({id,name,slot,r:Math.min(4,req),req,price,up:0,col:COL[id]||TC2[req-1],st,special:1});
 const nm=it=>it.name||`${SL[it.slot][0]} ${RN[it.r]}`,colOf=it=>it.col||[0xaaaaaa,0x44cc55,0x4499ff,0xbb55ff,0xffaa22,0xff74cc,0xff4444,0x33dddd][it.r],hex=n=>'#'+n.toString(16).padStart(6,'0');
-const sell=it=>Math.round((it.price||40*(it.r+1)*(it.r+1))*.45*(1+.25*it.up));
-const info=it=>Object.entries(it.st).map(([k,v])=>k=='fire'||k=='ice'?SN[k]:`+${(v*(1+.1*it.up)*100).toFixed(1)}% ${SN[k]}`).join(' · ');
+// o que caiu vale menos que o comprado ou fabricado: senão vender sobras renderia mais que a própria wave
+const sell=it=>Math.round((it.price||40*(it.r+1)*(it.r+1))*(/^[bi]\|/.test(it.og)?.18:.45)*(1+.25*it.up));
+const nomeAtr=(k,cls)=>k=='fire'?'queima o alvo':k=='ice'?'deixa o alvo lento':({crit:'crítico mágico',critd:'dano crítico mágico',pen:'penetração mágica'})[cls&&ARSENAL.tipo(cls)=='mag'&&k]||SN[k],num1=v=>v.toFixed(1).replace('.',',');
+const atrTxt=(k,v,cls)=>k=='fire'||k=='ice'?nomeAtr(k):k=='mreg'||k=='mana'?`+${num1(v)} ${SN[k]}`:`+${num1(v*100)}% ${nomeAtr(k,cls)}`;
+const info=it=>Object.entries(it.st).map(([k,v])=>atrTxt(k,v*(1+.1*it.up),it.cls)).join(' · ');
 const ICO={};
 // ===== equipamento visível no herói =====
 const bh2=buildHero;buildHero=function(){bh2();dress()};
@@ -694,12 +692,14 @@ function frame(title){paused=true;atk=false;inv.hidden=false;inv.innerHTML='';co
 function preview(box){if(!pv){const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(150,230);const sc=new THREE.Scene(),ca=new THREE.PerspectiveCamera(35,150/230,.1,50);ca.position.set(0,1.6,5.6);ca.lookAt(0,1.3,0);sc.add(new THREE.HemisphereLight(0xfff2d6,0x444466,1.1));pv={r,sc,ca,m:null}}
  if(pv.m)pv.sc.remove(pv.m);const keep=hero.userData;hero.userData={};pv.m=hero.clone(true);hero.userData=keep;pv.m.position.set(0,0,0);pv.m.rotation.set(0,.4,0);pv.m.visible=true;pv.sc.add(pv.m);box.append(pv.r.domElement);const n=++openN;(function spin(){if(n!==openN||inv.hidden)return;pv.m.rotation.y+=.012;pv.r.render(pv.sc,pv.ca);requestAnimationFrame(spin)})()}
 const refresh=()=>{changed();bagPanel()};
-function equip(it,alvo){const i=S.bag.indexOf(it);if(i<0)return;const s=it.slot,k=alvo||((s=='anel'||s=='brinco')&&S.gear[s]&&!S.gear[s+'2']?s+'2':s),old=S.gear[k];S.bag.splice(i,1);if(old)S.bag.push(old);S.gear[k]=it;pick=it}
+// motivo para não poder vestir, ou ''
+const travaEquipar=it=>it.cls&&it.cls!=S.cls?`Só para ${CLASSES[it.cls].n}`:(it.nv||1)>S.lvl?`Precisa do nível ${it.nv}`:'';
+function equip(it,alvo){const i=S.bag.indexOf(it);if(i<0)return;const nao=travaEquipar(it);if(nao)return msg(nao,2.5);const s=it.slot,k=alvo||((s=='anel'||s=='brinco')&&S.gear[s]&&!S.gear[s+'2']?s+'2':s),old=S.gear[k];S.bag.splice(i,1);if(old)S.bag.push(old);S.gear[k]=it;pick=it}
 const vaga=it=>Object.keys(S.gear).find(k=>S.gear[k]===it);
 function sellNow(list){for(const it of list){S.gold+=sell(it);const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);else if(vaga(it))delete S.gear[vaga(it)]}marked.clear();pick=null}
 var bagPanel=function(){const top=frame('Inventário'),m=S.mat;btn(top,sale?'Sair da venda':'Vender vários',()=>{sale=!sale;marked.clear();bagPanel()},sale);
  if(sale)btn(top,`Vender ${marked.size} por ${[...marked].reduce((a,i)=>a+sell(i),0)}`,()=>{sellNow([...marked]);refresh()});
- btn(top,'Fabricar (15 frag. + 100)',()=>{if(m.essencia>=15&&S.gold>=100){m.essencia-=15;S.gold-=100;give(makeItem(2));refresh()}else msg('Faltam materiais')});el('small',top,`Ferro ${m.ferro} · Frag. ${m.essencia} · Pedras ${m.pedra}`);
+ el('small',top,`Ferro ${m.ferro} · Frag. ${m.essencia} · Pedras ${m.pedra}`);
  const body=el('div',inv,'','row scroll');body.style.flexWrap='nowrap';body.style.alignItems='stretch';
  const slot=(p,k)=>{const it=S.gear[k];btn(p,it?`<img src="${icon(it)}" alt="${nm(it)}">`:SL[k][0],()=>{if(!it)return;if(sale){marked.has(it)?marked.delete(it):marked.add(it)}else pick=it;bagPanel()},it&&(marked.has(it)||pick===it),'slot')};
  const L=el('div',body,'','col'),view=el('div',body),Rc=el('div',body,'','col');['elmo','armadura','calcas','botas','luvas','amuleto'].forEach(k=>slot(L,k));['arma','secundaria','escudo','anel','reliquia'].forEach(k=>slot(Rc,k));preview(view);
@@ -1166,7 +1166,7 @@ var shop=function(h){const forge=h.n=='Forja',k=forge?'forj':'cab',M=S.mat;for(c
  ab.forEach((n,i)=>btn(top,n,()=>{sec=i;filtro='';shop(h)},sec==i));const nome=ab[sec];
  el('div',inv,Object.entries(MT).map(([m,[n,ic]])=>`${ic} ${n} <b>${M[m]}</b>`).join(' &nbsp; '),'row').style.fontSize='11px';
  const slots={'Fabricar armas':['arma','secundaria'],'Vestimentas':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia','cinto','pulseira','brinco'],'Forjar':Object.keys(SL)}[nome];
- if(nome=='Fabricar armas'){const b=btn(el('div',inv,'','row'),'Fabricar item aleatório (15 fragmentos + 100 de ouro)',()=>{M.essencia-=15;S.gold-=100;give(makeItem(2));again()});b.disabled=M.essencia<15||S.gold<100||S.bag.length>=60}
+ if(nome=='Fabricar armas'){const b=btn(el('div',inv,'','row'),'Fabricar arma aleatória (15 fragmentos + 100 de ouro)',()=>{M.essencia-=15;S.gold-=100;give(makeItem(rolaRar('elite'),['arma','secundaria']),'f');again()});b.disabled=M.essencia<15||S.gold<100||S.bag.length>=60}
  if(nome=='Forjar'){const r=el('div',inv,'','row');for(const[v,t]of[['','✔ Prontos para forjar'],['arma','Arma principal'],['secundaria','Arma secundária'],['outros','Outros']])btn(r,t,()=>{filtro=v;shop(h)},filtro==v)}
  else if(slots){const r=el('div',inv,'','row');btn(r,'Tudo',()=>{filtro='';shop(h)},!filtro);for(const s of slots)btn(r,SLOTN[s],()=>{filtro=s;shop(h)},filtro==s);btn(r,soPosso?'✔ Só o que posso':'Só o que posso',()=>{soPosso=!soPosso;shop(h)},soPosso)}
  const list=el('div',inv,'','scroll'),grupo=t=>{el('div',list,`<b>${t}</b>`).style.margin='6px 0 2px';return el('div',list,'','grid')};
@@ -1176,9 +1176,9 @@ var shop=function(h){const forge=h.n=='Forja',k=forge?'forj':'cab',M=S.mat;for(c
  else if(nome=='Construção')cartaoE(list,k,()=>shop(h))
  else if(nome=='Forjar'){for(const[t,l]of[['Equipados',Object.values(S.gear)],['Na mochila',S.bag]]){const v=l.filter(it=>(!filtro||(filtro=='outros'?!['arma','secundaria'].includes(it.slot):it.slot==filtro))&&S.gold>=Math.round((60+40*it.r)*(it.up+1)*(1-.08*(S.forj-1)))&&M.ferro>=2*(it.up+1));if(!v.length)continue;const g=grupo(t);for(const it of v){const c=Math.round((60+40*it.r)*(it.up+1)*(1-.08*(S.forj-1))),fe=2*(it.up+1),ok=S.gold>=c&&M.ferro>=fe;card(g,it,`Forjar +${it.up+1}: ${c} ouro, ${fe} ferro`,!ok,()=>{S.gold-=c;M.ferro-=fe;it.up++;again()})}}}
  else{const arm=forge;for(const slot of slots){if(filtro&&slot!=filtro)continue;const l=SHOP.filter(it=>it.slot==slot).sort((a,b)=>a.req-b.req);if(!l.length)continue;let g;
-   for(const it of l){const lv=arm?S.forj:S.cab,rc=receita(it),custo=arm?mao(it):it.price,falta=arm&&Object.entries(rc).some(([m,q])=>M[m]<q),ok=lv>=it.req&&S.gold>=custo&&!falta&&S.bag.length<60;if(soPosso&&!ok)continue;g=g||grupo(SLOTN[slot]);
-    const txt_=lv<it.req?`🔒 ${h.n} nível ${it.req}`:arm?Object.entries(rc).filter(e=>e[1]).map(([m,q])=>`<span style="color:${M[m]<q?'var(--bad)':'inherit'}">${MT[m][1]} ${M[m]}/${q}</span>`).join(' ')+` · ${custo} ouro`:custo+' de ouro';
-    card(g,it,txt_,!ok,()=>{S.gold-=custo;if(arm)for(const m in rc)M[m]-=rc[m];const n={...it,st:{...it.st}};S.bag.push(n);if(!S.gear[n.slot])equip(n);msg(`${arm?'Fabricado':'Comprado'}: ${nm(n)}`,1.5);again()})}}}
+   for(const it of l){const lv=arm?S.forj:S.cab,rc=receita(it),custo=arm?mao(it):it.price,falta=arm&&Object.entries(rc).some(([m,q])=>M[m]<q),ok=lv>=it.req&&S.lvl>=(it.nv||1)&&S.gold>=custo&&!falta&&S.bag.length<60;if(soPosso&&!ok)continue;g=g||grupo(SLOTN[slot]);
+    const txt_=lv<it.req?`🔒 ${h.n} nível ${it.req}`:S.lvl<(it.nv||1)?`🔒 Seu nível: ${it.nv}`:arm?Object.entries(rc).filter(e=>e[1]).map(([m,q])=>`<span style="color:${M[m]<q?'var(--bad)':'inherit'}">${MT[m][1]} ${M[m]}/${q}</span>`).join(' ')+` · ${custo} ouro`:custo+' de ouro';
+    card(g,it,txt_,!ok,()=>{S.gold-=custo;if(arm)for(const m in rc)M[m]-=rc[m];const n=ARSENAL.copia(it);n.og=arm?'f':'c';S.bag.push(n);if(!S.gear[n.slot]&&!travaEquipar(n))equip(n);msg(`${arm?'Fabricado':'Comprado'}: ${nm(n)}`,1.5);again()})}}}
  if(!list.children.length)el('p',list,'Nada aqui com esse filtro.');list.scrollTop=y};
 // ===== monstros com corpo próprio =====
 const PELE={goblin:'verruga',orc:'verruga',ogro:'verruga',zumbi:'podre',lobo:'pelo',demonio:'escama',draconete:'escama',golem:'rocha',esqueleto:'rocha'};
@@ -1348,7 +1348,7 @@ bagPanel=function(){frame('Inventário');inv.className='bag';const m=S.mat,bx=el
   const cel=l.map(it=>{const b=btn(g,`<img src="${icon(it)}" alt="${nm(it)}">`,()=>{if(sale){marked.has(it)?marked.delete(it):marked.add(it)}else pick=it;again()},marked.has(it)||pick===it,'cel');b.style.borderColor=RCOL[it.r];return[b,nm(it).toLowerCase()]});
   const filtra=()=>cel.forEach(([b,n])=>b.hidden=!n.includes(busca.toLowerCase()));inp.oninput=()=>{busca=inp.value;filtra()};filtra()}
  if(cat=='🔮'){const id=S.runaSel;el('div',R_,id?`<b>${RG[id][0]} ${QN[S.runaG[id]-1]}</b><br>${RG[id][2]} (${CLASSES[S.cls].atk=='melee'?'5º':'6º'} ataque).`:'Compre na Forja ou derrote chefes para conseguir runas.','det2')}
- else if(pick&&!sale){const it=pick,k=vaga(it),d=el('div',R_,`<b style="color:${RCOL[it.r]}">${nm(it)}${it.up?' +'+it.up:''}</b> · <span style="color:${RCOL[it.r]}">${rsim(it.r)} ${RN[it.r]}</span>${it.nv?' · Nv '+it.nv:''}<br>${info(it)}`,'det2'),row=el('div',d,'','row');
+ else if(pick&&!sale){const it=pick,k=vaga(it),d=el('div',R_,`<b style="color:${RCOL[it.r]}">${nm(it)}${it.up?' +'+it.up:''}</b> · <span style="color:${RCOL[it.r]}">${rsim(it.r)} ${RN[it.r]}</span><br>${fichaItem(it)}`,'det2'),row=el('div',d,'','row');
   if(k)btn(row,'Desequipar',()=>{delete S.gear[k];S.bag.push(it);changed();again()});else if(it.slot=='anel'||it.slot=='brinco'){for(const n of[1,2])btn(row,'Equipar no '+n+'º',()=>{equip(it,n==1?it.slot:it.slot+'2');changed();again()})}else btn(row,'Equipar',()=>{equip(it);changed();again()});btn(row,`Vender (${sell(it)})`,()=>{sellNow([it]);changed();again()})}
  const rod=el('div',R_,`Ouro ${S.gold} · ${['ferro','essencia','pedra'].map(k=>`<img class="mi" src="${matIcon(k)}" alt="${k}">${m[k]}`).join(' ')} · ${S.bag.length}/60`,'row');rod.style.fontSize='11px'};
 // ===== materiais =====
@@ -1662,7 +1662,7 @@ const aplica=coApply;coApply=function(h){
  // tira os mortos antes, para o código antigo não pagar valores diferentes
  const ids=new Set((h.e||'').split(';').filter(Boolean).map(r=>parseInt(r.split('.')[0],36)));
  const perdeu=h.w<S.wave,w0=S.wave;
- enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];if(!perdeu)loot(e);return false});
+ enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];if(!perdeu&&h.mo===undefined)loot(e);return false});
  if(base&&h.w>w0)S.mat.ferro+=2+(w0/5|0);
  if(JSON.stringify(h.d)!=JSON.stringify(S.def))coSig='';
  const lojas=h.fc&&(h.fc[0]!=S.forj||h.fc[1]!=S.cab);if(h.fc)[S.forj,S.cab]=h.fc;
@@ -1827,27 +1827,30 @@ const tipo=k=>MAGICAS.includes(k)?'mag':'fis';
 const KIT={guerreiro:'Espadão|Machado de Mão|da Muralha',arqueiro:'Arco|Aljava|do Caçador',mago:'Cajado|Grimório|do Arquimago',assassino:'Adagas|Punhal Oculto|da Penumbra',swordmaster:'Katana|Wakizashi|do Mestre Espadachim',necromante:'Cetro de Ossos|Crânio Ritual|da Cripta',fuzileiro:'Fuzil|Pistola|do Pelotão',berserker:'Machado Duplo|Machadinha|da Fúria',ceifador:'Foice|Lanterna das Almas|da Colheita',ninja:'Kunai|Shuriken|do Clã Oculto',ladino:'Punhais|Besta de Mão|do Beco',engenheiro:'Chave de Guerra|Kit de Bombas|do Inventor',paladino:'Martelo Sagrado|Relicário|da Aurora',druida:'Cajado Vivo|Totem|do Bosque',invocador:'Orbe de Pacto|Sino Espiritual|do Vínculo',cavaleiro_sombrio:'Lâmina Maldita|Selo Negro|do Eclipse',monge:'Manoplas de Chi|Contas de Oração|do Templo',elementalista:'Catalisador|Prisma|dos Quatro Ventos',cavaleiro_arcano:'Lâmina Rúnica|Foco Arcano|das Runas',shinobi:'Pergaminho|Selo de Mão|da Vila Secreta'};
 const kit=k=>(KIT[k]||'Arma|Talismã|de '+CLASSES[k].n).split('|');
 // nome, cor, atributo, valor por nível do item
-const EL=[['Chamas',0xff5a1a,'fire',0],['Gelo',0x3fc8ff,'ice',0],['Trovão',0xffe34a,'chain',.1],['Veneno',0x7ddc4a,'poison',.08],['Terra',0xa9824f,'stun',.03],['Vento',0x8ff0c8,'as',.035],['Luz',0xfff2b0,'ls',.005],['Sombras',0x9b4dff,'crit',.025]];
+const EL=[['Chamas',0xff5a1a,'fire',0],['Gelo',0x3fc8ff,'ice',0],['Trovão',0xffe34a,'chain',.1],['Veneno',0x7ddc4a,'poison',.08],['Terra',0xa9824f,'stun',.03],['Vento',0x8ff0c8,'as',.035],['Luz',0xfff2b0,'ls',.005],['Sombras',0x9b4dff,'crit',.022]];
 const PECA={fis:{elmo:'Elmo',armadura:'Couraça',calcas:'Grevas',botas:'Botas',luvas:'Manoplas',escudo:'Escudo',anel:'Anel de Ferro',amuleto:'Presa',reliquia:'Troféu',cinto:'Cinturão',pulseira:'Bracelete',brinco:'Argola'},
 mag:{elmo:'Capuz',armadura:'Manto',calcas:'Saiote Rúnico',botas:'Sandálias',luvas:'Luvas Rúnicas',escudo:'Égide',anel:'Anel Arcano',amuleto:'Olho Místico',reliquia:'Tomo',cinto:'Faixa',pulseira:'Aro',brinco:'Cristal'}};
-const R=['I','II','III','IV','V'],COR=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb46bff,0xff5a2a];
-Object.assign(SN,{fis:'dano físico',mag:'dano mágico',poison:'veneno',stun:'atordoamento',fire:'queimadura',ice:'congelamento',chain:'raio em cadeia'});
-function elemento(st,i,t){const[, ,k,v]=EL[i];st[k]=(st[k]||0)+(v?v*t:1)}
-function loja(cls){const tp=tipo(cls),[a,s,marca]=kit(cls),out=[];
- const add=(id,name,slot,t,price,st,col)=>out.push({id:cls+'_'+id,name,slot,cls,r:t-1,req:t,price,up:0,col:col||COR[t-1],st});
- EL.forEach(([n,col],i)=>{for(const t of[1,2,3,4,5]){const st={[tp]:.07*(1+t*1.5)};elemento(st,i,t);add('a'+i+t,`${a} de ${n} ${R[t-1]}`,'arma',t,160+130*t*t,st,col)}
-  for(const t of[1,3,5]){const st={[tp]:.04*(1+t)};elemento(st,i,t*.6);add('s'+i+t,`${s} de ${n} ${R[t-1]}`,'secundaria',t,110+90*t*t,st,col)}
-  for(const[slot,base]of[['anel',PECA[tp].anel],['amuleto',PECA[tp].amuleto]])for(const t of[2,4]){const st={[tp]:.03*t};elemento(st,i,t*.7);add(slot+i+t,`${base} de ${n} ${R[t-1]}`,slot,t,140+100*t*t,st,col)}});
- for(const slot in PECA[tp]){let m=SL[slot][1];if(m=='dmg')m=tp;for(let t=1;t<=5;t++){const nome=`${PECA[tp][slot]} ${marca} ${R[t-1]}`;
-   add(slot+t,nome,slot,t,50+95*t*t,{[m]:(BASEV[m]||BASEV.dmg)*(1+t*.8),...(m==tp?{}:{[tp]:.022*t})})}}
+const R=['I','II','III','IV','V','VI','VII'],COR=[0x9a6a3a,0x9aa6b8,0x6fd0ff,0xb46bff,0xffa82a,0xff74cc,0xff4a3a];
+// nível do personagem para vestir cada raridade e quantos atributos extras ela traz
+const NVR=[1,4,8,13,19,26,33],EXTRAS=[0,1,1,2,2,3,3];
+// atributos de cada espaço: o primeiro é o principal, os outros entram nessa ordem conforme a raridade sobe
+const ATR={fis:{arma:'fis critd pen forca',secundaria:'fis critd as prec',elmo:'hp prec rfis forca',armadura:'def rfis hp forca',calcas:'hp rfis spd def',botas:'spd as prec rfis',luvas:'as critd forca prec',escudo:'def rfis hp rele',anel:'crit critd pen forca',amuleto:'cdr pen crit hp',reliquia:'regen ls hp forca',cinto:'hp forca def rfis',pulseira:'as pen crit forca',brinco:'crit prec critd spd'},
+mag:{arma:'mag critd pen int',secundaria:'mag mreg cdr int',elmo:'hp int mreg rele',armadura:'def rele int hp',calcas:'hp mreg rele def',botas:'spd cdr mreg rele',luvas:'as critd int mreg',escudo:'def rele hp mreg',anel:'crit critd int pen',amuleto:'cdr pen int crit',reliquia:'regen mreg cdr int',cinto:'hp int rele mreg',pulseira:'as pen int crit',brinco:'crit int critd cdr'}};
+Object.assign(SN,{fis:'dano físico',mag:'poder mágico',poison:'veneno',stun:'atordoamento',fire:'queimadura',ice:'congelamento',chain:'raio em cadeia'});
+function elemento(st,i,t){const[, ,k,v]=EL[i];st[k]=(st[k]||0)+(v?v*t:.3+.2*t)}
+// catálogo da classe: id próprio, sete raridades (I a VII). É a única fonte do Ferreiro, do Shopping e do que cai dos inimigos
+const pronto={};
+function loja(cls){if(pronto[cls])return pronto[cls];const tp=tipo(cls),[a,s,marca]=kit(cls),out=pronto[cls]=[],N=[1,2,3,4,5,6,7];
+ const add=(id,name,slot,t,price,st,el)=>{for(const k of ATR[tp][slot].split(' ').slice(1,1+EXTRAS[t-1]))st[k]=(st[k]||0)+BASEV[k]*(.4+.3*t);
+  const it={id:cls+'_'+id,name:`${name} ${R[t-1]}`,slot,cls,r:t-1,req:t,nv:NVR[t-1],price,up:0,col:el==null?COR[t-1]:EL[el][1],st};if(el!=null)it.el=el;out.push(it)};
+ EL.forEach(([n],i)=>{for(const t of N){const st={[tp]:.07*(1+t*1.5)},s2={[tp]:.04*(1+t)};elemento(st,i,t);elemento(s2,i,t*.6);add('a'+i+t,`${a} de ${n}`,'arma',t,160+130*t*t,st,i);add('s'+i+t,`${s} de ${n}`,'secundaria',t,110+90*t*t,s2,i)}
+  // anéis e amuletos elementais: um pouco menos do principal em troca do elemento
+  for(const slot of['anel','amuleto'])for(const t of[2,4,6]){const m=SL[slot][1],st={[m]:BASEV[m]*(1+t*.8)*.7,[tp]:.022*t};elemento(st,i,t*.35);add(slot+i+t,`${PECA[tp][slot]} de ${n}`,slot,t,140+100*t*t,st,i)}});
+ for(const slot in PECA[tp]){const m=SL[slot][1];for(const t of N)add(slot+t,`${PECA[tp][slot]} ${marca}`,slot,t,50+95*t*t,{[m]:BASEV[m]*(1+t*.8),[tp]:.022*t})}
  return out}
+const copia=it=>({...it,st:{...it.st}});
 function converte(it,cls){if(!it)return;it.cls=it.cls||cls;if(it.st.dmg){it.st[tipo(it.cls)]=(it.st[tipo(it.cls)]||0)+it.st.dmg;delete it.st.dmg}}
-// drops: sempre da classe atual, com mais chance de elemento
-const mk0=makeItem;makeItem=function(min,unico){const it=mk0(min,unico),cls=S.cls,tp=tipo(cls),[a,s,marca]=kit(cls);delete it.st.fire;delete it.st.ice;converte(it,cls);
- const arma=it.slot=='arma'||it.slot=='secundaria';if(arma&&!it.st[tp])it.st[tp]=.07*FORCA[it.r];
- let en='';if(Math.random()<(arma?.75:.3)){const i=Math.random()*EL.length|0;elemento(it.st,i,1+it.r*(arma?1:.5));en=' de '+EL[i][0];it.col=EL[i][1]}
- const base=it.slot=='arma'?a:it.slot=='secundaria'?s:PECA[tp][it.slot];
- it.name=it.r==UNI?`${it.name}, ${a} ${marca}`:`${base}${en} ${arma?SUF[it.r]:marca}`;return it};
+window.ARSENAL={tipo,kit,EL,PECA,ATR,NVR,catalogo:loja,copia};
 const B9=B;B=function(k){return k=='dmg'?B9('dmg')+B9(tipo(S.cls)):B9(k)};
 const ORIG=SHOP.slice(),l0=load;load=function(d){SHOP.splice(0,SHOP.length,...ORIG);l0(d);[...S.bag,...Object.values(S.gear)].forEach(it=>converte(it,S.cls));SHOP.splice(0,SHOP.length,...loja(S.cls))};
 const st0=strike;strike=function(e,m,w,c){if(!e.dead){const p=B('poison'),a=B('stun');if(p)e.veneno={t:3,d:power()*p};if(a&&!e.boss&&Math.random()<Math.min(.35,a))e.stun=Math.max(e.stun||0,.8)}st0(e,m,w,c)};
@@ -1863,7 +1866,7 @@ for(const k in LORE)LORE[k]=LORE[k].replace('|',` · dano ${tipo(k)=='mag'?'mág
 update=function(dt){passo(dt);if(!coRoom||!playing||!S)return;
  if(coGuest()){for(const e of enemies){if(e.dead)continue;
    let d=0;
-   if(e.burn>0){d+=power()*.25*Math.min(dt,e.burn);e.burn-=dt}
+   if(e.burn>0){d+=power()*.25*forcaEl('fire')*Math.min(dt,e.burn);e.burn-=dt}
    if(e.veneno&&e.veneno.t>0){d+=e.veneno.d*Math.min(dt,e.veneno.t);e.veneno.t-=dt}
    if(d){e.dot=(e.dot||0)+d;e.dotT=(e.dotT||0)+dt}
    if(e.dot&&(e.dotT>=.5||!d)){const v=e.dot;e.dot=e.dotT=0;hit(e,v)}}return}
@@ -3209,7 +3212,7 @@ function habilidades(e,alvo,dt){const t=e.t,k=e.hp/e.max;if(!e.hc){e.l=t.hab;e.h
  for(let i=0;i<e.l.length;i++)if(e.hc[i]<=0){const[n,rec,o]=e.l[i],antes=e.conj;e.conj=.55;let usou;try{usou=HAB[n](e,{x:alvo.x,z:alvo.z,d:alvo.d},o||{})}catch(err){console.error(err)}
   if(usou===false){e.conj=antes;continue}e.hc[i]=rec*(e.furia?.85:1);e.gc=Math.max(e.furia?1.3:1.8,e.conj);e.m.userData.swing=.3;e.m.rotation.y=Math.atan2(alvo.x-e.m.position.x,alvo.z-e.m.position.z);return}}
 // a base inimiga se defende de quem chega perto
-function defendeBase(e,dt,jog){const b=MAPA.bases[e.rota],p=e.m.position;p.set(b.x,0,b.z);e.m.rotation.set(0,0,0);e.cd-=dt;if(e.burn>0){e.burn-=dt;hit(e,power()*.25*dt)}if(e.dead||e.cd>0)return;const a=jogadorPerto(jog,p);if(!a||a.d>24)return;e.cd=2.8;const c={1:0xff8a2a,2:0xff3a1a,3:0x7dff8a}[e.rota];
+function defendeBase(e,dt,jog){const b=MAPA.bases[e.rota],p=e.m.position;p.set(b.x,0,b.z);e.m.rotation.set(0,0,0);e.cd-=dt;if(e.burn>0){e.burn-=dt;hit(e,power()*.25*forcaEl('fire')*dt)}if(e.dead||e.cd>0)return;const a=jogadorPerto(jog,p);if(!a||a.d>24)return;e.cd=2.8;const c={1:0xff8a2a,2:0xff3a1a,3:0x7dff8a}[e.rota];
  for(const j of jog)if(Math.hypot(j.x-p.x,j.z-p.z)<24)golpe({k:'circulo',x:j.x,z:j.z,r:2.4,t:1.1,d:danoDe(e),c});golpe({k:'projetil',x:p.x,z:p.z,a:Math.atan2(a.x-p.x,a.z-p.z),l:13,r:24,t:.5,d:danoDe(e)*.8,c})}
 function nasceBase(r){if(enemies.some(e=>e.t.base))return;queue.unshift('fortaleza@'+r);spawn();const e=enemies[enemies.length-1],b=MAPA.bases[r];e.rota=r;e.m.position.set(b.x,0,b.z);
  for(let i=0;i<6;i++){queue.unshift(tipoDoPovo(r,S.wave,i)+'@'+r);spawn();const g=enemies[enemies.length-1],a=-.9+i*.36+GIRO[r];g.posto={x:b.x+Math.sin(a)*10.8,z:b.z+Math.cos(a)*10.8};g.m.position.set(g.posto.x,0,g.posto.z)}}
@@ -3471,7 +3474,7 @@ const FXB=window.FXB,EL=FXB.EL;
 function contexto(g,cls,i,at,m,r,real){const[name,,,,o]=SK[cls][i],M=motivo(name),el=elDe(name,cls),pal=FXB.PAL[el],f=forma(cls,i),C={f:f.f,g:real?()=>hero:()=>g,cls,i,nome:name,o,at,m,r,n:o.n||1,M,el,pal,cor:M.col=='#ffd23f'||ELX[name]?pal[1]:M.col,real,q:f.q,afetou:new Set(),soma:new Map()};
  C.num=hexN(C.cor);C.pn=pal.map(hexN);C.p=()=>C.g().position;const P=C.p();
  C.perto=(p,d)=>near(new THREE.Vector3(p.x,0,p.z),d).sort((a,b)=>dXZ(a.m.position,p)-dXZ(b.m.position,p));
- C.bate=(e,f=1,w)=>{if(!real||e.dead)return;strike(e,m*f,w||C.q.w||'',C.cor);const q=C.soma.get(e)||0;C.soma.set(e,q+f);if(!C.afetou.has(e)&&(M.fx!='empurra'||q+f>.98)){C.afetou.add(e);afeta(e,M,C.centro||P)}if(o.slow&&!e.dead)e.slow=Math.max(e.slow||0,4)};
+ C.bate=(e,f=1,w)=>{if(!real||e.dead)return;golpeHab=true;try{strike(e,m*f,w||C.q.w||'',C.cor)}finally{golpeHab=false}const q=C.soma.get(e)||0;C.soma.set(e,q+f);if(!C.afetou.has(e)&&(M.fx!='empurra'||q+f>.98)){C.afetou.add(e);afeta(e,M,C.centro||P)}if(o.slow&&!e.dead)e.slow=Math.max(e.slow||0,4)};
  C.area=(p,d,f=1,w)=>C.perto(p,d).forEach(e=>C.bate(e,f,w));
  C.uma=(s,l,f=1,w)=>{for(const e of l)if(!s.has(e)){s.add(e);C.bate(e,f,w)}};
  const alvo=at?null:C.perto(P,Math.max(r,9))[0];C.alvo=alvo;C.ang=at&&dXZ(at,P)>.3?rumo2(P,at):alvo?rumo2(P,alvo.m.position):C.g().rotation.y;if(real)hero.rotation.y=C.ang;
@@ -3651,7 +3654,7 @@ window.golpeBasico=function(n,l,t,c){const cls=S.cls,R=c.range,cor=COMBO[cls][0]
  como('out',()=>{const o=SK[f.c][i][4],at=o.aim?new THREE.Vector3(x,0,z):null;if(longe){f.a=Math.atan2(x-de.x,z-de.z);f.m.rotation.y=f.a;f.olha=performance.now()+300}const C=contexto(f.m,f.c,i,at,0,o.r||4,false);C.rank=0;pop(de,'burst',C.nome,C.cor,3.2,.7,3.6);FORMAS[C.f](C)})}}
 // escudo na tela
 {const d=document.createElement('div');d.id='esc';d.style.cssText='position:absolute;left:218px;top:33px;color:#bfe6ff;font:bold 11px sans-serif;text-shadow:0 1px 2px #000;pointer-events:none';$('g').append(d);const a=ui;ui=function(){a();const t=escudo>0?`🛡️ ${Math.ceil(escudo)}`:'';if(d.textContent!==t)d.textContent=t}}
-window.COMBATE={TAB,FORMAS,COMBO,forma,passoDe,get acoes(){return acoes},get escudo(){return escudo},get fila(){return fila}};
+window.COMBATE={TAB,FORMAS,COMBO,forma,passoDe,daEscudo,get acoes(){return acoes},get escudo(){return escudo},get fila(){return fila}};
 // ===== arte de cada habilidade: ícone, splash art e ficha =====
 const PI=Math.PI,CONT='#14101c',ARMAT={great:'espadao',bow:'arco',staff:'cajado',dagger:'faca',sword:'espada',rifle:'rifle',axe:'machado',scythe:'foice',hammer:'martelo',fist:'punho'};
 // categoria: [nome, cor da moldura, desenho da marca]
@@ -3832,6 +3835,178 @@ function painelHab(){const v=inv.querySelector('.hab .lst'),y=v?v.scrollTop:0;fr
 {const a=detail;detail=function(k){a(k);const t=SK[k].map(s=>s[1]+' '+s[0]).join(', '),p=[...$('menu').querySelectorAll('p')].find(p=>p.textContent==t);if(p){p.className='habs';p.innerHTML=SK[k].map((s,i)=>`<span><img src="${icone(k,i)}" alt="">${s[0]}</span>`).join('')}}}
 Object.assign(window.COMBATE,{icone,splash,ficha,categoria,painelHab,TRACO});
 })();
+</script>
+<style>
+#saque{position:absolute;right:6px;top:126px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none;z-index:4;max-width:250px}
+#saque>div{display:flex;gap:6px;align-items:center;background:#14101ce0;color:#f4ecdc;border-left:4px solid;border-radius:6px;padding:3px 8px 3px 4px;font-size:12px;line-height:1.15;animation:sq .3s ease-out}#saque img{width:28px;height:28px;border-radius:4px}#saque small{display:block;font-size:10px;opacity:.85}#saque.some{opacity:0}
+@keyframes sq{from{transform:translateX(60px);opacity:0}}@media(prefers-reduced-motion:reduce){#saque>div{animation:none}}
+</style>
+<script>
+// ===== RPG: atributos, drop e Únicos =====
+// ligado enquanto uma habilidade (e não o ataque básico) está batendo
+var golpeHab=false;
+const sorte=l=>l[Math.random()*l.length|0];
+// ---------- o que cada atributo novo faz ----------
+// Força e Inteligência rendem dano e mais vida ou energia; Precisão rende crítico e alcance
+{const a=B,mag=()=>ARSENAL.tipo(S.cls)=='mag';B=function(k){const v=a(k);switch(k){
+ case'dmg':return v+.6*a(mag()?'int':'forca');case'hp':return mag()?v:v+.5*a('forca');case'mana':return mag()?v+90*a('int'):v;
+ case'crit':return v+.4*a('prec');case'alc':return v+.5*a('prec');case'mreg':return v+(ATV.has('canal')?.8:0);
+ case'rfis':case'rele':return Math.min(.4,v+(ATV.has('pele')?.03:0));case'pen':return Math.min(.6,v)}return v}}
+// penetração: ignora parte da resistência do inimigo e fere mais quem tem couraça (com nome, elite, minichefe e chefe)
+function furaRes(e){const r=(e.t.res||{})[CLASSES[S.cls].atk]||1,p=B('pen');return(r<1?r+(1-r)*Math.min(1,p*1.6):r)*(p&&(e.boss||e.t.uni||e.t.elite||e.champ)?1+.5*p:1)}
+// quanto a queimadura e a lentidão dos itens rendem: 1 = como sempre foi
+const forcaEl=k=>Math.max(1,.8+.2*Math.min(4,B(k)))*(ATV.has('bencao')?1.12:1);
+// valor de uma unidade de cada atributo, para comparar itens do mesmo espaço
+const VALE={...BASEV,fis:.07,mag:.07,chain:.1,poison:.08,stun:.04,fire:.3,ice:.3,inv:.07,area:.05,alc:.05,mana:15};
+const poderItem=it=>Object.entries(it.st).reduce((s,[k,v])=>s+v/(VALE[k]||.05),0)*(1+.1*(it.up||0));
+// ---------- propriedades: a partir do Épico, conforme a raridade e o tipo de peça. Duas iguais não somam ----------
+const PROP={eco_r:['Eco Rúnico','Golpes têm 8% de chance de se repetir com 40% da força'],pele:['Pele Rúnica','+3% de resistência física e elemental'],canal:['Canal Rúnico','+0,8 de energia por segundo'],
+impeto:['Ímpeto','Cada inimigo caído por perto dá +3% de dano por 6 s, até 5 vezes'],folego:['Último Fôlego','Com menos de 30% da vida, recebe 15% menos dano'],foco:['Concentração','Habilidades causam 8% mais dano'],
+heranca:['Herança','A cada 8 golpes, o próximo causa +80%'],juramento:['Juramento dos Antigos','Ao ser ferido, devolve 40% do seu dano a quem está a até 4 m, no máximo uma vez por segundo'],sangue:['Sangue dos Antigos','Depois de 4 s sem ser ferido, recupera 2% da vida por segundo'],
+furia:['Fúria dos Deuses','Críticos têm 20% de chance de explodir: 35% do dano a até 3 m'],divino:['Escudo Divino','A cada 25 s, absorve um golpe por inteiro'],bencao:['Bênção Divina','+12% de dano elemental']},
+PROPR={3:{A:'eco_r',D:'pele',C:'canal'},4:{A:'impeto',D:'folego',C:'foco'},5:{A:'heranca',D:'juramento',C:'sangue'},6:{A:'furia',D:'divino',C:'bencao'}};
+const grupoDe=s=>s=='arma'||s=='secundaria'?'A':CAT.Defesa.includes(s)||s=='cinto'?'D':'C';
+const propDe=it=>it.uid||(PROPR[it.r]||{})[grupoDe(it.slot)];
+// ---------- itens Únicos: um chefe certo para cada um. T = dano da classe, F = Força ou Inteligência ----------
+// n nome, s espaço, de chefe, nv nível, c cor, st atributos (com alguns que nenhum item comum tem), p passiva, h história
+const SINGULAR={
+colosso:{n:'Cintura do Colosso',s:'cinto',de:'c10_1',nv:8,c:0x8fb04a,st:{hp:.5,T:.18,F:.08,def:.05,rfis:.05},p:['Peso do Colosso','Nenhum golpe sozinho tira mais de 25% da sua vida'],h:'Hargra a ganhou numa queda de braço com uma colina. A colina ainda reclama.'},
+pulso:{n:'Pulso do Dragão',s:'pulseira',de:'c10_2',nv:8,c:0xff5a1a,st:{as:.32,T:.18,crit:.05,F:.08,fire:1},p:['Sopro do Dragão','A cada 6 golpes, um sopro de fogo à frente causa 120% do seu dano e queima'],h:'Cinábria jurava que o bracelete respirava. Encoste o ouvido: ela não mentia.'},
+portao:{n:'Portão Eterno',s:'escudo',de:'c10_3',nv:8,c:0xe4dcc4,st:{def:.2,T:.18,hp:.2,rfis:.07,rele:.05},p:['Portão de Luz','Em combate, a cada 12 s ergue um escudo de 12% da sua vida'],h:'Era a porta de um castelo que já não existe. Sir Valdumar nunca deixou ninguém passar por ela.'},
+coracao:{n:'Coração da Muralha',s:'armadura',de:'s20',nv:15,c:0xa9824f,st:{def:.2,T:.2,hp:.25,rfis:.08,rele:.08},p:['Pedra Viva','Na vila ou a até 6 m das Muralhas, recebe 20% menos dano'],h:'Urgam carregava no peito uma pedra que batia. Ela escolheu outro lado para defender.'},
+laco:{n:'Laço do Mundo',s:'cinto',de:'s20',nv:15,c:0x6ee0b0,st:{hp:.5,T:.2,inv:.25,def:.05,rfis:.05},p:['Laço dos Povos','Cada aliado a até 12 m, até 5, dá +4% de dano e 2% menos dano recebido'],h:'Três povos deram um fio cada um. Foi a última coisa em que concordaram.'},
+algema:{n:'Algema do Tempo',s:'pulseira',de:'s30',nv:22,c:0x8fd0ff,st:{as:.32,T:.2,cdr:.1,spd:.05,mreg:.7},p:['Tempo Roubado','Cada inimigo caído por perto tira 0,5 s das recargas, e 15% das habilidades quase não têm recarga'],h:'Ossarion a usava para lembrar que toda colheita tem hora. Agora a hora é sua.'},
+sussurro:{n:'Sussurro Final',s:'secundaria',de:'s30',nv:22,c:0x9b4dff,st:{T:.38,critd:.2,crit:.08,ls:.02,cdr:.06},p:['Sentença','Golpes em quem tem menos de 20% da vida (10% nos chefes) causam o dobro'],h:'Diz uma única palavra, sempre a última que o inimigo escuta.'},
+passos:{n:'Passos do Titã',s:'calcas',de:'b40_1',nv:28,c:0x5f8ba3,st:{hp:.5,T:.2,rfis:.06,spd:.05,regen:.006},p:['Chão Firme','A até 15 m do núcleo, causa 10% mais dano e recupera 1% da vida por segundo'],h:'Mói queria a perna esquerda, Remói a direita. Brigaram tanto que ninguém as vestiu.'},
+aladas:{n:'Aladas da Aurora',s:'botas',de:'b40_2',nv:28,c:0xffe9a0,st:{spd:.2,T:.2,as:.12,alc:.15,rele:.05},p:['Voo da Aurora','A esquiva recarrega 40% mais rápido e abre um clarão: 80% do seu dano a até 3 m'],h:'Feitas com as penas que Brontéia perdeu ao nascer pela primeira vez.'},
+fenix:{n:'Lágrima da Fênix',s:'amuleto',de:'b40_2',nv:28,c:0xff8a1a,st:{cdr:.2,T:.2,regen:.01,hp:.18,rele:.05},p:['Das Cinzas','Uma vez por wave, em vez de cair, volta com 50% da vida e queima quem está a até 5 m'],h:'Brontéia chorou uma vez só. Foi o bastante para nunca mais morrer direito.'},
+serpente:{n:'Serpente Primordial',s:'cinto',de:'b40_3',nv:28,c:0x7ddc4a,st:{hp:.5,T:.2,poison:.15,ls:.015,pen:.08},p:['Veneno Primordial','Todo golpe envenena: 20% do seu dano por segundo, por 3 s'],h:'Sepulcra a criou desde o ovo. O cinto ainda troca de pele na lua nova.'},
+lua:{n:'Sussurro da Lua',s:'brinco',de:'b40_3',nv:28,c:0xcfe0ff,st:{crit:.16,T:.2,critd:.25,prec:.07,spd:.04},p:['Lua Cheia','A cada 8 s, o próximo golpe é um crítico certo e 50% mais forte'],h:'Um fio da teia mais fina, com um pedaço de lua preso na ponta.'},
+aro:{n:'Aro da Eternidade',s:'pulseira',de:'s50a',nv:34,c:0xffb0e0,st:{as:.32,T:.2,mreg:1,mana:40,cdr:.08},p:['Fluxo Eterno','Habilidades gastam 25% menos energia'],h:'Não tem começo nem fim. Ashkaroth passou mil anos procurando a emenda.'},
+clarao:{n:'Lágrima do Sol',s:'brinco',de:'s50a',nv:34,c:0xffd447,st:{crit:.16,T:.2,chain:.1,critd:.15,rele:.05},p:['Clarão Solar','Críticos soltam um clarão: 30% do dano a até 3 m, no máximo um por segundo'],h:'Caiu do céu no dia em que a Muralha de Cinzas tapou o sol.'},
+tomo:{n:'Tomo da Sabedoria Perdida',s:'reliquia',de:'s50b',nv:34,c:0xd9c6ec,st:{regen:.016,T:.2,cdr:.1,area:.12,mreg:.9},p:['Página Perdida','Cada habilidade usada aumenta o dano das habilidades em 4% por 10 s, até 5 vezes'],h:'Zhurael arrancou a última página para ninguém saber o final. O final é você.'},
+maos:{n:'Mãos do Destino',s:'luvas',de:'l1',nv:22,c:0xd81a24,st:{as:.32,T:.2,critd:.22,crit:.06,F:.08},p:['Destino Selado','A cada 4 golpes seguidos no mesmo alvo, o próximo causa +150%'],h:'Raknar esmagou com elas a coroa de onze reis. Faltava a dele.'},
+ecos:{n:'Eco das Estrelas',s:'brinco',de:'l3',nv:30,c:0xa0e8ff,st:{crit:.16,T:.2,area:.12,cdr:.08,prec:.07},p:['Estrela Cadente','Ao usar uma habilidade, uma estrela cai no inimigo mais perto: 150% do seu dano a até 3 m, a cada 3 s'],h:'Morwenn o usava no baile para ouvir as estrelas. Elas pediam para sair dali.'},
+fim:{n:'Fim da Vigília',s:'arma',de:'final',nv:38,c:0xfff2b0,st:{T:.95,ls:.03,critd:.25,area:.15,pen:.1,F:.1},p:['Última Luz','A cada 10 inimigos caídos por perto, uma onda de luz causa 250% do seu dano a até 9 m'],h:'Forjada para a noite em que ninguém mais precisasse ficar de guarda. Essa noite é hoje.'},
+coroa:{n:'Coroa do Último Rei',s:'elmo',de:'final',nv:38,c:0xe8b840,st:{hp:.5,T:.22,F:.1,inv:.25,rele:.06},p:['Presença do Rei','Com inimigos comuns a até 6 m, recebe 12% menos dano, e eles sofrem 12% mais'],h:'Vorghast juntou três coroas numa só. Pesa menos do que ele dizia.'},
+primeiro:{n:'Anel do Primeiro Sol',s:'anel',de:'final',nv:38,c:0xffa82a,st:{crit:.16,T:.22,critd:.18,regen:.006,area:.08},p:['Primeira Luz','Começa cada wave com um escudo de 30% da vida por 40 s; enquanto houver escudo, causa 15% mais dano'],h:'O sol nasceu dentro dele antes de nascer no céu.'}};
+for(const u in SINGULAR)PROP[u]=SINGULAR[u].p;
+function criaUnico(u){const D=SINGULAR[u],t=ARSENAL.tipo(S.cls),st={};for(const k in D.st)st[k=='T'?t:k=='F'?(t=='mag'?'int':'forca'):k]=D.st[k];return{id:'u_'+u,uid:u,name:D.n,slot:D.s,cls:S.cls,r:UNI,req:8,nv:D.nv,price:9000,up:0,col:D.c,st}}
+// ---------- tabela central de drop ----------
+// item: chance por inimigo. peso: Comum a Mítico; cada degrau rende um pouco mais por wave (sobe). O que passa do limite da Base sai da conta
+const DROP={sobe:.006,bonus:.35,
+ comum:{n:'inimigos comuns',item:.035,peso:[55,25,12,5,2,.8,.2]},
+ nome:{n:'inimigos com nome',item:.05,peso:[46,28,15,7,2.8,.9,.3]},
+ elite:{n:'inimigos de elite',item:.3,peso:[25,30,25,13,5,1.6,.4]},
+ mini:{n:'minichefes',item:1,peso:[8,17,28,27,14,4.5,1.5]},
+ chefe:{n:'chefes',item:1,peso:[0,8,22,32,25,9,4]},
+ gigante:{n:'chefes de desafio',item:1,peso:[0,0,10,28,34,18,10]}};
+// o que cada chefe carrega, conforme quem ele é. s: espaços preferidos, el: elemento, uni: Únicos dele, ch: chance de Único
+const CHEFIA={m5_1:{s:['botas','calcas','luvas'],el:4},m5_2:{s:['arma','anel'],el:0},m5_3:{s:['secundaria','reliquia'],el:7},m15_1:{s:['luvas','amuleto'],el:2},m15_2:{s:['amuleto','arma'],el:3},m15_3:{s:['calcas','secundaria'],el:7},
+m25_1:{s:['elmo','armadura'],el:4},m25_2:{s:['arma','secundaria'],el:5},m25_3:{s:['elmo','escudo'],el:7},m35_1:{s:['botas','calcas'],el:5},m35_2:{s:['anel','amuleto'],el:0},m35_3:{s:['botas','reliquia'],el:1},
+b45_1:{s:['escudo','botas'],el:2},b45_2:{s:['secundaria','luvas'],el:3},b45_3:{s:['brinco','reliquia'],el:6},g1:{s:['luvas','escudo'],el:4},g2:{s:['arma','anel'],el:0},g3:{s:['reliquia','amuleto'],el:6},g4:{s:['secundaria','brinco'],el:7},
+c10_1:{s:['cinto','arma'],el:4,uni:['colosso'],ch:.14},c10_2:{s:['pulseira','arma'],el:0,uni:['pulso'],ch:.14},c10_3:{s:['escudo','armadura'],el:7,uni:['portao'],ch:.14},
+b40_1:{s:['calcas','elmo'],el:4,uni:['passos'],ch:.14},b40_2:{s:['botas','amuleto'],el:0,uni:['aladas','fenix'],ch:.16},b40_3:{s:['brinco','cinto'],el:3,uni:['serpente','lua'],ch:.16},
+s20:{s:['armadura','cinto'],el:4,uni:['coracao','laco'],ch:.6},s30:{s:['secundaria','pulseira'],el:7,uni:['algema','sussurro'],ch:.6},s50a:{s:['pulseira','escudo'],el:0,uni:['aro','clarao'],ch:.6},s50b:{s:['reliquia','anel'],el:7,uni:['tomo'],ch:.6},
+l1:{s:['luvas','arma'],el:4,uni:['maos'],ch:1},l3:{s:['brinco','amuleto'],el:1,uni:['ecos'],ch:1},final:{s:['elmo','arma','anel'],uni:['fim','coroa','primeiro'],ch:1}};
+function catInim(e){const c=e.t.chefe;if(c)return/^(s\d|l\d|final)/.test(c)?'gigante':/^(c10|b40)/.test(c)?'chefe':'mini';if(e.t.base||e.mini||e.t==ENEMY.chefe)return'mini';return e.t.elite||e.champ?'elite':e.t.uni?'nome':'comum'}
+// chance de cada raridade, de Comum a Mítico, para uma categoria. Não depende de quantos estão na sala
+function chancesDrop(cat,w=S.wave,topo=maxRar()){const v=DROP[cat].peso.map((p,r)=>r>topo?0:p*Math.pow(1+DROP.sobe*Math.min(60,w-1),r)),s=v.reduce((a,b)=>a+b,0);if(!s)v[topo]=1;return v.map(x=>x/(s||1))}
+function rolaRar(cat,w){let q=Math.random();const v=chancesDrop(cat,w);for(let r=0;r<7;r++)if(v[r]&&(q-=v[r])<0)return r;return maxRar()}
+// item real do catálogo da classe, na raridade pedida; espaço e elemento são preferências
+makeItem=function(r,slots,el){const l=ARSENAL.catalogo(S.cls).filter(i=>i.r==Math.min(r,MITICO)),esp=sorte(slots||Object.keys(SL)),c=l.filter(i=>i.slot==esp),ce=c.filter(i=>i.el===el),it=ARSENAL.copia(sorte(el!=null&&ce.length?ce:c));
+ // do Raro em diante: conjunto e, às vezes, um bônus pequeno (nunca o bastante para passar à frente da raridade seguinte)
+ if(it.r>=2){it.set=sorte(Object.keys(SETS));if(Math.random()<DROP.bonus){const k=it.bx=sorte(ARSENAL.tipo(S.cls)=='mag'?['int','mreg','cdr','crit','critd','pen','rele','hp']:['forca','as','crit','critd','pen','prec','rfis','hp']);it.st[k]=(it.st[k]||0)+BASEV[k]*.5}}
+ return it};
+const POVO_EL={1:[4,3,5],2:[0,7,2],3:[1,7,6]};
+function itemDe(e,cat){const c=CHEFIA[e.t.chefe],p=POVO_EL[e.t.uni?String(typeOf(e))[1]:e.rota];
+ return makeItem(rolaRar(cat),c&&Math.random()<.75?c.s:null,c?Math.random()<.8?c.el:null:p&&Math.random()<.7?sorte(p):null)}
+// Únicos do chefe que o jogador ainda não tem. O último chefe sempre entrega a arma dele
+function unicosDe(ch){const c=CHEFIA[ch];if(!c||!c.uni)return[];const tenho=new Set([...S.bag,...Object.values(S.gear)].map(i=>i.uid)),l=c.uni.filter(u=>!tenho.has(u));
+ return ch=='final'?l.filter(u=>u=='fim'||Math.random()<.5):l.length&&Math.random()<c.ch?[sorte(l)]:[]}
+function saque(e){const cat=catInim(e),M=S.mat,p=e.m&&e.m.position,x=Math.random(),chefe=e.t.chefe;
+ if(chefe||e.t==ENEMY.chefe){M.pedra+=5;M.essencia+=10;if(Math.random()<.5)daRuna(Math.random()<.2?3:2)}
+ else{if(x<.3)M.ferro+=1+(cat=='elite'?3:0);if(x>.85)M.essencia+=1;if(Math.random()<(cat=='elite'?.2:.01))M.pedra+=1}
+ const og=chefe?`b|${chefe}|${S.wave}`:`i|${cat}|${S.wave}`;
+ if(Math.random()<DROP[cat].item)give(itemDe(e,cat),og,p);
+ for(const u of unicosDe(chefe))give(criaUnico(u),og,p);
+ aoCair(e)}
+// cada jogador rola o próprio saque. No coop o host anuncia quem morreu, e cada morte vale uma vez só por jogador, mesmo que o aviso se repita
+let mortes=[],pagos=new Set(),chegou=false;
+loot=function(e){if(coRole=='h'&&e.id)mortes.push([e.id,coK.indexOf(typeOf(e)),e.mini?2:e.champ?1:0,performance.now()]);saque(e)};
+{const a=window.coExtraPacote;window.coExtraPacote=me=>{a(me);if(coRole!='h')return;const n=performance.now();mortes=mortes.filter(m=>n-m[3]<4000);me.mo=mortes.map(m=>m.slice(0,3).map(v=>v.toString(36)).join('.')).join(',')}}
+{const a=coApply;coApply=function(h){if(typeof h.mo=='string'){for(const r of h.mo.split(',')){if(!r)continue;const[id,k,c]=r.split('.').map(v=>parseInt(v,36)),q=h.u+':'+id,t=ENEMY[coK[k]];if(pagos.has(q)||!t)continue;pagos.add(q);
+  // mortes de antes de entrar na sala não contam
+  if(!chegou)continue;const e=enemies.find(o=>o.id==id);saque({t,champ:c>0,mini:c==2,rota:e&&e.rota,m:e&&e.m})}chegou=true}a(h)}}
+{const a=coStart;coStart=function(...q){mortes=[];pagos=new Set();chegou=false;return a(...q)}}
+// ---------- receber um item: aviso com a cor da raridade e, do Épico em diante, uma coluna de luz onde caiu ----------
+const saqueUI=document.createElement('div');saqueUI.id='saque';$('g').append(saqueUI);
+function avisaItem(it,extra){const d=document.createElement('div');d.style.borderColor=RCOL[it.r];d.innerHTML=`<img src="${icon(it)}" alt=""><span><b style="color:${RCOL[it.r]}">${nm(it)}</b><small>${rsim(it.r,9)} ${RN[it.r]}${extra?' · '+extra:''}</small></span>`;saqueUI.append(d);while(saqueUI.children.length>3)saqueUI.firstChild.remove();setTimeout(()=>d.remove(),it.r>3?5500:3200)}
+// mochila cheia: o que é comum vira ouro; do Lendário em diante nunca se perde
+give=function(it,og,p){if(og)it.og=og;if(S.bag.length>=60&&it.r<4){const v=sell(it);S.gold+=v;return avisaItem(it,`mochila cheia, vendido por ${v}`)}
+ it.nw=1;S.bag.push(it);avisaItem(it,SL[it.slot][0]);if(it.r==UNI)msg(`✨ Item Único: ${it.name}!`,4);if(p&&it.r>2)luzDoSaque(p,it.r)};
+const GLUZ=new THREE.CylinderGeometry(.5,.6,1,14,1,true),TLUZ=(()=>{const c=document.createElement('canvas');c.width=2;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.6,'rgba(255,255,255,.55)');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,2,64);return new THREE.CanvasTexture(c)})();let luzes=[];
+function luzDoSaque(p,r){if(luzes.length>5)return;const m=new THREE.Mesh(GLUZ,new THREE.MeshBasicMaterial({color:RCOL[r],map:TLUZ,transparent:true,opacity:.75,depthWrite:false,side:2,toneMapped:false})),l=.4+.12*r,a=5+r;m.position.set(p.x,a/2,p.z);m.scale.set(l,a,l);m.renderOrder=3;scene.add(m);luzes.push({m,t:3,l});ring(p,1+.3*r,RCOL[r]);if(r>=UNI)snd('horn')}
+function moveLuzes(dt){if(luzes.length)luzes=luzes.filter(o=>{o.t-=dt;if(o.t<=0){scene.remove(o.m);o.m.material.dispose();return false}const k=Math.min(1,o.t/1.2);o.m.material.opacity=.75*k;o.m.scale.x=o.m.scale.z=o.l*(.6+.4*k);return true})}
+// ---------- textos da ficha: propriedade, origem e descrição ----------
+const FR={el:['O fogo preso ali dentro nunca esfria.','Solta um vapor gelado mesmo ao sol do meio-dia.','Estala de leve quando a chuva se aproxima.','Passou sete luas em seiva de víbora.','Tem o peso da montanha de onde saiu.','Canta baixinho quando corta o ar.','Brilha um pouco mais quando a noite aperta.','Bebe a luz em volta. Melhor não dormir perto.'],
+r:['Trabalho simples e honesto, de quem acabou de se alistar.','Obra de aprendiz caprichoso, com um ou outro acerto de mestre.','Os veteranos reconhecem esta marca de longe.','Runas antigas acendem quando a luta começa.','As tavernas já cantam os feitos de quem usou.','Herança de uma linhagem que não existe mais.','Dizem que os deuses sentiram falta desta peça.'],
+s:{elmo:'Protege a cabeça e deixa os olhos livres para a estrada.',armadura:'Aguenta a primeira pancada, que é a que importa.',calcas:'Firme no joelho, folga no passo.',botas:'Sola feita para as três estradas.',luvas:'Boa pegada, mesmo com a mão suada.',escudo:'Já parou flecha, pedra e uma cadeira.',anel:'Aperta de leve quando há perigo por perto.',amuleto:'Fica morno no peito antes de cada habilidade.',reliquia:'Ninguém lembra quem fez. Funciona, e isso basta.',cinto:'Segura a armadura e a coragem no lugar.',pulseira:'Marca no pulso o ritmo dos golpes.',brinco:'Sussurra onde o inimigo vai pisar.',arma:'Feita para quem não recua.',secundaria:'Para quando a primeira arma não basta.'}};
+const descrItem=it=>it.uid?SINGULAR[it.uid].h:`${it.el!=null?FR.el[it.el]:FR.s[it.slot]} ${FR.r[it.r]||''}`;
+const nomeChefe=k=>(ENEMY['c_'+k]||{}).n||'um chefe';
+function origemItem(it){const[o,x,w]=String(it.og||'').split('|');if(o=='f')return'Fabricado no Ferreiro';if(o=='c')return'Comprado no Shopping';if(o=='b')return`Derrubado por ${nomeChefe(x)} na wave ${w}`;if(o=='i')return`Caiu de ${(DROP[x]||{n:'inimigos'}).n} na wave ${w}`;
+ if(it.uid)return`Só cai de ${nomeChefe(SINGULAR[it.uid].de)}`;if(it.nv&&it.id)return grupoDe(it.slot)=='A'?'Ferreiro ou queda de inimigos':'Shopping ou queda de inimigos';return'Desconhecida: veio de antes do catálogo'}
+function fichaItem(it){const p=PROP[propDe(it)],nao=travaEquipar(it);return`${info(it)}${it.set?` · Conjunto ${it.set}`:''}${p?`<br><b style="color:${RCOL[it.r]}">✦ ${p[0]}</b>: ${p[1]}`:''}<br><small>${CLASSES[it.cls||S.cls].n} · <span${nao?' style="color:#ff8a7a"':''}>nível ${it.nv||1}</span> · ${origemItem(it)}</small><br><i style="opacity:.8">${descrItem(it)}</i>`}
+// ---------- propriedades e passivas em ação ----------
+let PSV;function zeraPSV(){PSV={t:0,r:{},chk:0,imp:0,impT:0,her:0,alvo:null,an:0,sopro:0,mortes:0,tomo:0,tomoT:0,sem:0,fenix:0,comp:0,run:false}}zeraPSV();
+// recarga interna: devolve true e começa a contar se já passou
+const rec=(k,s)=>(PSV.r[k]||0)<=PSV.t&&(PSV.r[k]=PSV.t+s,true);
+function reveste(){ATV=new Set();if(S)for(const it of Object.values(S.gear||{})){if(it.cls&&it.cls!=S.cls)continue;const p=propDe(it);if(p)ATV.add(p)}}
+const companhia=()=>{const P=hero.position,perto=m=>m.position.distanceTo(P)<12;return Math.min(5,allies.filter(a=>perto(a.m)).length+(window.coClones?coClones().filter(c=>perto(c.m)).length:0)+Object.values(coFig).filter(f=>f.m.visible&&perto(f.m)).length)};
+const naBase=d=>Math.hypot(hero.position.x,hero.position.z)<d;
+function explode(p,r,dano,menos,cor){const c=hex(cor);ring(p,r,cor);pop(p,'glow','',c,r*1.3,.3);for(const e of near(p,r))if(e!==menos)hit(e,dano)}
+function aoCritico(e,d){const p=e.m.position.clone();if(ATV.has('furia')&&Math.random()<.2&&rec('furia',.4))explode(p,3,d*.35,e,0xff4a3a);if(ATV.has('clarao')&&rec('clarao',1))explode(p,3,d*.3,e,0xffd447)}
+function soproDragao(e){const P=hero.position,a=Math.atan2(e.m.position.x-P.x,e.m.position.z-P.z);for(let i=1;i<4;i++)pop(new THREE.Vector3(P.x+Math.sin(a)*i*1.9,0,P.z+Math.cos(a)*i*1.9),'glow','','#ff6a1a',1.4+i*.7,.3);
+ for(const o of near(P,6.5)){const q=Math.atan2(o.m.position.x-P.x,o.m.position.z-P.z)-a;if(Math.cos(q)>.8){hit(o,power()*1.2);o.burn=Math.max(o.burn||0,2)}}}
+{const a=strike;strike=function(e,m=1,w,c){if(e.dead||!ATV.size)return a(e,m,w,c);const t=ATV,P=hero.position,p=e.m.position;let f=1;
+ if(PSV.impT>0)f+=.03*PSV.imp;if(golpeHab){if(t.has('foco'))f+=.08;if(PSV.tomoT>0)f+=.04*PSV.tomo}
+ if(t.has('heranca')&&++PSV.her>8){PSV.her=0;f+=.8}if(t.has('maos')){if(PSV.alvo!==e){PSV.alvo=e;PSV.an=0}if(++PSV.an>4){PSV.an=0;f+=1.5}}
+ if(t.has('coroa')&&!e.boss&&p.distanceTo(P)<6)f+=.12;if(t.has('passos')&&naBase(15))f+=.1;if(PSV.comp)f+=.04*PSV.comp;if(t.has('primeiro')&&COMBATE.escudo>0)f+=.15;
+ if(t.has('sussurro')&&e.hp<e.max*(e.boss?.1:.2))f+=1;if(t.has('lua')&&rec('lua',8)){critCerto=true;f+=.5}
+ try{a(e,m*f,w,c)}finally{critCerto=false}
+ if(t.has('pulso')&&++PSV.sopro>=6&&rec('pulso',1.5)){PSV.sopro=0;soproDragao(e)}if(e.dead)return;
+ if(t.has('serpente')){const d=power()*.2;e.veneno={t:3,d:e.veneno&&e.veneno.t>0?Math.max(e.veneno.d,d):d}}
+ if(t.has('eco_r')&&Math.random()<.08){pop(p,'glow','','#c58aff',2,.2);hit(e,power()*m*.4)}}}
+function aoCair(e){const t=ATV;if(!t.size||!hero||dead)return;const p=e.m&&e.m.position;if(p&&p.distanceTo(hero.position)>14)return;
+ if(t.has('impeto')){PSV.imp=Math.min(5,PSV.impT>0?PSV.imp+1:1);PSV.impT=6}if(t.has('algema'))cds=cds.map(v=>v-.5);
+ if(t.has('fim')&&++PSV.mortes>=10){PSV.mortes=0;explode(hero.position.clone(),9,power()*2.5,null,0xfff2b0)}}
+{const a=cast;cast=function(i,at){const antes=cds[i];a(i,at);if(cds[i]===antes||!ATV.size)return;const t=ATV;
+ if(t.has('tomo')){PSV.tomo=Math.min(5,PSV.tomoT>0?PSV.tomo+1:1);PSV.tomoT=10}if(t.has('algema')&&cds[i]>.5&&Math.random()<.15){cds[i]=.5;ring(hero.position,2,0x8fd0ff);msg('Tempo roubado!',1)}
+ if(t.has('ecos')&&rec('ecos',3)){const P=hero.position,e=near(P,12).sort((x,y)=>x.m.position.distanceTo(P)-y.m.position.distanceTo(P))[0];if(e){const p=e.m.position.clone();pop(p,'glow','','#a0e8ff',2.5,.35,6);depois(null,.3,()=>explode(p,3,power()*1.5,null,0xa0e8ff))}}}}
+{const a=hurtHero;hurtHero=function(d){const t=ATV;if(dodge>0||dead||!t.size)return a(d);const P=hero.position,V_=maxHp();
+ if(t.has('divino')&&d>V_*.03&&rec('divino',25)){ring(P,1.8,0xffe68a);pop(P,'glow','','#ffe68a',3,.35);return}
+ let f=1;if(t.has('folego')&&hp<V_*.3)f*=.85;if(t.has('coroa')&&near(P,6).some(e=>!e.boss))f*=.88;if(PSV.comp)f*=1-.02*PSV.comp;
+ if(t.has('coracao')){const R=VR[S.base-1]+6;if(Math.abs(P.x)<=R&&Math.abs(P.z)<=R)f*=.8}
+ const era=hp;a(d*f);if(t.has('colosso'))hp=Math.max(hp,era-V_*.25);if(hp>=era)return;PSV.sem=0;
+ if(hp<=0&&t.has('fenix')&&!PSV.fenix){PSV.fenix=1;hp=V_*.5;explode(P.clone(),5,power()*1.5,null,0xff8a1a);for(const e of near(P,5))e.burn=Math.max(e.burn||0,4);msg('🔥 Das cinzas!',2)}
+ if(t.has('juramento')&&rec('juramento',1))explode(P.clone(),4,power()*.4,null,0xff74cc)}}
+{const a=roll;roll=function(){const antes=dodge;a();if(dodge>antes&&ATV.has('aladas')){dodgeCd*=.6;explode(hero.position.clone(),3,power()*.8,null,0xffe9a0)}};$('bDodge').onpointerdown=()=>roll()}
+{const a=update;update=function(dt){a(dt);moveLuzes(dt);if(!playing||paused||!S||!hero)return;PSV.t+=dt;PSV.impT-=dt;PSV.tomoT-=dt;PSV.sem+=dt;const t=ATV;
+ if((PSV.chk-=dt)<=0){PSV.chk=.5;reveste();PSV.comp=ATV.has('laco')?companhia():0}
+ if(running&&!PSV.run){PSV.fenix=0;if(t.has('primeiro'))COMBATE.daEscudo(maxHp()*.3,40)}PSV.run=running;if(!t.size||dead)return;
+ const cura=(t.has('sangue')&&PSV.sem>4?.02:0)+(t.has('passos')&&naBase(15)?.01:0);if(cura)hp=Math.min(maxHp(),hp+maxHp()*cura*dt);
+ if(t.has('portao')&&running&&!COMBATE.escudo&&(PSV.r.portao||0)<=PSV.t&&near(hero.position,12).length){rec('portao',12);COMBATE.daEscudo(maxHp()*.12,6)}}}
+{const a=changed;changed=function(){reveste();a()}}
+// ---------- saves de antes do catálogo ----------
+// itens antigos ficam com nome e atributos. Os que estavam abaixo do catálogo sobem até ele, e os Únicos ganham a passiva e a história deles
+function itemAntigo(it,d){const t=ARSENAL.tipo(it.cls||d.cls),st=it.st=it.st||{};if(st.dmg){st[t]=(st[t]||0)+st.dmg;delete st.dmg}it.cls=it.cls||d.cls;
+ if(it.r==UNI&&!it.uid){const u=Object.keys(SINGULAR).find(k=>SINGULAR[k].s==it.slot&&String(it.name).startsWith(SINGULAR[k].n));if(u){it.uid=u;for(const[k,v]of Object.entries(SINGULAR[u].st)){const q=k=='T'?t:k=='F'?(t=='mag'?'int':'forca'):k;st[q]=Math.max(st[q]||0,v)}}}
+ else if(SL[it.slot]){const m=SL[it.slot][1]=='dmg'?t:SL[it.slot][1],n=Math.min(7,it.r+1),piso=it.slot=='arma'?.07*(1+1.5*n):it.slot=='secundaria'?.04*(1+n):BASEV[m]*(1+.8*n),k=st[m]?m:Object.keys(st).sort((a,b)=>st[b]/(VALE[b]||1)-st[a]/(VALE[a]||1))[0];
+  // outro atributo principal: mesma quantidade de unidades
+  if(k&&BASEV[k]||k==t)st[k]=Math.max(st[k],k==m?piso:piso/(VALE[m]||1)*(VALE[k]||0))}}
+{const a=load;load=function(d){zeraPSV();luzes.forEach(o=>scene.remove(o.m));luzes=[];a(d);
+ // depois das conversões mais antigas, que acertam a raridade e trazem os itens comprados para a mochila
+ if(!S.cat7){for(const it of[...S.bag,...Object.values(S.gear)])if(it&&it.slot)itemAntigo(it,S);S.cat7=1}reveste();hp=maxHp()}}
 </script>
 <style>
 #inv .est{border:1px solid #c9a860;border-radius:10px;padding:8px 10px;background:#ffffff70;min-width:0}#inv .ests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
