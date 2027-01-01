@@ -23,7 +23,7 @@ Marque aqui ao terminar cada uma (feita = testada, publicada e conferida no site
 - [x] 5. Splash arts e ícones por habilidade, com marca de função, e painel de informações
 - [x] 6. Desempenho no celular, bateria final e relatório
 - [x] 7. Balanceamento e escalonamento dos inimigos: "difícil, porém não impossível de ganhar" (pedido do dono). Medir com o combate novo pronto, sozinho e no coop
-- [ ] 8. Final de tudo: rodar no GitHub, individual e coop, sem travamentos nem erros; corrigir o que aparecer
+- [x] 8. Final de tudo: rodar no GitHub, individual e coop, sem travamentos nem erros; corrigir o que aparecer
 
 ## Fila de comandos
 
