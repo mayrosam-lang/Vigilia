@@ -160,7 +160,7 @@ function update(dt){
  if(dead>0){dead-=dt;if(dead<=0){dead=0;hp=maxHp();hero.visible=true;hero.position.set(0,0,3)}}
  else{let x=jx+(keys.d?1:0)-(keys.a?1:0),y=jy+(keys.s?1:0)-(keys.w?1:0);const l=Math.hypot(x,y);
   const n=Math.max(l,1),dx=l>.1?(x*Math.cos(yaw)+y*Math.sin(yaw))/n:0,dz=l>.1?(-x*Math.sin(yaw)+y*Math.cos(yaw))/n:0,sp=(dodge>0?18:6)*(1+Math.min(.5,.02*T('agil'))+B('spd')),a=Math.min(1,dt*16),p=hero.position;
-  vx+=(dx*sp-vx)*a;vz+=(dz*sp-vz)*a;const ax=p.x,az=p.z;p.x+=vx*dt;p.z+=vz*dt;limita(p,ax,az);if(l>.1)hero.rotation.y=Math.atan2(dx,dz);
+  vx+=(dx*sp-vx)*a;vz+=(dz*sp-vz)*a;const ax=p.x,az=p.z;p.x+=vx*dt;p.z+=vz*dt;limitaHeroi(p,ax,az);if(l>.1)hero.rotation.y=Math.atan2(dx,dz);
   if(atk||keys.j||buf>0)attack()}
  if(!running)hp=Math.min(maxHp(),hp+dt*20);
  if(running&&queue.length&&enemies.length<50&&(spawnT-=dt)<=0){spawn();spawnT=.7}
@@ -389,7 +389,7 @@ function cast(i,at){const[name,,cd,,o]=SK[S.cls][i],rank=T('m'+i),r=T('recarga')
  if(o.v=='buff'){buffT=o.k+rank*.5;if(/urso|colosso/i.test(name))hp=Math.min(maxHp(),hp+maxHp()*.3);if(/saque/i.test(name))S.gold+=20+3*S.wave;pop(p,'burst','PODER!','#ffb300',4,.6,2.6);return}
  if(o.v=='heal'){hp=Math.min(maxHp(),hp+maxHp()*Math.min(1,o.k+.05*rank));S.core=Math.min(coreMax(),S.core+100+20*rank);pop(p,'burst','CURA!','#3ccf7a',4,.6,2.6);if(o.r)near(p,o.r).forEach(e=>{strike(e,3,'ALMA!','#9b4dff');afeta(e,M,p)});return}
  if(o.v=='summon'){raise(o.r+Math.floor(rank/3),m,o.k>=3?2:1);return}
- if(o.dash){const a=hero.rotation.y,de=V(p,.3);for(let j=0;j<6;j++){pop(p,'glow','',col,2.5,.35);const ax=p.x,az=p.z;p.x+=Math.sin(a)*o.dash/6;p.z+=Math.cos(a)*o.dash/6;limita(p,ax,az)}shot(de,p,num)}
+ if(o.dash){const a=hero.rotation.y,de=V(p,.3);for(let j=0;j<6;j++){pop(p,'glow','',col,2.5,.35);const ax=p.x,az=p.z;p.x+=Math.sin(a)*o.dash/6;p.z+=Math.cos(a)*o.dash/6;limitaHeroi(p,ax,az)}shot(de,p,num)}
  if(at){p=at;hero.rotation.y=Math.atan2(at.x-hero.position.x,at.z-hero.position.z)}
  const c=V(p,0),hita=(e,w)=>{strike(e,m,w,col);afeta(e,M,c)},all=w=>near(c,rad).forEach(e=>hita(e,w)),volta=(j,n,d)=>new THREE.Vector3(c.x+Math.cos(j*6.283/n)*d,.6,c.z+Math.sin(j*6.283/n)*d);
  if(o.v=='slash'){if(/punho|chute|cem/i.test(name))for(let j=0;j<10;j++){const q=volta(j,10,rad*(.3+(j%3)*.25));pop(q,'burst','POW',  '#ffb13b',2.4,.25,1+j%3*.4)}
@@ -555,8 +555,16 @@ function nextCell(p){const x=cx(p.x),z=cx(p.z);let best=null,bd=dist[z*GN+x];for
 // ===== inteligência dos inimigos =====
 function hurtHero(d){if(dodge<=0&&!dead){const df=Math.min(.6,B('def'));hp-=d*(1-df-(block&&sta>0?.7*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd('hit')}}
 // quem vê um jogador vai atrás dele; sem alvo, segue a própria faixa da estrada até a vila
-function rumo(p,g){const a=p.z,b=g.z;if(a<-60&&b>-34)return{x:0,z:-46};if(a<=-34&&b<=-33.5&&a>-56!=b>-56&&Math.abs(g.x)>8)return{x:g.x<0?-8:8,z:a>-56?-57:-54.5};if(a<=-33.5&&b>-33.5)return{x:0,z:-31};if(a>-34&&a<-20.5&&b>-20&&Math.abs(g.x)>4)return{x:0,z:-19};
- if(a>-20.5&&b<-20.5&&Math.abs(p.x)>3)return{x:0,z:-20};if(a>-34&&b<-34)return{x:0,z:-36};return g}
+const lugar=p=>p.z>-20.5?'v':Math.hypot(p.x,p.z+51)<19.3?'z':p.z>-36?'c':estradaDe(p);
+function estradaDe(p){for(let r=1;r<4;r++){const b=MAPA.bases[r];if(Math.hypot(p.x-b.x,p.z-b.z)<b.r+.5)return r}let m=2,bd=1e9;for(let r=1;r<4;r++){const l=MAPA.rotas[r];for(let i=1;i<l.length;i++){const d=aoTrecho(l[i-1],l[i],p);if(d<bd){bd=d;m=r}}}return bd>6?'l':m}
+function aoTrecho([ax,az],[bx,bz],p){const dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-ax-dx*k,p.z-az-dz*k)}
+function rumo(p,g){const a=lugar(p),b=lugar(g);if(a==b&&(a!='l'||p.x*g.x>=0||Math.abs(p.x)<3))return g;
+ if(!'zcv'.includes(a)&&!'zcv'.includes(b)){const L=MAPA.ligacao.map(([x,z])=>({x,z})),na=a=='l'||Math.min(aoTrecho(MAPA.ligacao[0],MAPA.ligacao[1],p),aoTrecho(MAPA.ligacao[1],MAPA.ligacao[2],p))<3.2;
+  if(!na)return L[a-1];if(b=='l')return p.x*g.x>=0||Math.abs(p.x)<3?g:L[1];return b==2?L[1]:b==1?p.x<3?L[0]:L[1]:p.x>-3?L[2]:L[1]}
+ if(a=='v')return Math.abs(p.x)>3?{x:0,z:-20}:{x:0,z:-36};if(a=='c')return b=='v'?Math.abs(g.x)>4?{x:0,z:-19}:g:{x:0,z:-36};
+ if(a=='z'){if(b=='v'||b=='c')return{x:0,z:-31};const q=MAPA.portoes[b=='l'?g.x<0?1:3:b];return{x:q.x+q.nx*3,z:q.z+q.nz*3}}
+ if(a=='l'){let m=null,bd=1e9;for(const[x,z]of MAPA.ligacao){const d=Math.hypot(x-p.x,z-p.z);if(d<bd){bd=d;m={x,z}}}return m}
+ const l=MAPA.rotas[a];let m=1,bd=1e9;for(let i=1;i<l.length;i++){const d=aoTrecho(l[i-1],l[i],p);if(d<bd){bd=d;m=i}}if(m<l.length-1&&Math.hypot(l[m][0]-p.x,l[m][1]-p.z)<3)m++;return{x:l[m][0],z:l[m][1]}}
 function naVila(p){return Math.abs(p.x)<36&&Math.abs(p.z)<36?occ[cx(p.z)*GN+cx(p.x)]:null}
 function reta(e,p){let m=1,bd=1e9;for(let i=1;i<e.via.length;i++){const[ax,az]=e.via[i-1],[bx,bz]=e.via[i],dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(p.x-ax-dx*k,p.z-az-dz*k);if(d<bd){bd=d;m=i}}e.w=m}
 function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S.camp?S.camp.evo:0;
@@ -572,7 +580,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   if(e.av){const a=e.av,dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),q=a.v*dt,ax=p.x,az=p.z;if(d<=q||(a.t-=dt)<=0)e.av=null;if(d>.01){const m=Math.min(1,q/d);p.x+=dx*m;p.z+=dz*m;limita(p,ax,az);const o=naVila(p);if(o&&o!==naVila({x:ax,z:az})){p.x=ax;p.z=az;e.av=null}e.m.rotation.y=Math.atan2(dx,dz)}continue}
   if(e.stun>0||e.stag>.1||e.conj>0)continue;
   // foco: enxerga de longe e só desiste se o jogador fugir bastante ou morrer
-  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&(e.cac&&(e.foco||p.z>-56||etapaLider())||alvo.d<(e.foco?ve*1.5:ve));
+  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&(e.cac&&(e.foco||p.z>-50||Math.hypot(p.x,p.z+51)<19||etapaLider())||alvo.d<(e.foco?ve*1.5:ve));
   if(e.foco&&!foca)reta(e,p);e.foco=foca;
   const alto=2.2+t.s*.3,corpo=1+t.s*.35;let goal={x:0,z:0},reach=alto,target=null,marcha=1,estr=false;
   if(foca){goal=rumo(p,alvo);const direto=goal===alvo;reach=direto?t.range?Math.min(t.range,10):corpo:0;target=direto?'jog':null;
@@ -580,7 +588,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   else if(e.posto){goal=e.posto;reach=1}
   else if(e.cac&&!alvo){goal=p;reach=1}
   else if(p.z<-22||e.w<e.via.length-1&&p.z<-19){const[bx,bz]=e.via[e.w],[ax,az]=e.via[e.w-1],l=Math.hypot(bx-ax,bz-az)||1,f=e.faixa||0;goal={x:bx-(bz-az)/l*f,z:bz+(bx-ax)/l*f};reach=0;estr=true;
-   if(((p.x-bx)*(bx-ax)+(p.z-bz)*(bz-az))/l>-1.2){if(e.w<e.via.length-1)e.w++;else goal={x:f,z:-18}}if(p.z<-60&&(!alvo||alvo.d>28))marcha=S.wave<6?2.6:1.8}
+   if(((p.x-bx)*(bx-ax)+(p.z-bz)*(bz-az))/l>-1.2){if(e.w<e.via.length-1)e.w++;else goal={x:f,z:-18}}if(p.z<-50&&Math.hypot(p.x,p.z+51)>24&&(!alvo||alvo.d>28))marcha=S.wave<6?2.6:1.8}
   else if(t.fly){reach=t.range}
   else{let tw=null;if(t.siege){let bd=14;for(const s of structs){if(s.d.t=='muro'||s.d.t=='armadilha')continue;const d=s.m.position.distanceTo(p);if(d<bd){bd=d;tw=s}}}
    const n=nextCell(tw&&tw.m.position.distanceTo(p)<3?tw.m.position:p);
@@ -712,14 +720,14 @@ for(const[k,slot,n]of KINDS)for(let t=1;t<=5;t++)SHOP.push({id:n+t,name:`${SL[sl
 const tier=()=>Math.min(3,Math.floor(((S&&S.base||1)-1)/1.5)),tierMul=t=>['flechas','gelo','canhao'].includes(t)?1:1+.35*tier();
 const PM=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),TM=[PM(0x8a5a2b,0,.9),PM(0x9b968c,0,.85),PM(0x7d8794,.8,.35),PM(0x6fd8e8,.5,.2)],MNAME=['madeira','pedra','metal','cristal'];
 BUILD.portao={n:'Portão',g:40,hp:550,c:0x6b4a2a};
-const solid=(x,z)=>structs.find(s=>(s.d.t=='muro'||s.d.t=='portao')&&s.d.x==x&&s.d.z==z);
+const solid=(x,z)=>structs.find(s=>(s.d.t=='muro'||s.d.t=='portao')&&s.d.x==x&&s.d.z==z),vizinho=(x,z)=>structs.find(s=>s.d.t!='armadilha'&&s.d.x==x&&s.d.z==z);
 function skin(s){const d=s.d,g=s.m,m=TM[tier()],b=(sx,sy,sz,x,y,z,mt=m,p=g)=>{const o=part(BOX,0xffffff,sx,sy,sz,x,y,z,p,1.03);o.material=mt;return o},h=1.4+.12*d.l+.1*tier();
  if(d.t=='muro'||d.t=='portao'){g.children.slice().forEach(o=>g.remove(o));s.stage=0;let dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,c])=>solid(d.x+a*2,d.z+c*2));const ax=dirs.length?dirs.some(v=>v[0]):true;
-  if(d.t=='muro'){b(.8,h+.3,.8,0,(h+.3)/2,0);b(.95,.18,.95,0,h+.38,0);if(!dirs.length)dirs=[[1,0],[-1,0]];for(const[a,c]of dirs){b(a?1:.6,h,c?1:.6,a*.5,h/2,c*.5);b(a?.3:.6,.3,c?.3:.6,a*.65,h+.12,c*.65)}}
+  if(d.t=='muro'){b(.8,h+.3,.8,0,(h+.3)/2,0);b(.95,.18,.95,0,h+.38,0);dirs=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,c])=>vizinho(d.x+a*2,d.z+c*2));if(!dirs.length)dirs=[[1,0],[-1,0]];for(const[a,c]of dirs){const q=vizinho(d.x+a*2,d.z+c*2),L=!q||q.d.t=='muro'?1.02:q.d.t=='portao'?1.1:1.55;b(a?L:.6,h,c?L:.6,a*L/2,h/2,c*L/2);for(let i=.65;i<L-.1;i+=.6)b(a?.3:.6,.3,c?.3:.6,a*i,h+.12,c*i)}}
   else{for(const k of[-.85,.85])b(.4,h+.5,.5,ax?k:0,(h+.5)/2,ax?0:k);b(ax?2:.4,.3,ax?.4:2,0,h+.6,0);s.doors=[-1,1].map(k=>{const j=new THREE.Group();j.position.set(ax?k*.7:0,0,ax?0:k*.7);j.rotation.y=ax?0:Math.PI/2;g.add(j);b(.7,h,.16,(ax?-k:k)*.35,h/2,0,TM[0],j);j.userData.k=ax?k:-k;j.userData.base=j.rotation.y;return j})}}
  else if(d.t!='armadilha'&&tier()){if(s.extra)g.remove(s.extra);const e=s.extra=new THREE.Group();g.add(e);for(let i=0;i<tier()*2;i++){const a=i*6.283/(tier()*2);b(.22,.5,.22,Math.cos(a)*.85,2.6,Math.sin(a)*.85,m,e)}b(1.7,.16,1.7,0,1,0,m,e)}}
 let lote=false;const relink=()=>lote||structs.forEach(s=>{if(s.d.t=='muro'||s.d.t=='portao')skin(s)});
-const mk8=makeStruct;makeStruct=function(d){mk8(d);const s=structs[structs.length-1];s.hp*=tierMul(d.t);if(d.t=='muro'||d.t=='portao')relink();else skin(s)};
+const mk8=makeStruct;makeStruct=function(d){mk8(d);const s=structs[structs.length-1];s.hp*=tierMul(d.t);if(d.t=='muro'||d.t=='portao')relink();else{skin(s);if(!lote)structs.forEach(o=>{if((o.d.t=='muro'||o.d.t=='portao')&&Math.abs(o.d.x-d.x)+Math.abs(o.d.z-d.z)==2)skin(o)})}};
 {const b=document.createElement('button');b.dataset.k='portao';b.textContent='Portão 40';b.onclick=()=>{if(mode=='portao'){const p=spot();if(!free(p))return msg('Não dá para construir aí');if(S.gold<40)return msg('Ouro insuficiente');S.gold-=40;makeStruct({t:'portao',x:p.x,z:p.z,l:1});if(!running)store()}else{mode='portao';msg('Ande até o local e toque de novo',2)}};$('build').prepend(b)}
 const ab8=applyBase;applyBase=function(){ab8();const t=tier(),m=TM[t],put=(geo,sx,sy,sz,x,y,z,mt=m)=>{const o=part(geo,0xffffff,sx,sy,sz,x,y,z,deco);o.material=mt};
  for(const{x,z}of[SHOPS[0],SHOPS[1]]){put(BOX,3.8,.25,3.4,x,.12,z);if(t>0)for(const k of[-1.8,1.8])put(CYL,.35,2.6,.35,x+k,1.3,z-1.4);if(t>1)put(SPIKE,.8,1.4,.8,x,4.3,z)}
@@ -1855,28 +1863,35 @@ const sai=coLeave;coLeave=function(){vistos={};antes=0;sai()}}
 // ===== novo mapa: base, corredor, zona de combate e três estradas =====
 (()=>{
 // ===== mapa das três estradas: terreno, estradas, enfeites e limites de movimento =====
-{const LAGO={x:-27,z:-97};
-const M=window.MAPA={zona:{x:0,z:-46,r:15},bases:{1:{x:-62,z:-98,r:11},2:{x:0,z:-116,r:11},3:{x:62,z:-98,r:11}},
- rotas:{1:[[-62,-98],[-50,-82],[-34,-74],[-20,-62],[-9,-54],[0,-46]],2:[[0,-116],[5,-100],[0,-84],[-3,-68],[0,-56],[0,-46]],3:[[62,-98],[50,-82],[34,-74],[20,-62],[9,-54],[0,-46]]},
- comum:[[0,-46],[0,-33],[0,-20]],ligacao:[[-34,-74],[0,-84],[34,-74]],lago:LAGO};
+{const LAGO={x:-13.5,z:-27,a:3.6,b:5.2};
+const M=window.MAPA={zona:{x:0,z:-51,r:19},bases:{1:{x:-48,z:-92,r:13.5},2:{x:0,z:-108,r:13.5},3:{x:48,z:-92,r:13.5}},
+ rotas:{1:[[-48,-92],[-36,-74],[-17,-60],[0,-51]],2:[[0,-108],[3,-96],[0,-84],[0,-70],[0,-51]],3:[[48,-92],[36,-74],[17,-60],[0,-51]]},
+ comum:[[0,-51],[0,-33],[0,-20]],ligacao:[[-36,-74],[0,-84],[36,-74]],lago:LAGO,portoes:{},ligada:false};
+// portão de cada estrada, logo depois da zona de combate; (nx,nz) aponta para a base inimiga
+for(const i of[1,2,3]){const l=M.rotas[i],[a,b]=l[l.length-3],[c,d]=l[l.length-2],h=Math.hypot(a-c,b-d),nx=(a-c)/h,nz=(b-d)/h;M.portoes[i]={x:c+nx*2.2,z:d+nz*2.2,nx,nz}}
 
-// ---- limites: base (caixa), corredor (caixa), zona (círculo) e V norte (trapézio) ----
+// ---- limites: só existe chão onde se joga (vila, corredor, zona, estradas e pátios das bases) ----
+const LARG=5.5;let lado=14;
 const caixa=(x,z,l,s,n)=>{const a=Math.abs(x)-l,b=Math.max(z-s,n-z);return a>0&&b>0?Math.sqrt(a*a+b*b):Math.max(a,b)};
-const INC=Math.sqrt(1+1.3*1.3);
-const dist=window.mapaDist=(x,z)=>{const c=z+46;let d=Math.min(caixa(x,z,21,20,-21),caixa(x,z,6,-20,-34),Math.sqrt(x*x+c*c)-15);
- return Math.min(d,Math.max(caixa(x,z,78,-56,-128),(Math.abs(x)-26+1.3*(z+58))/INC))};
-// ponto válido mais próximo: testa as quatro regiões e fica com a menor distância
-let mx=0,mz=0,md=0;const tenta=(x,z,a,b)=>{const q=(x-a)*(x-a)+(z-b)*(z-b);if(q<md){md=q;mx=x;mz=z}},li=(v,a,b)=>v<a?a:v>b?b:v;
-function perto(x,z){md=Infinity;const e=.01;
- tenta(li(x,-21+e,21-e),li(z,-21+e,20-e),x,z);tenta(li(x,-6+e,6-e),li(z,-34+e,-20-e),x,z);
- const c=z+46,r=Math.sqrt(x*x+c*c)||1,k=Math.min(1,(15-e)/r);tenta(x*k,-46+c*k,x,z);
- const s=Math.max(0,(Math.abs(x)-26+1.3*(z+58))/INC),sx=x<0?-1:1,vz=li(z-s*1.3/INC,-128+e,-56-e),w=Math.min(78,26-1.3*(vz+58))-e;
- tenta(li(x-sx*s/INC,-w,w),vz,x,z)}
+const li=(v,a,b)=>v<a?a:v>b?b:v,pedacos=l=>l.slice(1).map(([c,d],i)=>{const[a,b]=l[i],u=c-a,v=d-b;return[a,b,u,v,u*u+v*v]}),SEG=[1,2,3].flatMap(i=>pedacos(M.rotas[i])),LIG=pedacos(M.ligacao);
+const ate=(t,x,z)=>{const k=li(((x-t[0])*t[2]+(z-t[1])*t[3])/t[4],0,1),a=x-t[0]-t[2]*k,b=z-t[1]-t[3]*k;return Math.sqrt(a*a+b*b)};
+function medida(x,z,lig){const c=z+51;let d=Math.min(caixa(x,z,lado,lado,-lado),caixa(x,z,6,-10,-34),Math.sqrt(x*x+c*c)-19);if(z>-30&&d<2)return d;
+ for(const t of SEG)d=Math.min(d,ate(t,x,z)-LARG);if(lig)for(const t of LIG)d=Math.min(d,ate(t,x,z)-LARG);for(let i=1;i<4;i++){const b=M.bases[i];d=Math.min(d,Math.hypot(x-b.x,z-b.z)-b.r)}return d}
+const relevo=(x,z)=>medida(x,z,true),dist=window.mapaDist=(x,z)=>medida(x,z,M.ligada);
+// ponto válido mais próximo: testa cada região e fica com a menor distância
+let mx=0,mz=0,md=0;const tenta=(x,z,a,b)=>{const q=(x-a)*(x-a)+(z-b)*(z-b);if(q<md){md=q;mx=x;mz=z}};
+function roda(x,z,cx,cz,r){const a=x-cx,b=z-cz,h=Math.sqrt(a*a+b*b)||1,k=Math.min(1,(r-.01)/h);tenta(cx+a*k,cz+b*k,x,z)}
+function trecho(t,x,z){const k=li(((x-t[0])*t[2]+(z-t[1])*t[3])/t[4],0,1);roda(x,z,t[0]+t[2]*k,t[1]+t[3]*k,LARG)}
+function perto(x,z){md=Infinity;const e=.01,l=lado-e;tenta(li(x,-l,l),li(z,-l,l),x,z);tenta(li(x,-6+e,6-e),li(z,-34+e,-10-e),x,z);roda(x,z,0,-51,19);
+ for(const t of SEG)trecho(t,x,z);if(M.ligada)for(const t of LIG)trecho(t,x,z);for(let i=1;i<4;i++){const b=M.bases[i];roda(x,z,b.x,b.z,b.r)}}
 // anda em passos de até 1 m projetando na borda: desliza em parede reta, inclinada e curva, e investida não atravessa morro
 window.limita=(p,ax,az)=>{if(!(isFinite(p.x)&&isFinite(p.z))){p.x=isFinite(ax)?ax:0;p.z=isFinite(az)?az:0}
  const dx=p.x-ax,dz=p.z-az,l=Math.sqrt(dx*dx+dz*dz);if(dist(p.x,p.z)<=0&&l<2)return p;
  if(!(dist(ax,az)<=0)||l>40){if(dist(p.x,p.z)>0){perto(p.x,p.z);p.x=mx;p.z=mz}return p}
  const n=Math.ceil(l);let x=ax,z=az;for(let i=0;i<n;i++){x+=dx/n;z+=dz/n;if(dist(x,z)>0){perto(x,z);x=mx;z=mz}}p.x=x;p.z=z;return p};
+// o jogador só passa pelo portão da base que está sendo invadida
+window.limitaHeroi=(p,ax,az)=>{limita(p,ax,az);const ab=etapaInvade();for(let i=1;i<4;i++){if(i==ab)continue;const g=M.portoes[i],u=p.x-g.x,v=p.z-g.z,f=u*g.nx+v*g.nz;if(f<-1.3||f>1.3||Math.abs(u*g.nz-v*g.nx)>9)continue;
+  const fora=(ax-g.x)*g.nx+(az-g.z)*g.nz>0?1.3:-1.3;p.x+=(fora-f)*g.nx;p.z+=(fora-f)*g.nz}return p};
 
 // ---- ferramentas: sorteio fixo (mapa igual em todos os aparelhos) e ruído ----
 let sem=71;const sor=(a=1)=>(sem=sem*16807%2147483647)/2147483647*a,ent=(a,b)=>a+sor(b-a);
@@ -1884,9 +1899,9 @@ const suave=(a,b,v)=>{v=li((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const hs=(x,z)=>{const v=Math.sin(x*127.1+z*311.7)*43758.5453;return v-Math.floor(v)};
 const rui=(x,z)=>{const a=Math.floor(x),b=Math.floor(z);let f=x-a,g=z-b;f=f*f*(3-2*f);g=g*g*(3-2*g);const u=hs(a,b),v=hs(a,b+1);return u+(hs(a+1,b)-u)*f+(v+(hs(a+1,b+1)-v)*f-u-(hs(a+1,b)-u)*f)*g};
 const serra=(x,z)=>.62*(1-Math.abs(2*rui(x/17+9,z/17)-1))+.28*rui(x/8,z/8+5)+.1*rui(x/3.5,z/3.5);
-// relevo: plano na área andável, encosta abaixo de 4 m até 15 m dela e só depois a serra
-function altura(x,z){const d=dist(x,z);if(d<=.6)return 0;const n=rui(x/5,z/5);
- return suave(.6,7.5,d)*(1.7+n*1.3)+suave(7,15,d)*.7+suave(14,34,d)*(7+25*serra(x,z))+(d>14?suave(14,20,d)*4*(rui(x/4,z/4)-.5):0)}
+// relevo: a encosta começa na beira do caminho, sempre abaixo da linha entre a câmera e o herói
+const noLago=(x,z)=>Math.hypot((x-LAGO.x)/LAGO.a,(z-LAGO.z)/LAGO.b);
+function altura(x,z){const d=relevo(x,z);if(d<=.5)return 0;const n=rui(x/5,z/5),h=suave(.5,3,d)*(1+n*.7)+suave(2.5,14,d)*(2+n*1.4)+suave(14,30,d)*(8+22*serra(x,z));return h*suave(1.15,2.1,noLago(x,z))}
 const TRILHAS=[M.rotas[1],M.rotas[2],M.rotas[3],M.comum,M.ligacao];
 function estrada(x,z){let m=1e9;for(const t of TRILHAS)for(let i=1;i<t.length;i++){const[a,b]=t[i-1],[c,d]=t[i],u=c-a,v=d-b,k=li(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);m=Math.min(m,Math.hypot(x-a-u*k,z-b-v*k))}return m}
 
@@ -1896,10 +1911,10 @@ const SOLO={1:C(0xa9713f),2:C(0x6b443e),3:C(0x6c7068)},ROCHA={0:C(0x6c686c),1:C(
  G1=C(0x5f9a3c),G2=C(0x86b94c),G3=C(0x4a8038),NEVE=C(0xf4f8ff),TERRA=C(0xc49a62);
 const forca=(x,z,i,a,b)=>1-suave(a,b,Math.hypot(x-M.bases[i].x,z-M.bases[i].z)+6*(rui(x/6,z/6)-.5));
 function tinge(c,T,x,z,a,b,k=1){for(const i of[1,2,3])c.lerp(T[i],k*forca(x,z,i,a,b))}
-function corChao(x,z,y,nv){const d=dist(x,z),n=rui(x/9,z/9),m=rui(x/2.7+40,z/2.7);
+function corChao(x,z,y,nv){const n=rui(x/9,z/9),m=rui(x/2.7+40,z/2.7);
  cor.copy(G1).lerp(n>.5?G2:G3,Math.abs(n-.5)*1.5).multiplyScalar(.9+m*.2);
- tinge(cor,SOLO,x,z,12,34);
- const r=Math.max(suave(5.5,9,y+2*(m-.5)),suave(.86,.7,nv)*suave(1.4,3,y));
+ tinge(cor,SOLO,x,z,12,27);
+ const r=Math.max(suave(4.2,7.5,y+2*(m-.5)),suave(.86,.7,nv)*suave(.8,2.4,y));
  if(r>0){const q=C(ROCHA[0]);tinge(q,ROCHA,x,z,24,60);q.multiplyScalar(.82+m*.4);cor.lerp(q,r)}
  const ne=suave(21,26,y+5*(m-.5))*suave(.3,.5,nv);if(ne>0)cor.lerp(NEVE,ne);return cor}
 // detalhe fino em tons de cinza, multiplicado pela cor do vértice
@@ -1913,12 +1928,16 @@ function geo(pos,nor,col,uv,ind,nc=3){const g=new THREE.BufferGeometry();g.setAt
  if(uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv),2));if(ind)g.setIndex(ind);if(nor)g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));else g.computeVertexNormals();return g}
 const b255=v=>li(v*255,0,255)|0;
 
-// ---- terreno: malha única, mais fina perto do caminho ----
-{const linhas=(ini,fim,passo)=>{const l=[ini];while(l[l.length-1]<fim-.5)l.push(Math.min(fim,l[l.length-1]+passo(l[l.length-1])));return l};
- const X=linhas(-120,120,v=>Math.abs(v)<34?1.9:3.1),Z=linhas(-176,78,v=>v<-132||v>32?3.6:v<-60?2.7:1.9),nx=X.length,pos=[],uv=[],ind=[],col=[];
- Z.forEach((z,j)=>X.forEach((x,i)=>{pos.push(x,altura(x,z),z);uv.push(x/6,(z+1.3*altura(x,z))/6);if(i&&j){const a=j*nx+i,b=a-1,c=a-nx,d=c-1;(i+j)%2?ind.push(d,b,c,b,a,c):ind.push(d,b,a,d,a,c)}}));
- const g=geo(pos,null,new Uint8Array(pos.length),uv,ind),N=g.attributes.normal.array,K=g.attributes.color.array;
- for(let i=0;i<pos.length;i+=3){const c=corChao(pos[i],pos[i+2],pos[i+1],N[i+1]);K[i]=b255(c.r);K[i+1]=b255(c.g);K[i+2]=b255(c.b)}
+// ---- terreno: só o chão jogado e a primeira encosta em volta; o resto nem é criado ----
+const CORTE=31;let refazChao;
+{const linhas=(ini,fim,passo)=>{const l=[ini];while(l[l.length-1]<fim-.5)l.push(Math.min(fim,l[l.length-1]+passo(l[l.length-1])));return l};lado=20;
+ const X=linhas(-93,93,v=>Math.abs(v)<34?2:2.8),Z=linhas(-153,51,v=>v<-122||v>24?3.2:2.2),nx=X.length,num=new Map(),pos=[],uv=[],ind=[],D=Z.map(z=>X.map(x=>relevo(x,z))),vale=(i,j)=>{const k=j*nx+i;if(!num.has(k)){num.set(k,pos.length/3);pos.push(X[i],0,Z[j]);uv.push(0,0)}return num.get(k)};
+ for(let j=1;j<Z.length;j++)for(let i=1;i<nx;i++){if(Math.min(D[j][i],D[j-1][i],D[j][i-1],D[j-1][i-1])>CORTE)continue;const a=vale(i,j),b=vale(i-1,j),c=vale(i,j-1),d=vale(i-1,j-1);(i+j)%2?ind.push(d,b,c,b,a,c):ind.push(d,b,a,d,a,c)}
+ const g=geo(pos,null,new Uint8Array(pos.length),uv,ind),P=g.attributes.position.array,U=g.attributes.uv.array;let tudo=true;
+ refazChao=()=>{for(let i=0,u=0;i<P.length;i+=3,u+=2)if(tudo||P[i+2]>-46){P[i+1]=altura(P[i],P[i+2]);U[u]=P[i]/6;U[u+1]=(P[i+2]+1.3*P[i+1])/6}
+  g.computeVertexNormals();const N=g.attributes.normal.array,K=g.attributes.color.array;for(let i=0;i<P.length;i+=3)if(tudo||P[i+2]>-50){const c=corChao(P[i],P[i+2],P[i+1],N[i+1]);K[i]=b255(c.r);K[i+1]=b255(c.g);K[i+2]=b255(c.b)}
+  for(const k of['position','uv','normal','color'])g.attributes[k].needsUpdate=true;if(tudo)g.computeBoundingSphere();tudo=false};
+ lado=14;refazChao();g.boundingSphere.radius+=12;
  const t=new THREE.Mesh(g,novoMat({map:det}));t.position.y=-.02;t.receiveShadow=true;t.matrixAutoUpdate=false;t.updateMatrix();t.name='terreno';scene.add(t)}
 
 // ---- estradas: fita de borda esfumada, 4 cm acima do chão ----
@@ -1936,12 +1955,12 @@ function mancha(v,x,z,r,f,a,y=.02,n=18){const fase=sor(9),b=v.p.length/3;ponto(v
  for(let i=0;i<n;i++){const j=(i+1)%n,p=b+1+i,q=b+1+j;v.i.push(b,q,p,p,q,p+n,q,q+n,p+n)}}
 function poe(v){const m=new THREE.Mesh(geo(v.p,v.n,v.c,v.u,v.i,4),matVia);m.receiveShadow=true;m.renderOrder=-2;m.matrixAutoUpdate=false;scene.add(m);return m}
 const lig=via();fita(lig,M.ligacao,6);const ligM=poe(lig);ligM.visible=false;ligM.name='ligacao';
-window.abreLigacao=on=>{ligM.visible=!!on};
+window.abreLigacao=on=>{M.ligada=ligM.visible=!!on;entulho.visible=!on};let entulho;
 const vias=via(),queima=c=>()=>cor.set(c);
 for(const r of[1,2,3])fita(vias,M.rotas[r],6);
-mancha(vias,0,-46,14.6,(x,z)=>corVia(x,z,1),1,.025,40);
-fita(vias,[[0,-44],[0,-33],[0,-20],[0,-11]],8,.032);
-for(const[x,z,r]of[[-5,-50,2.6],[6.5,-43,2],[-7,-41,1.6],[3,-54,1.8],[9,-49,1.3]]){mancha(vias,x,z,r,queima(0x7a5636),.75,.03);mancha(vias,x+.2,z-.1,r*.55,queima(0x3a2b26),.8,.035,12)}
+mancha(vias,0,-51,18.4,(x,z)=>corVia(x,z,1),1,.025,40);
+fita(vias,[[0,-48],[0,-33],[0,-20],[0,-11]],8,.032);
+for(const[x,z,r]of[[-6.5,-56,2.6],[8,-47,2],[-9,-45,1.6],[4,-61,1.8],[12,-55,1.3]]){mancha(vias,x,z,r,queima(0x7a5636),.75,.03);mancha(vias,x+.2,z-.1,r*.55,queima(0x3a2b26),.8,.035,12)}
 poe(vias).name='estradas';
 
 // ---- enfeites: tudo juntado em uma malha por setor, para o corte de visão funcionar ----
@@ -1951,7 +1970,7 @@ const F={cone:molde(new THREE.ConeGeometry(.5,1,7,1,true)),pico:molde(new THREE.
  folha:{p:[-.5,0,0,.5,0,0,.15,1,0,0,0,-.5,0,0,.5,0,.85,.2],n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]},
  trapo:{p:[0,1,0,0,0,0,1,.85,0,0,0,0,.45,.2,0,1,.85,0,0,0,0,.25,-.35,0,.45,.2,0],n:[0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86,0,.5,.86]}};
 for(const k of['folha','trapo']){const f=F[k];for(let i=0,n=f.p.length;i<n;i+=9)for(const j of[0,6,3])for(let q=0;q<3;q++){f.p.push(f.p[i+j+q]);f.n.push(f.n[i+j+q])}}
-const setor=(x,z)=>z>-36?0:z>-72?1:x<-24?2:x>24?3:4,SET=[0,1,2,3,4].map(()=>({p:[],n:[],c:[]})),fogo={p:[],n:[],c:[]};
+const setor=(x,z)=>z>-36?0:z>-72?1:x<-20?2:x>20?3:4,SET=[0,1,2,3,4].map(()=>({p:[],n:[],c:[]})),fogo={p:[],n:[],c:[]};
 const m4=new THREE.Matrix4(),n3=new THREE.Matrix3(),pv=new THREE.Vector3(),qt=new THREE.Quaternion(),eu=new THREE.Euler(),es=new THREE.Vector3(),vt=new THREE.Vector3(),base4=new THREE.Matrix4(),tc=new THREE.Color();
 let alvo=SET[0];
 function abre(x,y,z,esc=1,ry=0,rx=0,rz=0){alvo=SET[setor(x,z)];base4.compose(pv.set(x,y-.02,z),qt.setFromEuler(eu.set(rx,ry,rz)),es.setScalar(esc))}
@@ -1959,8 +1978,8 @@ function bota(f,c,sx,sy,sz,x=0,y=0,z=0,rx=0,ry=0,rz=0,sombra=0,dest=alvo){m4.com
  const P=f.p,N=f.n;for(let i=0;i<P.length;i+=3){vt.set(P[i],P[i+1],P[i+2]).applyMatrix4(m4);dest.p.push(vt.x,vt.y,vt.z);vt.set(N[i],N[i+1],N[i+2]).applyMatrix3(n3).normalize();dest.n.push(vt.x,vt.y,vt.z);
   const k=1+sombra*(P[i+1]);dest.c.push(b255(tc.r*k),b255(tc.g*k),b255(tc.b*k))}}
 // povo mais próximo (0 = vale verde)
-const povo=(x,z)=>{for(const i of[1,2,3])if(Math.hypot(x-M.bases[i].x,z-M.bases[i].z)<30+6*rui(x/5,z/5))return i;return 0};
-const livre=(x,z,f)=>estrada(x,z)>f&&Math.hypot((x-LAGO.x)/11.5,(z-LAGO.z)/6.5)>1&&[1,2,3].every(i=>Math.hypot(x-M.bases[i].x,z-M.bases[i].z)>14);
+const povo=(x,z)=>{for(const i of[1,2,3])if(Math.hypot(x-M.bases[i].x,z-M.bases[i].z)<25+6*rui(x/5,z/5))return i;return 0};
+const livre=(x,z,f)=>estrada(x,z)>f&&noLago(x,z)>1.45&&[1,2,3].every(i=>Math.hypot(x-M.bases[i].x,z-M.bases[i].z)>14);
 const VERDE=[0x3f8a44,0x4f9c48,0x2f7546,0x67a844];
 function pinheiro(x,z,h,p){abre(x,altura(x,z),z,h/4.4,sor(6),ent(-.05,.05),ent(-.05,.05));const c=p==1?[0x8a8a3a,0xa07a34][sor(2)|0]:p==3?[0x4f6a66,0x665f86][sor(2)|0]:VERDE[sor(4)|0];
  bota(F.tubo,0x6b4528,.42,1.3,.42,0,.6);bota(F.cone,c,2.7,1.9,2.7,0,1.8,0,0,0,0,.35);bota(F.cone,c,2.1,1.7,2.1,0,2.8,0,0,1,0,.35);bota(F.cone,c,1.35,1.5,1.35,0,3.7,0,0,2,0,.35)}
@@ -1973,42 +1992,43 @@ function capim(x,z,p){abre(x,altura(x,z),z,1,sor(6));const c=MATO[p][sor(MATO[p]
 function espalha(n,x0,x1,z0,z1,f){for(let i=0;i<n;i++)f(ent(x0,x1),ent(z0,z1))}
 
 // encostas: altura da árvore limitada pela linha câmera-herói; dentro da área andável nada passa de 2,4 m
-const teto=d=>1.9+.42*d;
-espalha(1500,-98,98,-146,42,(x,z)=>{const d=dist(x,z);if(d<2.2||d>24||estrada(x,z)<6||altura(x,z)>15||sor()>1.15-d/26)return;const p=povo(x,z),h=Math.min(d<15.5?teto(d)-altura(x,z):9,ent(4,7.5));
- if(h<2.4){sor()<.5?moita(x,z,ent(.9,1.5),p):pedra(x,z,ent(.9,1.9),p);return}
- if(p==2||p==3&&sor()<.5)sor()<.55&&seca(x,z,h,p);else sor()<.3&&!p?copada(x,z,h):pinheiro(x,z,h,p)});
-// campo aberto do V
-espalha(420,-78,78,-128,-56,(x,z)=>{if(dist(x,z)>0||!livre(x,z,5))return;const p=povo(x,z),s=sor();
- s<.36?moita(x,z,ent(.6,1.15),p):s<.66?pedra(x,z,ent(.5,1.5),p):s<.8?(p==2||p==3?seca:pinheiro)(x,z,ent(1.5,2.4),p):s<.86&&(abre(x,0,z,1,sor(6)),bota(F.tubo,0x7a5232,.8,.5,.8,0,.22),bota(F.disco,0xd8b07a,.64,.04,.64,0,.48))});
-espalha(1500,-78,78,-128,-20,(x,z)=>{if(dist(x,z)<4&&livre(x,z,3.9)&&Math.hypot(x,z+46)>14.5)capim(x,z,povo(x,z))});
-espalha(420,-27,27,-27,26,(x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))>16.2&&Math.abs(x)>5&&!(Math.abs(x)<4&&z<0))capim(x,z,0)});
-espalha(60,-21,21,-21,20,(x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))>18.3&&Math.abs(x)>6.5)sor()<.5?moita(x,z,ent(.5,.8),0):pedra(x,z,ent(.4,.8),0)});
-// margem do lago
-for(let i=0;i<26;i++){const a=i*.2417;pedra(LAGO.x+Math.cos(a)*9.3,LAGO.z+Math.sin(a)*4.3,ent(.75,1.15),0,0)}
-// boca do corredor: blocos altos de rocha marcando a passagem estreita
-for(const s of[-1,1])for(const[x,z,t]of[[8.6,-22.5,2.6],[8.3,-26.5,2.1],[8.5,-30.5,2.5],[11.5,-24.5,3.2],[11.8,-29,3]]){abre(s*x,0,z,t,x*z);bota(F.pedra,0x94908f,1,1.3,1,0,.35,0,.2,0,.15,.25);bota(F.pedra,0x7e9a58,.72,.25,.72,0,.84,0,.1,1)}
+const teto=d=>1.7+.34*d;
+function mata(n,x0,x1,z0,z1){espalha(n,x0,x1,z0,z1,(x,z)=>{const d=relevo(x,z);if(d<1.6||d>19||noLago(x,z)<1.7||altura(x,z)>13||sor()>1.15-d/24)return;const p=povo(x,z),h=Math.min(d<15.5?teto(d)-altura(x,z):8,ent(3.6,7));
+ if(h<2){const s=sor();s<.16?moita(x,z,ent(.8,1.4),p):s<.27&&pedra(x,z,ent(.7,1.5),p);return}
+ if(p==2||p==3&&sor()<.5)sor()<.55&&seca(x,z,h,p);else sor()<.3&&!p?copada(x,z,h):pinheiro(x,z,h,p)})}
+function mato(n,x0,x1,z0,z1){espalha(n,x0,x1,z0,z1,(x,z)=>{const d=relevo(x,z);if(d<3.5&&(z>-34?d>.3:livre(x,z,3.7))&&noLago(x,z)>1.3&&Math.hypot(x,z+51)>18)capim(x,z,povo(x,z))})}
+mata(900,-76,76,-136,-36.1);mato(1100,-64,64,-124,-36.1);
+// pedras que fecham a ligação entre as estradas enquanto nenhuma base caiu
+{const q={p:[],n:[],c:[]};for(const[x,z]of[[-29,-76],[-5.5,-82.4],[5.5,-82.4],[29,-76]])for(let i=0;i<7;i++){abre(x+ent(-1,1),0,z-4.5+i*1.5,ent(1.7,2.7),sor(6));alvo=q;bota(F.pedra,[0x94908f,0x7f7a7c,0xa39d97][i%3],1.1,1.25,1,0,.35,0,.2,0,.15,.25)}
+ entulho=new THREE.Mesh(geo(q.p,q.n,q.c),novoMat({}));entulho.receiveShadow=true;entulho.matrixAutoUpdate=false;entulho.name='entulho';scene.add(entulho)}
+// volta da vila: refeita quando ela cresce, para nunca sobrar terreno vazio em volta do muro
+function arredores(){mata(620,-40,40,-36,42);mato(700,-27,27,-35,27);
+ for(let i=0;i<22;i++){const a=i*.2856;pedra(LAGO.x+Math.cos(a)*LAGO.a*1.06,LAGO.z+Math.sin(a)*LAGO.b*1.05,ent(.6,.95),0,0)}
+ for(const e of[-1,1])for(const[x,z,t]of[[8.6,-22.5,2.6],[8.3,-26.5,2.1],[8.5,-30.5,2.5]]){if(e<0||z<-lado-1.5==0)continue;abre(e*x,0,z,t,x*z);bota(F.pedra,0x94908f,1,1.3,1,0,.35,0,.2,0,.15,.25);bota(F.pedra,0x7e9a58,.72,.25,.72,0,.84,0,.1,1)}}
 
 // ---- marcas de batalha na beira da zona, fora das bocas das estradas ----
 const PANO=[0x3a6fc4,0xa9713f,0xc4452f,0x7a5aa8];
-for(let i=0;i<34;i++){const a=i*2.399,r=ent(11.2,14.2),x=Math.cos(a)*r,z=-46+Math.sin(a)*r;if(estrada(x,z)<4.6)continue;abre(x,0,z,1,sor(6),0,0);const k=i%6;
+for(let i=0;i<34;i++){const a=i*2.399,r=ent(14.6,17.6),x=Math.cos(a)*r,z=-51+Math.sin(a)*r;if(estrada(x,z)<5.4)continue;abre(x,0,z,1,sor(6),0,0);const k=i%6;
  if(k==0||k==3)for(let j=0;j<4;j++){bota(F.tubo,0x7a5232,.2,1.5,.2,j*.5-.75,.55,0,-.55,0,ent(-.15,.15));bota(F.pico,0xb98a58,.19,.35,.19,j*.5-.75,1.32,-.48,-.55)}
  else if(k==1||k==4){bota(F.disco,0x4a3a30,1.15,.1,1.15,0,.1,0,.12);bota(F.disco,PANO[i%4],1,.1,1,0,.14,0,.12);bota(F.pedra,0xd8c070,.34,.22,.34,0,.2)}
  else if(k==2){bota(F.tubo,0x6b4528,.13,2.4,.13,0,1.1,0,.12,0,.1);bota(F.trapo,PANO[(i>>1)%4],1.15,.85,1,-.1,1.4,.1,.1,0,.1)}
  else{bota(F.caixa,0xc8ccd4,.14,1.05,.05,0,.5,0,.25,0,.2);bota(F.caixa,0xa9803a,.46,.1,.12,-.1,1.02,.13,.25,0,.2);bota(F.pedra,0x9a9698,.5,.4,.5,.6,.1,.2)}}
 // ---- postes de tocha nas margens ----
-const tochas=[];for(const[l,w]of[[M.rotas[1],4.3],[M.rotas[2],4.3],[M.rotas[3],4.3]])for(let i=1;i<l.length-1;i++){const[a,b]=l[i-1],[c,d]=l[i],x=(a+c)/2,z=(b+d)/2,h=Math.hypot(c-a,d-b),s=i%2?1:-1;if(Math.hypot(x,z+46)>14)tochas.push([x-(d-b)/h*w*s,z+(c-a)/h*w*s])}
-for(const s of[-1,1])tochas.push([s*5.2,-21.5],[s*5.2,-32],[s*11.5,-36.5],[s*13,-52]);
+const tochas=[];for(const[l,w]of[[M.rotas[1],4.7],[M.rotas[2],4.7],[M.rotas[3],4.7]])for(let i=1;i<l.length-1;i++){const[a,b]=l[i-1],[c,d]=l[i],x=(a+c)/2,z=(b+d)/2,h=Math.hypot(c-a,d-b),s=i%2?1:-1;if(Math.hypot(x,z+51)>20)tochas.push([x-(d-b)/h*w*s,z+(c-a)/h*w*s])}
+for(const s of[-1,1])tochas.push([s*5.4,-22.5],[s*5.4,-31.5],[s*12.5,-39],[s*18,-51]);
 for(const[x,z]of tochas){abre(x,0,z,1);bota(F.tubo,0x6b4528,.24,2.1,.24,0,1);bota(F.tubo,0x4a4248,.5,.3,.5,0,2.1,0,Math.PI);bota(F.pico,0xff8a1e,.42,.75,.42,0,2.55,0,0,0,0,0,fogo);bota(F.pico,0xffe27a,.24,.45,.24,.02,2.45,.1,0,.8,0,0,fogo)}
 
-const matEnf=novoMat({});
-for(const s of SET){if(!s.p.length)continue;const m=new THREE.Mesh(geo(s.p,s.n,s.c),matEnf);m.receiveShadow=true;m.matrixAutoUpdate=false;m.name='enfeites';scene.add(m)}
+const matEnf=novoMat({}),malha=q=>{const m=new THREE.Mesh(geo(q.p,q.n,q.c),matEnf);m.receiveShadow=true;m.matrixAutoUpdate=false;m.name='enfeites';scene.add(m);return m};
+const fixo0={p:[...SET[0].p],n:[...SET[0].n],c:[...SET[0].c]};for(const q of SET.slice(1))malha(q);
+let volta=null;window.montaVila=l=>{if(volta&&l==lado)return;if(l!=lado){lado=l;refazChao()}if(volta){scene.remove(volta);volta.geometry.dispose()}
+ SET[0]={p:[...fixo0.p],n:[...fixo0.n],c:[...fixo0.c]};sem=977;arredores();volta=malha(SET[0]);SET[0]=null};montaVila(14);
 const mf=new THREE.MeshBasicMaterial({vertexColors:true}),chama=new THREE.Mesh(geo(fogo.p,fogo.n,fogo.c),mf);chama.matrixAutoUpdate=false;chama.name='chamas';chama.onBeforeRender=()=>{const t=performance.now();mf.color.setScalar(.92+.08*Math.sin(t*.011)*Math.sin(t*.017))};scene.add(chama);
 
-// lago no campo entre as estradas 1 e 2; o reflexo só é calculado com ele na tela
-const agua=scene.children.find(o=>o.isMesh&&o.geometry.type=='CircleGeometry'&&o.material.uniforms&&o.material.uniforms.vp);if(agua){agua.position.set(LAGO.x,.05,LAGO.z);agua.updateMatrixWorld(true);
+// lago ao lado do corredor; o reflexo só é calculado com ele na tela
+const agua=scene.children.find(o=>o.isMesh&&o.geometry.type=='CircleGeometry'&&o.material.uniforms&&o.material.uniforms.vp);if(agua){agua.position.set(LAGO.x,.05,LAGO.z);agua.scale.set(LAGO.a/5,LAGO.b/5,1);agua.updateMatrixWorld(true);
  // sem reflexo (celular) a textura vem preta: usa cor de céu; e some na névoa como o resto
  const mt=agua.material;mt.fragmentShader=mt.fragmentShader.replace('texture2D(r,u).rgb,f),1.);','k,f),1.);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.79,.85,.84),.8*smoothstep(35.,75.,distance(cameraPosition,w)));').replace('gl_FragColor=','vec3 k=texture2D(r,u).rgb;if(dot(k,k)<.0001)k=vec3(.5,.78,.9)+.06*sin(w.x*2.+t)*sin(w.z*3.-t*1.4);gl_FragColor=').replace('vec3(.04,.18,.2)','vec3(.07,.34,.42)');mt.needsUpdate=true}
-const pl=new THREE.Vector3(LAGO.x,.05,LAGO.z);waterSeen=()=>cam.position.distanceTo(pl)<80&&onScreen(pl,10);
+const pl=new THREE.Vector3(LAGO.x,.05,LAGO.z);waterSeen=()=>cam.position.distanceTo(pl)<55&&onScreen(pl,6);
 // o céu tem 150 m de raio e ficava preso à origem: agora acompanha a câmera
 sky.frustumCulled=false;sky.onBeforeRender=(r,s,c)=>{sky.matrixWorld.copyPosition(c.matrixWorld)};
 }
@@ -2137,6 +2157,16 @@ window.modeloBarreira=rota=>pronta('m'+rota,()=>{const o=new Obra(rota*331+7);
   for(let i=0;i<6;i++)o.luz('caixa',i%2?LAVA:0xffb52a,.2,1.5,.2,-2.5+i,.9,.62,-.1,0,i%2?.35:-.3);o.luz('disco',LAVA,7,1,2.2,0,.06,.4);for(const x of[-2.5,-.5,1.5,2.7])o.fogo(x,.1,.95,.62)}
  else{for(const x of[-3,-1,1,3]){o.p('caixa',o.um(PEDRA),.8,2.7,.8,x,1.35,0,0,0,x*.02);o.p('teto',TELHA,1.15,1,1.15,x*1.02,3.2,0)}for(let i=0;i<9;i++){const x=-2.6+i*.65;if(Math.abs(Math.abs(x)-1)<.3)continue;o.p('toco',OSSO,.26,2.6,.26,x,1.3,.1,0,0,(i%2?.12:-.12));o.p('bola',OSSO,.44,.32,.36,x,2.65,.1)}
   for(const y of[.8,1.9])o.p('toco',0x2c2838,.2,6.6,.2,0,y,.32,0,0,Math.PI/2);cranio(o,0,2,.62,1.2);for(const[x,s,c]of[[-2.2,1,VERDE],[2.1,1.15,ROXO],[-.7,.6,ROXO],[.9,.7,VERDE]]){o.luz('cristal',c,s*.6,s*2,s*.6,x,s*.75,.85,.1,0,x*-.08);o.luz('cristal',c,s*.4,s*1.2,s*.4,x+.45*s,s*.4,1,.2,0,-.35)}}
+ return o.fim()});
+
+// moldura do portão de cada estrada; a folha é a barreira do povo, que desce no chão para abrir
+window.modeloPortao=rota=>pronta('p'+rota,()=>{const o=new Obra(rota*211+5);for(const s of[-1,1]){
+ if(rota==1){o.p('toco',0x6b4528,1.5,6,1.5,s*4.2,3,0);o.p('ponta',0xd9a765,1.5,1.4,1.5,s*4.2,6.6,0);for(let i=0;i<3;i++){o.p('toco',o.um(MAD),1,3.4-i*.3,1,s*(5.3+i*.95),1.7,0);o.p('ponta',0xd9a765,1,1,1,s*(5.3+i*.95),3.8-i*.3,0)}presa(o,s*4.2,1.4,1,1.2,s);o.fogo(s*5.6,3.6,.7,.7)}
+ else if(rota==2){o.p('afina',0x463842,2,6,2,s*4.3,3,0);o.p('ponta',0x2e2630,1.7,3,1.7,s*4.3,7.2,0,0,0,s*.18);o.p('afina',o.um(ROCHA),2,3.6,1.8,s*6,1.8,0,0,1,s*.1);o.p('ponta',0x3a2f3a,1.4,2,1.4,s*7.1,1.6,0,0,2,-s*.2);o.luz('caixa',LAVA,.35,3.4,.2,s*4.3,2.6,.98);o.fogo(s*6,3.5,.1,1)}
+ else{o.p('caixa',0x6f6b80,1.6,5.6,1.6,s*4.2,2.8,0);o.p('teto',TELHA,2.1,1.9,2.1,s*4.2,6.5,0);o.p('caixa',o.um(PEDRA),2.6,2.8,1.1,s*6.2,1.4,0);o.p('caixa',0x54506a,2.8,.35,1.3,s*6.2,2.9,0);o.luz('cristal',s>0?ROXO:VERDE,.7,2,.7,s*5.9,3.9,0);o.luz('cristal',s>0?VERDE:ROXO,.5,1.3,.5,s*6.8,3.6,.1,0,0,-s*.3)}}
+ if(rota==1){o.p('toco',0x5b3a20,.8,9.6,.8,0,5.3,0,0,0,Math.PI/2);cranio(o,0,6.1,.3,1.9);for(const s of[-1,1]){presa(o,s*.9,6,.3,1,s);o.p('caixa',RUBRO,1.1,1.5,.1,s*2.4,4.5,.45)}}
+ else if(rota==2){o.p('caixa',0x3a2f3a,8.6,1,1.2,0,5.5,0);for(let i=-2;i<3;i++)o.p('ponta',0x2e2630,.8,1.5+(i==0),.8,i*1.5,6.5+(i==0)*.4,0);o.luz('disco',LAVA,1.3,.3,1.3,0,5.5,.6,Math.PI/2)}
+ else{o.p('caixa',0x54506a,8.4,.9,1.2,0,5.3,0);o.p('teto',TELHA,3,1.5,1.6,0,6.5,0);cranio(o,0,5.5,.7,1.3);for(const s of[-1,1])o.p('toco',OSSO,.24,2.6,.24,s*1.6,5.5,.68,0,0,s*.9)}
  return o.fim()});
 
 // ===== golpes de chefe: um único plano por golpe, desenhado na placa de vídeo =====
@@ -3013,7 +3043,7 @@ const vivas=()=>[1,2,3].filter(r=>!(S.camp&&S.camp.d[r]));
 // estrada de quem nasce: se a base caiu, o bando sai de outra base e chega pela ligação
 const estradas={};
 function estrada(r,de){const k=r+'-'+de;if(estradas[k])return estradas[k];const R=MAPA.rotas,corta=(l,x,z,fim)=>{const i=l.findIndex(p=>p[0]==x&&p[1]==z);return fim?l.slice(i):l.slice(0,i+1)};
- let l;if(r==de||r==2)l=R[r];else{const x=r==1?-34:34,fim=corta(R[r],x,-74,1);l=de==2?[...corta(R[2],0,-84),...fim]:[...corta(R[de],-x,-74),[0,-84],...fim]}
+ let l;if(r==de||r==2)l=R[r];else{const x=r==1?-36:36,fim=corta(R[r],x,-74,1);l=de==2?[...corta(R[2],0,-84),...fim]:[...corta(R[de],-x,-74),[0,-84],...fim]}
  return estradas[k]=[...l,...MAPA.comum.slice(1)]}
 let vezFaixa=0;
 {const antes=spawn;spawn=function(){const[k,rs]=String(queue[0]).split('@');queue[0]=k;antes();const e=enemies[enemies.length-1],r=+rs||rotasAbertas(S.wave)[0],p=e.m.position,fontes=vivas();
@@ -3042,7 +3072,7 @@ function habilidades(e,alvo,dt){const t=e.t,k=e.hp/e.max;if(!e.hc){e.l=t.hab;e.h
 function defendeBase(e,dt,jog){const b=MAPA.bases[e.rota],p=e.m.position;p.set(b.x,0,b.z);e.m.rotation.set(0,0,0);e.cd-=dt;if(e.burn>0){e.burn-=dt;hit(e,power()*.25*dt)}if(e.dead||e.cd>0)return;const a=jogadorPerto(jog,p);if(!a||a.d>24)return;e.cd=2.8;const c={1:0xff8a2a,2:0xff3a1a,3:0x7dff8a}[e.rota];
  for(const j of jog)if(Math.hypot(j.x-p.x,j.z-p.z)<24)golpe({k:'circulo',x:j.x,z:j.z,r:2.4,t:1.1,d:danoDe(e),c});golpe({k:'projetil',x:p.x,z:p.z,a:Math.atan2(a.x-p.x,a.z-p.z),l:13,r:24,t:.5,d:danoDe(e)*.8,c})}
 function nasceBase(r){if(enemies.some(e=>e.t.base))return;queue.unshift('fortaleza@'+r);spawn();const e=enemies[enemies.length-1],b=MAPA.bases[r];e.rota=r;e.m.position.set(b.x,0,b.z);
- for(let i=0;i<6;i++){queue.unshift(tipoDoPovo(r,S.wave,i)+'@'+r);spawn();const g=enemies[enemies.length-1],a=-.9+i*.36;g.posto={x:b.x+Math.sin(a)*13,z:b.z+Math.cos(a)*13};g.m.position.set(g.posto.x,0,g.posto.z)}}
+ for(let i=0;i<6;i++){queue.unshift(tipoDoPovo(r,S.wave,i)+'@'+r);spawn();const g=enemies[enemies.length-1],a=-.9+i*.36+{1:.59,2:0,3:-.59}[r];g.posto={x:b.x+Math.sin(a)*12.6,z:b.z+Math.cos(a)*12.6};g.m.position.set(g.posto.x,0,g.posto.z)}}
 function baseCaiu(r){S.camp.d[r]=1;for(const e of enemies)if(!e.dead){e.dead=true;scene.remove(e.m)}limpaGolpes();agenda=[];const b=MAPA.bases[r];for(let i=0;i<6;i++)depois(null,i*.35,()=>boom({x:b.x+rnd(8),z:b.z+rnd(8)},5));
  msg(`🏰 ${POVO[r]}: base destruída!`,3.5);depois(null,4,()=>{S.camp.et='lid'+r;casa();if(!running)store()})}
 // todos voltam para a vila
@@ -3054,11 +3084,17 @@ function fimDaWave(w){const l=etapaLider(),c=S.camp;
 const elenco=()=>[S.cls,...Object.values(coFig).map(f=>f.c)];
 function cena(cl){if(S.camp.et!='fim')return;limpaGolpes();inv.hidden=true;coLeave();playing=false;running=false;$('menu').hidden=true;cenaFinal(cl,()=>{menu()})}
 // ---------- mapa conforme a campanha ----------
-const mapaG=new THREE.Group(),modelos={};let mapaSig='';scene.add(mapaG);
-function atualizaMapa(){const c=S&&S.camp||{d:{},et:''},w=S?S.wave:1,inv=etapaInvade(),ab=inv?[inv]:rotasAbertas(w),fecha=[1,2,3].filter(r=>!ab.includes(r)),k=JSON.stringify([c.d,fecha,inv]);if(k===mapaSig)return;mapaSig=k;
+const mapaG=new THREE.Group(),modelos={},GIRO={1:.59,2:0,3:-.59};let mapaSig='';scene.add(mapaG);
+// portões: abrem com a wave para os inimigos saírem; o véu segura o jogador até a hora de invadir
+const PORTAO={};for(const r of[1,2,3]){const g=new THREE.Group(),q=MAPA.portoes[r],folha=modeloBarreira(r),veu=new THREE.Mesh(new THREE.PlaneGeometry(7.2,4.9),new THREE.MeshBasicMaterial({color:{1:0xffb03a,2:0xff4a2a,3:0x8aff9a}[r],transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+ veu.position.y=2.45;veu.visible=false;g.add(modeloPortao(r),folha,veu);g.position.set(q.x,0,q.z);g.rotation.y=Math.atan2(-q.nx,-q.nz);scene.add(g);PORTAO[r]={folha,veu,k:0}}
+const portaoAberto=r=>etapaInvade()==r||running&&!etapaInvade()&&rotasAbertas(S.wave).includes(r);
+function movePortoes(dt){const inv=etapaInvade();for(const r of[1,2,3]){const o=PORTAO[r],a=portaoAberto(r)?1:0;if(o.k!=a){if(o.k==1-a&&a&&Math.hypot(hero.position.x,hero.position.z+51)<30)snd('stone');o.k=a?Math.min(1,o.k+dt*.9):Math.max(0,o.k-dt*.9);o.folha.position.y=-5.4*o.k;o.folha.visible=o.k<1}
+  const v=inv!=r?o.k*(.2+.07*Math.sin(performance.now()*.003+r)):0;o.veu.visible=v>.01;o.veu.material.opacity=v}}
+let avisoP=0;function avisaPortao(dt){if((avisoP-=dt)>0)return;const p=hero.position,i=etapaInvade();for(const r of[1,2,3])if(r!=i){const q=MAPA.portoes[r];if(Math.hypot(p.x-q.x,p.z-q.z)<3.2){avisoP=9;msg(S.camp.d[r]?'A base desta estrada já caiu':`🔒 ${POVO[r]}: o caminho só abre quando chegar a hora de invadir`,2.5)}}}
+function atualizaMapa(){montaVila(VR[(S&&S.base||1)-1]+4);const c=S&&S.camp||{d:{},et:''},w=S?S.wave:1,inv=etapaInvade(),ab=inv?[inv]:rotasAbertas(w),fecha=[1,2,3].filter(r=>!ab.includes(r)),k=JSON.stringify([c.d,fecha,inv]);if(k===mapaSig)return;mapaSig=k;
  while(mapaG.children.length)mapaG.remove(mapaG.children[0]);
- for(const r of[1,2,3]){const q='b'+r+(c.d[r]?'d':''),m=modelos[q]||(modelos[q]=modeloBase(r,!!c.d[r])),b=MAPA.bases[r];m.position.set(b.x,0,b.z);if(r!=2)m.rotation.y=r==1?.55:-.55;mapaG.add(m);
-  if(fecha.includes(r)){const f=modelos['f'+r]||(modelos['f'+r]=modeloBarreira(r)),l=MAPA.rotas[r],a=l[l.length-3],z=l[l.length-2];f.position.set((a[0]+z[0])/2,0,(a[1]+z[1])/2);f.rotation.y=Math.atan2(z[0]-a[0],z[1]-a[1]);mapaG.add(f)}}
+ for(const r of[1,2,3]){const q='b'+r+(c.d[r]?'d':''),m=modelos[q]||(modelos[q]=modeloBase(r,!!c.d[r])),b=MAPA.bases[r];m.position.set(b.x,0,b.z);m.rotation.y=GIRO[r];mapaG.add(m)}
  abreLigacao(!!(c.d[1]||c.d[3]));if(inv)farol(MAPA.bases[inv].x,MAPA.bases[inv].z,{1:0xffb03a,2:0xff4a2a,3:0x8aff9a}[inv]);else farol(null);ren.shadowMap.needsUpdate=true}
 // ---------- encaixe nas funções do jogo ----------
 {const antes=monster;monster=function(e){const t=e.t;if(t.base){e.m.children.forEach(o=>o.visible=false);e.skin=e.merged=1}else if(t.chefe){e.tam=1;e.boss=true;vesteChefe(t.chefe,e)}else if(NOVOS[typeOf(e)])vesteNovo(typeOf(e),e);else antes(e)}}
@@ -3078,7 +3114,7 @@ const SOL=sun.position.clone();let mapaT=0;Object.assign(sun.shadow.camera,{top:
  const sx=Math.round(p.x/4)*4,sz=Math.round(p.z/4)*4;if(sun.target.position.x!=sx||sun.target.position.z!=sz){sun.target.position.set(sx,0,sz);sun.position.set(sx+SOL.x,SOL.y,sz+SOL.z);ren.shadowMap.needsUpdate=true}
  atualizaGolpes(dt);if(!playing)return;
  for(const a of agenda.slice()){if((a.t-=dt)>0)continue;const i=agenda.indexOf(a);if(i<0)continue;agenda.splice(i,1);if(!a.e||!a.e.dead)a.fn();if(!playing)return}
- if((mapaT-=dt)<=0){mapaT=.4;atualizaMapa();for(const e of enemies){const d=e.m.position.distanceTo(cam.position);if(!e.t.base)e.m.visible=d<78;for(const o of e.m.children)if(o.isSkinnedMesh){if(e.t.chefe)o.geometry.boundingSphere.radius=6;else o.visible=o.userData.miudo?d<36:!o.material.userData.contorno||d<50}}}
+ movePortoes(dt);avisaPortao(dt);if((mapaT-=dt)<=0){mapaT=.4;atualizaMapa();for(const e of enemies){const d=e.m.position.distanceTo(cam.position);if(!e.t.base)e.m.visible=d<78;for(const o of e.m.children)if(o.isSkinnedMesh){if(e.t.chefe)o.geometry.boundingSphere.radius=6;else o.visible=o.userData.miudo?d<36:!o.material.userData.contorno||d<50}}}
  if(!coGuest()&&S.wave==w+1)fimDaWave(w)}}
 {const ini=$('start').onclick;$('start').onclick=()=>{if(etapaInvade())return;const foi=running;ini();if(foi||!running)return;const l=etapaLider(),n=rotasAbertas(S.wave);msg(l?`⚔️ ${nomeDaWave(S.wave)} está vindo!`:n.length==1?`⚠️ Super wave pela estrada ${n[0]}!`:chefesDaWave(S.wave).length?`Wave ${S.wave}: chefes nas três estradas!`:'Wave '+S.wave,3)}}
 {const antes=ui;ui=function(){antes();const l=etapaLider(),i=etapaInvade(),b=$('start');if(i||S.camp.et=='fim')b.hidden=true;const t=l==2?'🔥 Enfrentar a última wave':l?'⚔️ Enfrentar chefe':'Iniciar wave';if(b.textContent!=t)b.textContent=t;}}

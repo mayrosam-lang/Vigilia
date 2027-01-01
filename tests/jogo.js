@@ -89,10 +89,15 @@ const TESTES = {
       const segm = (v, p) => { let m = 1e9; for (let i = 1; i < v.length; i++) { const [a, b] = v[i - 1], [c, d] = v[i], x = c - a, z = d - b, k = Math.max(0, Math.min(1, ((p.x - a) * x + (p.z - b) * z) / (x * x + z * z))); m = Math.min(m, Math.hypot(p.x - a - x * k, p.z - b - z * k)); } return m; };
       for (let i = 0; i < 2600; i++) { S.core = 1e5; hp = maxHp(); hero.position.set(0, 0, 12); update(.033); for (const e of enemies) { usadas.add(e.rota); if (e.m.position.z < -24 && !e.foco) { passos++; if (segm(e.via, e.m.position) > 4.5) fora++; } if (e.m.position.z > -24) chegou.add(e.rota); } }
       if (usadas.size != 3) ruins.push('não usou as três estradas'); if (chegou.size != 3) ruins.push('nem toda estrada chega à base: ' + [...chegou]); if (fora > passos * .03) ruins.push(`andou fora da estrada em ${fora} de ${passos}`);
-      load(fresh('guerreiro')); running = true; queue = ['orc@1']; spawnT = 0; update(.033); const e = enemies[0]; e.m.position.set(-34, 0, -74); e.w = 3; hero.position.set(-30, 0, -66); hp = maxHp(); update(.033);
+      load(fresh('guerreiro')); running = true; queue = ['orc@1']; spawnT = 0; update(.033); const e = enemies[0]; e.m.position.set(-34, 0, -72); e.w = 2; hero.position.set(-27, 0, -67); hp = maxHp(); update(.033);
       if (!e.foco) ruins.push('não focou o jogador à vista'); dead = 99; for (let i = 0; i < 300; i++) update(.033); if (e.foco) ruins.push('não largou o jogador morto'); if (segm(e.via, e.m.position) > 3) ruins.push('não voltou para a estrada'); dead = 0;
       // muros seguram quem persegue de fora
       load(fresh('guerreiro')); running = true; queue = ['orc@2']; spawnT = 0; update(.033); const m = enemies[0]; m.m.position.set(2, 0, -17); m.w = 8; for (let i = 0; i < 60; i++) { hp = maxHp(); hero.position.set(2, 0, -6); update(.033); } if (m.m.position.z > -10) ruins.push('atravessou o muro');
+      // portões das estradas: fechados para o jogador, mesmo com a wave aberta, menos o da base que está sendo invadida
+      const tenta = q => { const g = MAPA.portoes[q], h = hero.position; h.set(g.x - g.nx * 4, 0, g.z - g.nz * 4); for (let i = 0; i < 60; i++) { const a = h.x, b = h.z; h.x += g.nx * .3; h.z += g.nz * .3; limitaHeroi(h, a, b); } return (h.x - g.x) * g.nx + (h.z - g.z) * g.nz > 2; };
+      for (const inv of ['', 'inv1', 'inv3', 'inv2']) { load(fresh('guerreiro')); S.camp.et = inv; for (const q of [1, 2, 3]) if (tenta(q) != (inv == 'inv' + q)) ruins.push(`portão ${q} errado na etapa "${inv}"`); }
+      load(fresh('guerreiro')); for (let i = 0; i < 90; i++) update(.033); const fechado = [1, 2, 3].every(q => !portaoAberto(q) && PORTAO[q].folha.position.y == 0); $('start').click(); for (let i = 0; i < 90; i++) { hp = maxHp(); update(.033); }
+      if (!fechado || ![1, 2, 3].every(q => PORTAO[q].k == 1)) ruins.push('portões não abriram com a wave'); S.wave = 20; if (portaoAberto(2) || portaoAberto(3) || !portaoAberto(1)) ruins.push('portões errados na wave 20');
       // portão intacto não deixa ninguém passar, e peça reparada continua quebrável
       load(fresh('guerreiro')); S.wave = 12; towersAI = () => {}; running = true; queue = plan(12).filter(k => !k.startsWith('c_') && !/draconete/.test(k)); let furou = 0;
       const inteiro = () => structs.filter(s => Math.abs(s.d.z) <= half() && ['muro', 'portao', 'flechas', 'canhao', 'gelo'].includes(s.d.t)).length, total = inteiro();
@@ -127,7 +132,7 @@ const TESTES = {
       for (let i = 0; i < 200 && playing; i++) update(.033); return { log, cena: !!window.cenaFinalAberta };
     });
     confere(!r.log.length, r.log.join('; ')); confere(r.cena, 'a cena final não abriu');
-    for (let i = 0; i < 4 && await p.evaluate(() => window.cenaFinalAberta); i++) { await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => /Pular/.test(b.textContent)).pop().click()); await p.waitForTimeout(400); }
+    for (let i = 0; i < 4 && await p.evaluate(() => window.cenaFinalAberta); i++) { await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => /Pular/.test(b.textContent)).pop().click()); await p.waitForTimeout(900); }
     confere(await p.evaluate(() => !window.cenaFinalAberta && !playing && !$('menu').hidden && /Jogar individual/.test($('menu').innerText)), 'não voltou ao menu depois dos créditos');
   },
 
@@ -144,7 +149,7 @@ const TESTES = {
     await g.evaluate(() => setInterval(() => playing && !window.solta && hero.position.set(0, 0, -50), 20)); await h.evaluate(() => { const e = enemies.find(e => e.t.chefe); e.m.position.set(0, 0, -60); e.w = e.via.length - 3; });
     await espera(h, () => enemies.some(e => e.t.chefe && e.foco), 'chefe não focou o convidado'); await espera(g, () => golpes > 0, 'golpes do chefe não chegaram ao convidado');
     await g.evaluate(() => { const e = enemies.find(e => e.boss); hit(e, 1e9); });
-    await espera(g, () => S.camp.et == 'inv1' && enemies.some(e => e.t.base), 'invasão não chegou ao convidado'); await g.evaluate(() => { solta = 1; hero.position.set(-60, 0, -90); hit(enemies.find(e => e.t.base), 1e9); });
+    await espera(g, () => S.camp.et == 'inv1' && enemies.some(e => e.t.base), 'invasão não chegou ao convidado'); await g.evaluate(() => { solta = 1; hero.position.set(-46, 0, -84); hit(enemies.find(e => e.t.base), 1e9); });
     await espera(g, () => S.camp.et == 'lid1' && Math.hypot(hero.position.x, hero.position.z) < 9, 'convidado não foi teleportado'); await h.evaluate(() => $('start').click());
     await espera(g, () => enemies.some(e => e.t.chefe == 'l1'), 'líder não apareceu para o convidado'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9))); await espera(g, () => S.camp.et == '' && S.camp.evo == 1, 'convidado não recebeu a evolução');
     await h.evaluate(() => { S.wave = 51; S.camp.et = 'lid2'; S.camp.d = { 1: 1, 2: 1, 3: 1 }; $('start').click(); queue = ['c_final@2']; }); await espera(g, () => enemies.some(e => e.t.chefe == 'final'), 'chefe final não chegou'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9)));
