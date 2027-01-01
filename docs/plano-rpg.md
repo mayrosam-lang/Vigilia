@@ -55,4 +55,6 @@ Cada etapa termina com os testes dela passando, os antigos também, e commit na 
 
 | Etapa | Estado |
 |---|---|
-| 1 a 8 | a fazer |
+| 1 Raridades | feita |
+| 2 Estruturas, Cristais e Muralhas | feita |
+| 3 a 8 | a fazer |

@@ -276,6 +276,98 @@ const TESTES = {
     confere(r.lvl == 7 && r.gold == 555 && r.wave == 34 && r.antiga === null && r.camp == '1,3|2', 'migração errada: ' + JSON.stringify(r));
   },
 
+  // Oito raridades: save de antes do Legado mantém Mítico e Único, a Base máxima continua máxima, e nada muda na segunda abertura
+  async raridades({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const it = (slot, r, vi = 0) => ({ slot, r, vi, nv: 20, up: 2, name: 'Peça ' + r, st: { [SL[slot][1]]: .3 }, cls: 'mago' });
+      const velho = { cls: 'mago', lvl: 30, xp: 0, gold: 50, wave: 40, core: 3000, base: 6, forj: 5, cab: 4, def: { muro: 5, torre: 4, canhao: 3 }, rar2: 1, rar3: 1, vr2: 1, vila: 1, vilaB: 6, eq: {}, tal: {}, b: [], bag: [it('elmo', 5), it('elmo', 6), it('elmo', 4), it('elmo', 0)], gear: { botas: it('botas', 5), anel: it('anel', 6) } };
+      const le = () => ({ base: S.base, forj: S.forj, cab: S.cab, muro: S.def.muro, bolsa: S.bag.map(i => i.r).join(), nomes: S.bag.map(i => RN[i.r]).join(), gear: [S.gear.botas.r, S.gear.anel.r].join(), st: S.bag.every(i => i.st.hp >= .3), vida: maxS({ d: { t: 'muro', l: S.def.muro } }), torre: structs.find(s => s.d.t == 'flechas'), n: structs.length });
+      load(velho); const um = le(); um.torre = 1; store(); load(JSON.parse(JSON.stringify(saves[saves.length - 1]))); const dois = le(); dois.torre = 1;
+      const top = [1, 2, 3, 4, 5, 6, 7].map(b => { S.base = b; return maxRar(); }).join();
+      const c = document.createElement('canvas').getContext('2d');
+      return { um, dois, top, cores: new Set(RCOL).size, simb: new Set(RSIM).size, claro: new Set(RTX).size, vazios: RSIM.filter(d => { const q = new Path2D(d); for (let x = 0; x < 24; x += .5) for (let y = 0; y < 24; y += .5) if (c.isPointInPath(q, x, y, 'evenodd')) return false; return true; }).length, rn: RN.join(), icones: new Set([0, 1, 2, 3, 4, 5, 6, 7].map(r => icon({ slot: 'elmo', r, vi: 0, st: {}, up: 0, name: 'x' }))).size };
+    });
+    confere(r.rn == 'Comum,Incomum,Raro,Épico,Lendário,Legado,Mítico,Único', 'lista de raridades errada: ' + r.rn);
+    confere(r.um.bolsa == '6,7,4,0' && r.um.gear == '6,7', 'conversão errada: ' + JSON.stringify(r.um));
+    confere(r.um.base == 7 && r.um.forj == 5 && r.um.cab == 4, 'estruturas mudaram na conversão: ' + JSON.stringify(r.um));
+    confere(r.um.vida >= 450 * 6.15 - 1, 'os muros perderam vida na conversão: ' + r.um.vida);
+    confere(JSON.stringify(r.um) == JSON.stringify(r.dois), 'abrir de novo mudou o save: ' + JSON.stringify([r.um, r.dois]));
+    confere(r.top == '0,1,2,3,4,5,6' && r.cores == 8 && r.simb == 8 && r.claro == 8 && !r.vazios && r.icones == 8, 'limite, cor, símbolo ou ícone repetido: ' + JSON.stringify(r));
+  },
+  // Base, Comerciante, Ferreiro e Muralhas: 7 níveis cada, sem depender uma da outra, só em Cristais e com desconto único
+  async estruturas({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const q = {}, nv = () => [S.base, S.cab, S.forj, S.def.muro].join(), ks = ['base', 'cab', 'forj', 'muro'];
+      for (const [i, k] of ks.entries()) {
+        load(fresh('guerreiro')); S.cri = 1e6; S.gold = 777; let gasto = 0;
+        for (let n = 1; n < 7; n++) { const d = dados(k), antes = S.cri; if (!evolui(k, n)) return { erro: k + ' não evoluiu do ' + n }; if (antes - S.cri !== d.custo) return { erro: k + ' cobrou errado' }; gasto += d.custo; }
+        const so = [1, 1, 1, 1]; so[i] = 7; q[k] = { nv: nv() == so.join(), gasto, teto: evolui(k, 7), ouro: S.gold };
+      }
+      load(fresh('guerreiro')); S.cri = 300;
+      q.velho = evolui('muro', 3); q.semCobrar = S.cri; running = true; q.emWave = evolui('muro', 1); running = false; S.cri = 5; q.pobre = evolui('muro', 1); q.fim = [S.cri, S.def.muro].join();
+      // os dois exemplos do pedido
+      q.ex = [[7, 3, 4, 2], [7, 7, 3, 5]].map(([b, c, f, m]) => { load(fresh('mago')); S.cri = 1e6; for (const [k, n] of [['base', b], ['cab', c], ['forj', f], ['muro', m]]) while (dados(k).lv < n) evolui(k); return [nv(), RN[maxRar()], dados('cab').lv, dados('forj').lv].join('/'); });
+      // prêmio por wave: uma vez só, mesmo repetindo a wave, mudando o saldo ou reabrindo o save
+      load(fresh('mago')); S.cri = 0; const p1 = premioWave(1), p1b = premioWave(1), p2 = premioWave(2), sal = S.cri; store(); load(JSON.parse(JSON.stringify(saves[saves.length - 1])));
+      q.premio = [p1 > 0, p1b, p2 > p1, sal == p1 + p2, premioWave(2), premioWave(1), S.cri == sal].join(); q.p = [p1, p2, premioCri(30), premioCri(60)];
+      for (const k of ks) { basePanel(); } q.telas = [...inv.querySelectorAll('.est')].length; q.btn = [...inv.querySelectorAll('.gr1')].map(b => b.textContent).join(' | ');
+      return q;
+    });
+    confere(!r.erro, r.erro);
+    for (const k of ['base', 'cab', 'forj', 'muro']) confere(r[k].nv && r[k].teto === false && r[k].ouro === 777, `${k} mexeu em outra estrutura, passou do 7 ou gastou Ouro: ` + JSON.stringify(r[k]));
+    confere(r.velho === false && r.semCobrar === 300 && r.emWave === false && r.pobre === false && r.fim === '5,1', 'evolução indevida: ' + JSON.stringify(r));
+    confere(r.ex.join(' ') == '7,3,4,2/Mítico/3/4 7,7,3,5/Mítico/7/3', 'exemplos do pedido errados: ' + r.ex);
+    confere(r.premio == 'true,0,true,true,0,0,true', 'prêmio por wave repetido: ' + r.premio);
+    confere(r.telas == 4, 'painel da Base sem as quatro estruturas');
+  },
+  // Muralhas: dano salvo, conserto cobrado uma vez e proporcional, evolução sem consertar, nada muda de lugar nem se repete
+  async muralhas({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const q = {}, onde = () => structs.map(s => s.d.t + s.d.x + ',' + s.d.z).sort().join(), refaz = () => { store(); load(JSON.parse(JSON.stringify(saves[saves.length - 1]))); };
+      load(fresh('guerreiro')); S.cri = 5000; const lugar = onde(), n0 = structs.length; q.cheio = [consertar().custo, reparaTudo(), S.cri].join();
+      const a = structs.find(s => s.d.t == 'muro'), b = structs.filter(s => s.d.t == 'muro')[3], t = structs.find(s => s.d.t == 'canhao'); const ax = a.d.x + ',' + a.d.z;
+      a.hp *= .5; t.hp *= .25; const meio = consertar().custo; b.hp = -5; update(.03); q.caiu = structs.length == n0 - 1; const todo = consertar().custo; q.sobe = meio < todo;
+      refaz(); const a2 = structs.find(s => s.d.x + ',' + s.d.z == ax); q.salvo = [Math.abs(a2.hp / maxS(a2) - .5) < .01, structs.length == n0 - 1, consertar().custo == todo].join();
+      S.def.muro = 1; const k0 = a2.hp / maxS(a2); evolui('muro', 1); const a3 = structs.find(s => s.d.x + ',' + s.d.z == ax); q.evolui = [Math.abs(a3.hp / maxS(a3) - k0) < .01, maxS(a3) == 450 * 1.7, structs.every(s => s.d.l == 2), structs.length == n0 - 1].join();
+      q.nivelEncarece = consertar().custo > todo;
+      const c = consertar().custo; S.cri = c - 1; q.pobre = [reparaTudo(), S.cri].join(); S.cri = c + 10; running = true; q.emWave = reparaTudo(); running = false; q.conserta = [reparaTudo() == c, S.cri, reparaTudo(), S.cri].join(); q.lugar = onde() == lugar && structs.length == n0 && structs.every(s => s.hp == maxS(s));
+      refaz(); q.depois = onde() == lugar && structs.every(s => s.hp == maxS(s));
+      // mesmo tamanho de vila: evoluir a Base não conserta; tamanho novo constrói o anel inteiro
+      structs[0].hp *= .5; S.cri = 1e6; evolui('base', 1); q.base2 = structs[0].hp < maxS(structs[0]) && onde() == lugar; evolui('base', 2); q.base3 = structs.length > n0 && new Set(structs.map(s => s.d.x + ',' + s.d.z)).size == structs.length;
+      const m = structs.find(s => s.d.t == 'muro'), d = (nv, tipo) => { S.def.muro = nv; const h = m.hp = 1000; danoObra(m, 100, tipo); return Math.round(h - m.hp); }; q.res = ['fis', 'ele', 'esp'].map(t => [1, 4, 7].map(n => d(n, t)).join()).join(' ');
+      S.def.muro = 1; m.hp = maxS(m) * .4; oficina(); q.tela = inv.innerText; q.mapa = inv.querySelectorAll('[data-i]').length == structs.length;
+      // derrota: a vila volta inteira, de graça
+      S.core = 0; const cri = S.cri; running = true; update(.03); load(JSON.parse(JSON.stringify(saves[saves.length - 1]))); q.derrota = [structs.every(s => s.hp == maxS(s)), S.cri == cri].join();
+      return q;
+    });
+    confere(r.cheio == '0,0,5000', 'cobrou com tudo inteiro: ' + r.cheio);
+    confere(r.caiu && r.sobe && r.salvo == 'true,true,true', 'dano não ficou salvo: ' + JSON.stringify(r));
+    confere(r.evolui == 'true,true,true,true' && r.nivelEncarece, 'evolução das Muralhas errada: ' + JSON.stringify(r));
+    confere(r.pobre.startsWith('0,') && r.emWave === 0 && r.conserta == 'true,10,0,10', 'conserto cobrado errado: ' + JSON.stringify(r));
+    confere(r.lugar && r.depois && r.base2 && r.base3, 'segmentos mudaram de lugar, se repetiram ou não voltaram: ' + JSON.stringify(r));
+    confere(r.res == '100,85,70 100,87,70 100,90,75', 'resistência errada: ' + r.res);
+    confere(/MURALHAS/.test(r.tela) && /Integridade geral/.test(r.tela) && /Reparar tudo/.test(r.tela) && /Evoluir para/.test(r.tela) && r.mapa, 'tela MURALHAS incompleta');
+    confere(r.derrota == 'true,true', 'derrota não devolveu a vila: ' + r.derrota);
+  },
+  // Coop: o convidado conserta e evolui com os Cristais da equipe; quem cobra é o host, uma vez, e pedido velho não vale
+  async muralhascoop({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 8000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    await h.evaluate(() => coStart('h', 'test', coData('guerreiro'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu'); await h.evaluate(() => { S.cri = 1000; }); await g.evaluate(() => coStart('g', 'test', coData('mago')));
+    await espera(g, () => coAceito && structs.length > 0 && S.cri == 1000, null, 'o convidado não viu o saldo da equipe');
+    const custo = await h.evaluate(() => { structs.slice(0, 9).forEach(s => s.hp *= .4); structs[10].hp = 0; return new Promise(ok => setTimeout(() => ok(consertar().custo), 300)); });
+    await espera(g, c => S.cr == c && structs.some(s => s.hp < maxS(s) * .5), custo, 'dano ou custo do conserto não chegou ao convidado');
+    await g.evaluate(() => { oficina(); [...inv.querySelectorAll('button')].find(b => /Reparar tudo/.test(b.textContent)).click(); });
+    await espera(h, c => S.cri == 1000 - c && structs.every(s => s.hp == maxS(s)), custo, 'o host não consertou pelo preço certo');
+    await espera(g, c => S.cri == 1000 - c && structs.every(s => s.hp >= maxS(s) * .99), custo, 'o conserto não voltou ao convidado');
+    await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); confere(await h.evaluate(c => S.cri == 1000 - c, custo), 'o conserto foi cobrado duas vezes');
+    await g.evaluate(() => { oficina(); [...inv.querySelectorAll('button')].find(b => /Evoluir para Incomum/.test(b.textContent)).click(); });
+    await espera(h, c => S.def.muro == 2 && S.cri == 1000 - c - 70, custo, 'a evolução pedida pelo convidado não valeu');
+    await espera(g, c => S.def.muro == 2 && S.cri == 1000 - c - 70 && structs.every(s => s.d.l == 2), custo, 'a evolução não voltou ao convidado');
+    // dois jogadores tocam ao mesmo tempo: o host já está no 3 quando chega o pedido de quem ainda via o 2
+    await g.evaluate(() => { oficina(); const b = [...inv.querySelectorAll('button')].find(b => /Evoluir para Raro/.test(b.textContent)); window.toca = () => b.click(); }); await h.evaluate(() => { S.cri = 5000; evolui('muro', 2); }); await g.evaluate(() => toca());
+    await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); const f = await h.evaluate(() => [S.def.muro, S.cri].join()); confere(f == '3,' + (5000 - 280), 'dois pedidos ao mesmo tempo cobraram duas vezes: ' + f);
+  },
   // Host e convidado em duas páginas: entrada, classe única, vila e inimigos sincronizados, dano do convidado
   async coop({ pagina }) {
     const h = await pagina(), g = await pagina();

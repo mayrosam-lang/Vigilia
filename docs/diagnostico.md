@@ -38,21 +38,5 @@ Cada `load` deixa uma geometria sem descartar. Só pesa após centenas de partid
 - O histórico do Git só tem "Add files via upload", sem descrição do que mudou. Voltar a uma versão específica é difícil.
 - Não havia testes nem documentação. Agora há.
 
-### 7. Chão preto com GPU por software (a conferir)
-No Chromium sem placa de vídeo, chão e muros aparecem pretos ou estourados no modo de computador; some ao desligar `scene.environment` e não ocorre no modo celular. Provável limite do ambiente de teste. Vale abrir uma vez num computador comum para confirmar.
-**Responsável**: `technical-artist`.
-
-## Ordem sugerida
-
-1. Empurrar e puxar do convidado no coop (resto do item 1).
-2. Aviso de falha ao salvar e exportação do save (item 2).
-3. Manifesto (item 3), depois de confirmar a intenção.
-4. Medir em celular real e então decidir sobre desempenho (item 4).
-
-Separar o `index.html` em módulos não é recomendado agora: o risco é alto e não traz nada ao jogador.
-
-## Por que não instalamos o Claude Code Game Studios inteiro
-
-Ele traz 49 agentes, mais de 70 comandos e ganchos feitos para projetos novos em Godot, Unity, Unreal ou web com TypeScript e build. Aqui a maior parte ficaria sem uso ou pediria arquivos que o jogo não tem. Foram adaptadas as ideias que servem: diretor que delega, domínios separados, conflito resolvido por quem está acima, aprovação antes de editar e verificação automática depois de cada edição.
-
-Referência: <https://github.com/Donchitos/Claude-Code-Game-Studios>, licença MIT, Copyright (c) 2026 Donchitos.
+### 7. Chão preto no modo de computador (corrigido)
+O céu usado como luz de ambiente era gravado sem a conversão de cor do mapa de reflexos (RGBE), e a luz estourava: chão e muros saíam pretos no modo de computador. A conversão foi acrescentada na criação de `scene.environment`. Conferido no Chromium sem placa de vídeo; falta ver num computador comum.
