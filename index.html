@@ -412,7 +412,7 @@ function applyBase(){deco.children.slice().forEach(o=>deco.remove(o));const a=ha
  for(let x=-a;x<=a;x+=2.5)for(const[px,pz]of[[x,-a],[x,a],[-a,x],[a,x]])if(pz!=-a||Math.abs(px)>5)part(CYL,0x8a5a2b,.3,.9,.3,px,.45,pz,deco);
  core.scale.setScalar(1+.07*(S.base-1));
  [['forj',SHOPS[0]],['cab',SHOPS[1]]].forEach(([k,{x,z}])=>{for(let i=1;i<S[k];i++){part(CYL,0x8a5a2b,.12,2.2,.12,x-2.4+i*1.1,1.1,z+2,deco);part(BOX,k=='forj'?0xc0392b:0x2e8b57,.6,.4,.06,x-2.1+i*1.1,2,z+2,deco)}})}
-function buildShop(k,h){const lv=S[k],cost=350*lv*lv,max=S.base+1;return[`<b>Melhorar construção</b> Nv ${lv}<br><small>${lv>=5?'Nível máximo':lv>=max?'Evolua a Base primeiro':cost+' de ouro'}</small>`,lv>=5||lv>=max||S.gold<cost,()=>{S.gold-=cost;S[k]++;applyBase();changed();shop(h)}]}
+
 $('bBase').onclick=()=>playing&&basePanel();
 $('bTal').onclick=()=>playing&&talents();
 // ===== invocações: guarda ao redor do invocador e força ligada ao personagem =====
@@ -1155,31 +1155,7 @@ var dress=function(){const g=hero,u=g.userData,l=u.limbs,base=u.base;if(!l)retur
  put('amuleto',(L,m,acc)=>{a(g,BOX,GOLD,0,1.62,.35,.34,.025,.025);if(L.s%2)a(g,BOX,acc,0,1.5,.37,.13,.13,.06,.785);else a(g,BALL2,acc,0,1.49,.37,.15,.19,.09)});
  put('reliquia',(L,m,acc)=>{const o=joint(g,0,1.9);u.orbit=o;if(/Sabedoria/.test(L.n)){a(o,BOX,std('#7a2a2a',0,.7),.85,0,0,.08,.32,.26);a(o,BOX,GOLD,.9,0,0,.02,.12,.12)}else if(/Vampiro/.test(L.n)){a(o,CYL,GOLD,.85,0,0,.22,.05,.22);a(o,SPIKE,acc,.85,.13,0,.24,.22,.24,Math.PI);a(o,CYL,GOLD,.85,-.13,0,.05,.22,.05)}else{a(o,[BALL2,SPIKE,BOX][L.h%3],acc,.85,0,0,.22,.3,.22);a(o,CYL,GOLD,.85,-.2,0,.26,.04,.26)}});
  if(S.lvl>=10&&!G.armadura){a(g,BOX,std('#7a1f3d',0,.8),0,.95,-.34,.75,1.25,.05)}};
-// ===== lojas: materiais na Loja, armas fabricadas na Forja =====
-const MT={madeira:['Madeira','🪵',6],couro:['Couro','🟫',8],ferro:['Ferro','⛓️',10],essencia:['Fragmento','🔮',25],pedra:['Pedra rúnica','💠',60]};
-for(const m in MT)MT[m][1]=`<img class="mi" src="${matIcon(m)}" alt="">`;
-const SLOTN={arma:'Arma principal',secundaria:'Arma secundária',elmo:'Capacetes',armadura:'Armaduras',calcas:'Calças',botas:'Botas',luvas:'Luvas',escudo:'Escudos',anel:'Anéis',amuleto:'Amuletos',reliquia:'Artefatos',cinto:'Cintos',pulseira:'Pulseiras',brinco:'Brincos'};
-const receita=it=>{const t=it.req;return{madeira:3*t,couro:2*t,ferro:4*t,essencia:t>2?2*(t-2):0,pedra:t>3?t-3:0}},mao=it=>Math.round(it.price*.4);
-let sec=0,filtro='',soPosso=false;
-var shop=function(h){const forge=h.n=='Forja',k=forge?'forj':'cab',M=S.mat;for(const m in MT)M[m]=M[m]||0;const arm_=h.n=='Comerciante',ab=arm_?['Materiais']:forge?['Fabricar armas','Forjar','Runas','Construção']:['Vestimentas','Acessórios','Construção'];if(sec>=ab.length)sec=0;
- const old=inv.querySelector('.scroll'),y=old&&inv.dataset.sec==h.n+sec?old.scrollTop:0,top=frame(arm_?h.n:`${h.n} nível ${S[k]}`),again=()=>{changed();shop(h)};inv.dataset.sec=h.n+sec;
- ab.forEach((n,i)=>btn(top,n,()=>{sec=i;filtro='';shop(h)},sec==i));const nome=ab[sec];
- el('div',inv,Object.entries(MT).map(([m,[n,ic]])=>`${ic} ${n} <b>${M[m]}</b>`).join(' &nbsp; '),'row').style.fontSize='11px';
- const slots={'Fabricar armas':['arma','secundaria'],'Vestimentas':['elmo','armadura','calcas','botas','luvas','escudo'],'Acessórios':['anel','amuleto','reliquia','cinto','pulseira','brinco'],'Forjar':Object.keys(SL)}[nome];
- if(nome=='Fabricar armas'){const b=btn(el('div',inv,'','row'),'Fabricar arma aleatória (15 fragmentos + 100 de ouro)',()=>{M.essencia-=15;S.gold-=100;give(makeItem(rolaRar('elite'),['arma','secundaria']),'f');again()});b.disabled=M.essencia<15||S.gold<100||S.bag.length>=60}
- if(nome=='Forjar'){const r=el('div',inv,'','row');for(const[v,t]of[['','✔ Prontos para forjar'],['arma','Arma principal'],['secundaria','Arma secundária'],['outros','Outros']])btn(r,t,()=>{filtro=v;shop(h)},filtro==v)}
- else if(slots){const r=el('div',inv,'','row');btn(r,'Tudo',()=>{filtro='';shop(h)},!filtro);for(const s of slots)btn(r,SLOTN[s],()=>{filtro=s;shop(h)},filtro==s);btn(r,soPosso?'✔ Só o que posso':'Só o que posso',()=>{soPosso=!soPosso;shop(h)},soPosso)}
- const list=el('div',inv,'','scroll'),grupo=t=>{el('div',list,`<b>${t}</b>`).style.margin='6px 0 2px';return el('div',list,'','grid')};
- const card=(g,it,text,off,fn)=>{const eq=S.gear[it.slot],b=btn(g,`<img src="${icon(it)}" alt=""><span><b>${nm(it)}${it.up?' +'+it.up:''}</b> <i style="color:${RCOL[it.r]}">${rsim(it.r)} ${RN[it.r]}</i><br>${info(it)}<br><b>${text}</b>${eq&&eq.id&&eq.id===it.id?' ✔ em uso':''}</span>`,fn,false,'it');b.disabled=off};
- if(nome=='Materiais'){const g=grupo('Materiais para fabricar armas na Forja');for(const[m,[n,ic,p]]of Object.entries(MT))for(const q of[1,10]){const b=btn(g,`<span class="big">${ic}</span><span><b>${n} x${q}</b><br>Você tem ${M[m]}<br><b>${p*q} de ouro</b></span>`,()=>{S.gold-=p*q;M[m]+=q;again()},false,'it');b.disabled=S.gold<p*q}}
- else if(nome=='Runas'){const gr=grupo('Runas do golpe especial');for(const[id,[n,ic,d]]of Object.entries(RG)){const q=(S.runaG||{})[id]||0,b=btn(gr,`<span style="font-size:26px">${ic}</span><span><b>${n}</b>${q?' '+QN[q-1]:''}<br>${d}<br><b>${q?(S.runaSel==id?'✔ em uso':'Usar'):S.forj<2?'🔒 Forja nível 2':'400 de ouro'}</b></span>`,()=>{if(!q){S.gold-=400;S.runaG[id]=1}S.runaSel=id;again()},false,'it');b.disabled=!q&&(S.forj<2||S.gold<400)}const g=grupo('Runas permanentes');for(const[id,[n,d,,req]]of Object.entries(RUNES)){const q=S.runes[id]||0,c=150*(q+1),b=btn(g,`<img src="${skillArt(n,RICO[id])}" alt=""><span><b>${n}</b> x${q}<br>${d}<br><b>${S.forj<req?'🔒 Forja nível '+req:c+' de ouro'}</b></span>`,()=>{S.gold-=c;S.runes[id]=q+1;again()},false,'it');b.disabled=S.forj<req||S.gold<c}}
- else if(nome=='Construção')cartaoE(list,k,()=>shop(h))
- else if(nome=='Forjar'){for(const[t,l]of[['Equipados',Object.values(S.gear)],['Na mochila',S.bag]]){const v=l.filter(it=>(!filtro||(filtro=='outros'?!['arma','secundaria'].includes(it.slot):it.slot==filtro))&&S.gold>=Math.round((60+40*it.r)*(it.up+1)*(1-.08*(S.forj-1)))&&M.ferro>=2*(it.up+1));if(!v.length)continue;const g=grupo(t);for(const it of v){const c=Math.round((60+40*it.r)*(it.up+1)*(1-.08*(S.forj-1))),fe=2*(it.up+1),ok=S.gold>=c&&M.ferro>=fe;card(g,it,`Forjar +${it.up+1}: ${c} ouro, ${fe} ferro`,!ok,()=>{S.gold-=c;M.ferro-=fe;it.up++;again()})}}}
- else{const arm=forge;for(const slot of slots){if(filtro&&slot!=filtro)continue;const l=SHOP.filter(it=>it.slot==slot).sort((a,b)=>a.req-b.req);if(!l.length)continue;let g;
-   for(const it of l){const lv=arm?S.forj:S.cab,rc=receita(it),custo=arm?mao(it):it.price,falta=arm&&Object.entries(rc).some(([m,q])=>M[m]<q),ok=lv>=it.req&&S.lvl>=(it.nv||1)&&S.gold>=custo&&!falta&&S.bag.length<60;if(soPosso&&!ok)continue;g=g||grupo(SLOTN[slot]);
-    const txt_=lv<it.req?`🔒 ${h.n} nível ${it.req}`:S.lvl<(it.nv||1)?`🔒 Seu nível: ${it.nv}`:arm?Object.entries(rc).filter(e=>e[1]).map(([m,q])=>`<span style="color:${M[m]<q?'var(--bad)':'inherit'}">${MT[m][1]} ${M[m]}/${q}</span>`).join(' ')+` · ${custo} ouro`:custo+' de ouro';
-    card(g,it,txt_,!ok,()=>{S.gold-=custo;if(arm)for(const m in rc)M[m]-=rc[m];const n=ARSENAL.copia(it);n.og=arm?'f':'c';S.bag.push(n);if(!S.gear[n.slot]&&!travaEquipar(n))equip(n);msg(`${arm?'Fabricado':'Comprado'}: ${nm(n)}`,1.5);again()})}}}
- if(!list.children.length)el('p',list,'Nada aqui com esse filtro.');list.scrollTop=y};
+var shop; // telas das lojas: ver 'RPG: materiais, Comerciante e Ferreiro'
 // ===== monstros com corpo próprio =====
 const PELE={goblin:'verruga',orc:'verruga',ogro:'verruga',zumbi:'podre',lobo:'pelo',demonio:'escama',draconete:'escama',golem:'rocha',esqueleto:'rocha'};
 const peleTex=t=>cv2('det_'+t,128,x=>{x.fillStyle='#e8e8e8';x.fillRect(-64,-64,128,128);for(let i=0;i<(t=='pelo'?700:160);i++){const a=rnd(128),b=rnd(128),r=2+Math.random()*7;x.fillStyle=x.strokeStyle=`rgba(0,0,0,${.1+Math.random()*.25})`;x.lineWidth=1.5;x.beginPath();
@@ -1268,11 +1244,6 @@ function consertar(){const falta=vila(S.base).filter(v=>!structs.some(s=>s.d.x==
  // em Cristais: a parte da vida que falta em cada segmento, pelo peso dele e pelo nível das Muralhas
  return{falta,feridos,custo:Math.ceil(k*(falta.reduce((a,v)=>a+peso(v.t),0)+feridos.reduce((a,s)=>a+perda(s)*peso(s.d.t),0)))}}
 const PESOC={muro:1,portao:1.3,flechas:1.6,gelo:1.6,canhao:1.8};
-function oficina(){frame('Oficina');const l=el('div',inv,'','scroll'),{falta,custo}=consertar();
- const r=btn(l,`<b>🔧 Reparar tudo</b><br><small>${custo?custo+' de ouro, reconstrói '+falta.length+(running?'. Só entre as waves':''):'Nada a reparar'}</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it');r.disabled=!custo||running||S.gold<custo;
- for(const k in PN){const lv=S.def[k],c=200*lv*lv,b=btn(l,`<b>⬆️ ${PN[k]}</b> nível ${lv}<br><small>${lv>=5?'Nível máximo ('+MN[4]+')':c+' de ouro, passa a ser de '+MN[lv]}</small>`,()=>{S.gold-=c;S.def[k]++;for(const s of structs)if(PARTE[s.d.t]==k){s.d.l=S.def[k];s.hp=maxS(s);skin(s)}if(!running)store();oficina()},false,'it');b.disabled=lv>=5||S.gold<c}}
-// window.oficina é a versão mais nova da tela (a deste bloco cobrava em Ouro)
-const shS=shop;shop=function(h){h.n=='Oficina'?window.oficina():shS(h)};
 function placa(txt,x,y,z,w){const c=document.createElement('canvas');c.width=256;c.height=64;const q=c.getContext('2d');q.fillStyle='#5a3416';q.fillRect(0,0,256,64);q.strokeStyle='#e2b045';q.lineWidth=6;q.strokeRect(3,3,250,58);q.fillStyle='#ffe6a0';q.font='bold 36px Georgia';q.textAlign='center';q.fillText(txt,128,45);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:2}));m.position.set(x,y,z);m.rotation.y=Math.PI;scene.add(m)}
 SHOPS.push({n:'Oficina',x:0,z:-10,items:[]});mesh(BOX,0x8a5a2b,3.4,2,2.6,0,1,-10);mesh(CONE,0x2f5fb8,3.6,1.4,3.6,0,2.7,-10);placa('MURALHAS',0,1.7,-11.35,2.4);
 placa('SHOPPING',10,1.85,6.4,2.8);
@@ -1352,7 +1323,30 @@ bagPanel=function(){frame('Inventário');inv.className='bag';const m=S.mat,bx=el
   if(k)btn(row,'Desequipar',()=>{delete S.gear[k];S.bag.push(it);changed();again()});else if(it.slot=='anel'||it.slot=='brinco'){for(const n of[1,2])btn(row,'Equipar no '+n+'º',()=>{equip(it,n==1?it.slot:it.slot+'2');changed();again()})}else btn(row,'Equipar',()=>{equip(it);changed();again()});btn(row,`Vender (${sell(it)})`,()=>{sellNow([it]);changed();again()})}
  const rod=el('div',R_,`Ouro ${S.gold} · ${['ferro','essencia','pedra'].map(k=>`<img class="mi" src="${matIcon(k)}" alt="${k}">${m[k]}`).join(' ')} · ${S.bag.length}/60`,'row');rod.style.fontSize='11px'};
 // ===== materiais =====
-function matIcon(m){const D={madeira:'<g stroke="#2a1606" stroke-width="2"><path d="M8 26L40 10L56 22L24 40Z" fill="#8a5428"/><path d="M8 26V40L24 54V40ZM24 40V54L56 36V22Z" fill="#6a3c18"/><ellipse cx="16" cy="40" rx="8" ry="10" fill="#d8a868"/><ellipse cx="16" cy="40" rx="4" ry="5" fill="none"/></g>',couro:'<path d="M14 8L26 14H38L50 8L56 20L48 28V40L58 52L44 58L32 50L20 58L6 52L16 40V28L8 20Z" fill="#9a5a2c" stroke="#3a1c08" stroke-width="2"/><path d="M20 18H44V44H20Z" fill="none" stroke="#e0b080" stroke-dasharray="3 3"/>',ferro:'<g stroke="#181c24" stroke-width="2" stroke-linejoin="round"><path d="M16 20H46L58 34H6Z" fill="#dfe6ee"/><path d="M6 34H58L52 48H12Z" fill="#8a94a4"/><path d="M46 20L58 34L52 48L46 36Z" fill="#5a6474"/><path d="M20 24H40" stroke="#fff"/></g>',essencia:'<g stroke="#24104a" stroke-width="2"><path d="M32 4L48 24L36 60L18 30Z" fill="#a878ff"/><path d="M32 4L34 30L18 30Z" fill="#e0d0ff"/><path d="M34 30L48 24L36 60Z" fill="#6a38c8"/><path d="M48 36L58 46L50 58L42 48Z" fill="#b890ff"/></g>',pedra:'<path d="M20 8L46 10L58 30L48 56L18 54L6 32Z" fill="#6a6e7a" stroke="#1a1c24" stroke-width="2"/><path d="M20 8L30 22L46 10M6 32L18 28" stroke="#aab0bc" fill="none"/><path d="M32 20V46M32 26L42 34L32 40M32 32L24 24" stroke="#5ff0ff" stroke-width="4" fill="none"/>'};return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+D[m]+'</svg>')}
+// sinais dos elementos (caixa 24x24), usados nos fragmentos e nas runas
+var GLIFO={fogo:'M12 2C14 7 18 9 18 14A6 6 0 0 1 6 14C6 11 8 10 9 7C10 9 11 9 12 2Z',gelo:'M11 1H13V23H11ZM2 7.4L3 5.7L22 16.6L21 18.3ZM21 5.7L22 7.4L3 18.3L2 16.6Z',raio:'M14 1L5 13H11L9 23L19 9H13Z',veneno:'M12 2C16 8 19 11 19 15A7 7 0 0 1 5 15C5 11 8 8 12 2ZM9 14A2 2 0 1 0 9.1 14ZM14 14A2 2 0 1 0 14.1 14Z',terra:'M1 21L8 5L13 13L16 8L23 21Z',vento:'M2 7H13.5A2 2 0 1 0 11.5 5H9.5A4 4 0 1 1 13.5 9H2ZM2 11H18.5A3.5 3.5 0 1 1 15 14.5H17A1.5 1.5 0 1 0 18.5 13H2ZM2 15H9A3.5 3.5 0 1 1 5.5 18.5H7.5A1.5 1.5 0 1 0 9 17H2Z',luz:'M12 7A5 5 0 1 1 11.9 7ZM11 1H13V5H11ZM11 19H13V23H11ZM1 11H5V13H1ZM19 11H23V13H19ZM4 5.4L5.4 4L8 6.6L6.6 8ZM16 17.4L17.4 16L20 18.6L18.6 20ZM18.6 4L20 5.4L17.4 8L16 6.6ZM6.6 16L8 17.4L5.4 20L4 18.6Z',trevas:'M15 2A10 10 0 1 0 22 16A8 8 0 1 1 15 2Z'},ELCOR={fogo:'#ff7a2a',gelo:'#8fe8ff',raio:'#c9a8ff',veneno:'#8ae02a',terra:'#c08a4a',vento:'#8affd0',luz:'#ffe27a',trevas:'#8a4ad8'};
+var matFeito={};
+function matIcon(m){if(matFeito[m])return matFeito[m];
+ const barra=(a,b,c,x='')=>`<g stroke="#181c24" stroke-width="2" stroke-linejoin="round"><path d="M16 20H46L58 34H6Z" fill="${a}"/><path d="M6 34H58L52 48H12Z" fill="${b}"/><path d="M46 20L58 34L52 48L46 36Z" fill="${c}"/><path d="M20 24H40" stroke="#fff"/></g>${x}`,sinal=(e,x,y,k,cor)=>`<path transform="translate(${x} ${y}) scale(${k})" d="${GLIFO[e]}" fill="${cor}" stroke="#120c1c" stroke-width="${2/k}" paint-order="stroke"/>`;
+ const D={madeira:'<g stroke="#2a1606" stroke-width="2"><path d="M8 26L40 10L56 22L24 40Z" fill="#8a5428"/><path d="M8 26V40L24 54V40ZM24 40V54L56 36V22Z" fill="#6a3c18"/><ellipse cx="16" cy="40" rx="8" ry="10" fill="#d8a868"/><ellipse cx="16" cy="40" rx="4" ry="5" fill="none"/></g>',
+ couro:'<path d="M14 8L26 14H38L50 8L56 20L48 28V40L58 52L44 58L32 50L20 58L6 52L16 40V28L8 20Z" fill="#9a5a2c" stroke="#3a1c08" stroke-width="2"/><path d="M20 18H44V44H20Z" fill="none" stroke="#e0b080" stroke-dasharray="3 3"/>',
+ ferro:barra('#dfe6ee','#8a94a4','#5a6474'),aco:barra('#f6faff','#7fa4d8','#3f628f','<path d="M14 40H44M16 44H36" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>'),
+ prata:barra('#ffffff','#d3daf2','#98a4cc','<path transform="translate(22 32) scale(.75)" d="'+GLIFO.trevas+'" fill="#5f74c8"/>'),
+ estelar:barra('#ffe9b0','#b98af0','#6a3fc0','<path d="M30 30L33 38L41 39L35 44L37 52L30 47L23 52L25 44L19 39L27 38Z" fill="#ffe27a" stroke="#3a1c60" stroke-width="2"/><path d="M50 6L52 12L58 14L52 16L50 22L48 16L42 14L48 12Z" fill="#fff"/>'),
+ adamante:'<g stroke="#0c2a2a" stroke-width="2" stroke-linejoin="round"><path d="M32 5L56 19V45L32 59L8 45V19Z" fill="#2f8a84"/><path d="M32 5L56 19L32 33L8 19Z" fill="#7cf0dc"/><path d="M32 33V59L8 45V19Z" fill="#1c5c58"/></g><path d="M18 19L32 11L40 16" stroke="#fff" stroke-width="2" fill="none"/>',
+ cabo:'<g transform="rotate(42 32 32)" stroke="#241408" stroke-width="2"><rect x="26" y="6" width="12" height="42" rx="4" fill="#8a5428"/><path d="M26 14L38 20M26 22L38 28M26 30L38 36M26 38L38 44" stroke="#e0b070" stroke-width="3"/><rect x="18" y="2" width="28" height="7" rx="3" fill="#c8ccd6"/><circle cx="32" cy="54" r="7" fill="#e8b840"/></g>',
+ mecanismo:'<circle cx="28" cy="34" r="19" fill="none" stroke="#3a2608" stroke-width="13" stroke-dasharray="8 6.9"/><circle cx="28" cy="34" r="19" fill="none" stroke="#d8a03a" stroke-width="9" stroke-dasharray="7 7.9"/><circle cx="28" cy="34" r="16" fill="#e8b850" stroke="#3a2608" stroke-width="2"/><circle cx="28" cy="34" r="6" fill="#3a2608"/><circle cx="52" cy="14" r="7" fill="none" stroke="#9aa6b8" stroke-width="6" stroke-dasharray="4 3.3"/><circle cx="52" cy="14" r="5.5" fill="#c8d0dc" stroke="#222a34" stroke-width="1.5"/>',
+ tinta:'<g stroke="#141c2a" stroke-width="2" stroke-linejoin="round"><path d="M24 14H40V22L50 32V52Q50 58 44 58H20Q14 58 14 52V32L24 22Z" fill="#dceaf6"/><path d="M16 38H48V52Q48 56 44 56H20Q16 56 16 52Z" fill="#3ad0e8"/><rect x="22" y="5" width="20" height="10" rx="2" fill="#8a5a2a"/></g><path d="M32 41V54M32 44L37 48L32 51" stroke="#fff" stroke-width="2.5" fill="none"/>',
+ essencia:'<g stroke="#24104a" stroke-width="2"><path d="M32 4L48 24L36 60L18 30Z" fill="#a878ff"/><path d="M32 4L34 30L18 30Z" fill="#e0d0ff"/><path d="M34 30L48 24L36 60Z" fill="#6a38c8"/><path d="M48 36L58 46L50 58L42 48Z" fill="#b890ff"/></g>',
+ pedra:'<path d="M20 8L46 10L58 30L48 56L18 54L6 32Z" fill="#6a6e7a" stroke="#1a1c24" stroke-width="2"/><path d="M20 8L30 22L46 10M6 32L18 28" stroke="#aab0bc" fill="none"/><path d="M32 20V46M32 26L42 34L32 40M32 32L24 24" stroke="#5ff0ff" stroke-width="4" fill="none"/>',
+ nucleo:'<path d="M32 2L40 14L54 10L50 24L62 32L50 40L54 54L40 50L32 62L24 50L10 54L14 40L2 32L14 24L10 10L24 14Z" fill="#2a1c4a" stroke="#0e081c" stroke-width="2"/><circle cx="32" cy="32" r="15" fill="#b45aff" stroke="#f0d8ff" stroke-width="2"/><circle cx="28" cy="27" r="6" fill="#fff" fill-opacity=".85"/>',
+ polimento:'<g stroke="#3a342c" stroke-width="2" stroke-linejoin="round"><path d="M8 34L42 12L56 24L22 46Z" fill="#d4cabb"/><path d="M8 34L22 46V56L8 44Z" fill="#857b6e"/><path d="M22 46L56 24V34L22 56Z" fill="#a89d8e"/></g><path d="M44 2L46 8L52 10L46 12L44 18L42 12L36 10L42 8Z" fill="#fff2b0"/>',
+ oleo:'<g stroke="#2a1a08" stroke-width="2" stroke-linejoin="round"><path d="M26 16H38V24Q52 30 52 44Q52 58 32 58Q12 58 12 44Q12 30 26 24Z" fill="#f2e6cc"/><path d="M14 42Q32 36 50 42Q51 56 32 56Q13 56 14 42Z" fill="#e0902a"/><rect x="24" y="6" width="16" height="11" rx="2" fill="#7a4a20"/></g><path d="M20 46Q22 52 28 53" stroke="#fff2c0" stroke-width="3" fill="none"/>',
+ selo:'<path d="M22 40L14 62L24 56L30 62L32 46L34 62L40 56L50 62L42 40Z" fill="#e8b840" stroke="#3a2408" stroke-width="2"/><path d="M32 3L38 8L46 7L48 15L55 19L52 27L55 35L48 39L46 46L38 45L32 50L26 45L18 46L16 39L9 35L12 27L9 19L16 15L18 7L26 8Z" fill="#c8242e" stroke="#4a0810" stroke-width="2"/><path d="M22 20H42V29H35V38H29V29H22Z" fill="#ffd8a0" stroke="#4a0810" stroke-width="1.5"/>',
+ ancestral:'<path d="M12 8Q32 2 52 8L50 36Q46 52 32 60Q18 52 14 36Z" fill="#d8a84a" stroke="#3a2408" stroke-width="2"/><path d="M32 5V60" stroke="#8a6220" stroke-width="2"/><path d="M18 24L29 28L27 34L19 32ZM46 24L35 28L37 34L45 32Z" fill="#ff74cc" stroke="#4a1038" stroke-width="1.5"/><path d="M26 46H38M14 14L24 18M50 14L40 18" stroke="#6a4612" stroke-width="3"/><path d="M52 8L44 20L48 30" stroke="#3a2408" stroke-width="2" fill="none"/>',
+ centelha:'<circle cx="32" cy="32" r="27" fill="#ff4a3a" fill-opacity=".28"/><path d="M32 2L37 24L54 10L40 27L62 32L40 37L54 54L37 40L32 62L27 40L10 54L24 37L2 32L24 27L10 10L27 24Z" fill="#ffd0a0" stroke="#a01c10" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="#fff"/>'};
+ const e=m.slice(2),c=ELCOR[e],corpo=D[m]||`<g stroke="#15101f" stroke-width="2" stroke-linejoin="round"><path d="M34 3L50 20L42 56L20 38Z" fill="${c}"/><path d="M34 3L36 28L20 38Z" fill="#fff" fill-opacity=".55"/><path d="M36 28L50 20L42 56Z" fill="#000" fill-opacity=".28"/><path d="M12 8L20 18L14 32L5 22Z" fill="${c}"/></g>${sinal(e,2,34,1.15,'#fff')}`;
+ return matFeito[m]='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+corpo+'</svg>')}
 // ===== tela de combate =====
 const css3=document.createElement('style');css3.textContent=`.mi{width:16px!important;height:16px!important;display:inline-block!important;vertical-align:middle;border:0!important;background:none!important}.big .mi{width:40px!important;height:40px!important}
 #hud,#winfo{display:none}#g>div[style*="30%"]{display:none!important}
@@ -1560,12 +1554,7 @@ setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++
  if(coGuest()&&performance.now()-coLast>12000){const cheia=coFull;menu();msg(cheia?'Sala cheia':'O host saiu ou a conexão caiu',4)}},150);
 const coUi=ui;ui=function(){coUi();coConvite.hidden=!coRoom;if(coGuest())$('start').hidden=true};
 // no coop, vila e base custam cristais e só o host evolui
-function coUpg(l,t,lv,max,cost,fn){const b=btn(l,`<b>${t}</b> nível ${lv}<br><small>${lv>=max?'Nível máximo':cost+' 💎 cristais'}</small>`,()=>{S.cri-=cost;fn()},false,'it');b.disabled=coGuest()||running||lv>=max||(S.cri||0)<cost}
-const coShopB=buildShop;buildShop=function(k,h){if(!S.coop)return coShopB(k,h);const lv=S[k],c=90*lv*lv,off=coGuest()||lv>=5||lv>=S.base+1||(S.cri||0)<c;return[`<b>Melhorar construção</b> Nv ${lv}<br><small>${lv>=5?'Nível máximo':lv>=S.base+1?'Evolua a Base primeiro':c+' 💎 cristais'}</small>`,off,()=>{S.cri-=c;S[k]++;applyBase();changed();shop(h)}]};
-const coBP=basePanel;basePanel=function(){if(!S.coop)return coBP();frame('Base');const l=el('div',inv,`<p>Cristais: ${S.cri||0}. Só o host evolui, entre as waves.</p>`,'scroll');coUpg(l,'Evoluir base',S.base,6,Math.round(80*Math.pow(S.base,1.8)),()=>{S.base++;S.core=coreMax();expandir();applyBase();changed();basePanel()})};
-const coOf=oficina;oficina=function(){if(!S.coop)return coOf();frame('Oficina');const l=el('div',inv,`<p>Cristais: ${S.cri||0}. Só o host evolui, entre as waves.</p>`,'scroll'),{falta,custo}=consertar();
- const r=btn(l,`<b>Reparar tudo</b><br><small>${custo} de ouro</small>`,()=>{S.gold-=custo;for(const s of structs){s.hp=maxS(s);skin(s)}for(const v of falta)makeStruct({...v,l:1});store();oficina()},false,'it');r.disabled=coGuest()||!custo||running||S.gold<custo;
- for(const k in PN)coUpg(l,PN[k],S.def[k],5,50*S.def[k]*S.def[k],()=>{S.def[k]++;for(const s of structs)if(PARTE[s.d.t]==k){s.d.l=S.def[k];s.hp=maxS(s);skin(s)}store();oficina()})};
+
 // ===== animações dos amigos: cada ação vira um evento curto; quem recebe só desenha, sem dano =====
 let coEv=[],coSeq=0,coSwing=0;
 const coR=v=>+v.toFixed(1);
@@ -1682,10 +1671,6 @@ function evolui(k,visto){const d=dados(k);if(!d.pode||visto!=null&&visto!=d.lv)r
  else{S[k]++;if(k=='base'){S.core=coreMax();expandir()}applyBase()}
  changed();store();msg(`${NOMES[k]} evoluiu para o nível ${d.lv+1}: ${RN[d.lv]}`,3);return true}
 function pede(k,redesenha){const lv=dados(k).lv;if(coRole!='g'){evolui(k,lv);redesenha()}else{pedido=[Date.now(),k,lv];painel=redesenha;msg('Evoluindo…')}}
-const html=k=>{const d=dados(k);return`<b>Evoluir ${NOMES[k]}</b> nível ${d.lv}<br><small>${d.lv>=7?'Nível máximo':d.custo+' 💎 cristais'+(running?' (entre as waves)':'')}</small>`};
-function botao(l,k,redesenha){btn(l,html(k),()=>pede(k,redesenha),false,'it').disabled=!dados(k).pode}
-const lojaAntiga=buildShop;buildShop=function(k,h){return[html(k),!dados(k).pode,()=>pede(k,()=>shop(h))]};
-const baseAntiga=basePanel;basePanel=function(){frame('Base');botao(el('div',inv,`<p>Cristais: ${S.cri||0}</p>`,'scroll'),'base',basePanel)};
 // reparo: qualquer jogador pede; quem tem a partida refaz a conta na hora, cobra uma vez dos Cristais da equipe e conserta tudo de uma vez
 let pedRep=null,repVisto={},repFeito=null,repLido,cr=0,crT=0;
 function reparaTudo(){const{falta,custo}=consertar();if(running||!custo||(S.cri||0)<custo)return 0;S.cri-=custo;
@@ -1850,7 +1835,7 @@ function loja(cls){if(pronto[cls])return pronto[cls];const tp=tipo(cls),[a,s,mar
  return out}
 const copia=it=>({...it,st:{...it.st}});
 function converte(it,cls){if(!it)return;it.cls=it.cls||cls;if(it.st.dmg){it.st[tipo(it.cls)]=(it.st[tipo(it.cls)]||0)+it.st.dmg;delete it.st.dmg}}
-window.ARSENAL={tipo,kit,EL,PECA,ATR,NVR,catalogo:loja,copia};
+window.ARSENAL={tipo,kit,EL,PECA,ATR,NVR,R,catalogo:loja,copia};
 const B9=B;B=function(k){return k=='dmg'?B9('dmg')+B9(tipo(S.cls)):B9(k)};
 const ORIG=SHOP.slice(),l0=load;load=function(d){SHOP.splice(0,SHOP.length,...ORIG);l0(d);[...S.bag,...Object.values(S.gear)].forEach(it=>converte(it,S.cls));SHOP.splice(0,SHOP.length,...loja(S.cls))};
 const st0=strike;strike=function(e,m,w,c){if(!e.dead){const p=B('poison'),a=B('stun');if(p)e.veneno={t:3,d:power()*p};if(a&&!e.boss&&Math.random()<Math.min(.35,a))e.stun=Math.max(e.stun||0,.8)}st0(e,m,w,c)};
@@ -3919,14 +3904,14 @@ makeItem=function(r,slots,el){const l=ARSENAL.catalogo(S.cls).filter(i=>i.r==Mat
  if(it.r>=2){it.set=sorte(Object.keys(SETS));if(Math.random()<DROP.bonus){const k=it.bx=sorte(ARSENAL.tipo(S.cls)=='mag'?['int','mreg','cdr','crit','critd','pen','rele','hp']:['forca','as','crit','critd','pen','prec','rfis','hp']);it.st[k]=(it.st[k]||0)+BASEV[k]*.5}}
  return it};
 const POVO_EL={1:[4,3,5],2:[0,7,2],3:[1,7,6]};
-function itemDe(e,cat){const c=CHEFIA[e.t.chefe],p=POVO_EL[e.t.uni?String(typeOf(e))[1]:e.rota];
- return makeItem(rolaRar(cat),c&&Math.random()<.75?c.s:null,c?Math.random()<.8?c.el:null:p&&Math.random()<.7?sorte(p):null)}
+// elemento do inimigo: o do chefe ou um dos três do povo dele
+const elDe=e=>{const c=CHEFIA[e.t.chefe],p=POVO_EL[e.t.uni?String(typeOf(e))[1]:e.rota];return c?c.el:p?sorte(p):null};
+function itemDe(e,cat){const c=CHEFIA[e.t.chefe];return makeItem(rolaRar(cat),c&&Math.random()<.75?c.s:null,Math.random()<(c?.8:.7)?elDe(e):null)}
 // Únicos do chefe que o jogador ainda não tem. O último chefe sempre entrega a arma dele
 function unicosDe(ch){const c=CHEFIA[ch];if(!c||!c.uni)return[];const tenho=new Set([...S.bag,...Object.values(S.gear)].map(i=>i.uid)),l=c.uni.filter(u=>!tenho.has(u));
  return ch=='final'?l.filter(u=>u=='fim'||Math.random()<.5):l.length&&Math.random()<c.ch?[sorte(l)]:[]}
-function saque(e){const cat=catInim(e),M=S.mat,p=e.m&&e.m.position,x=Math.random(),chefe=e.t.chefe;
- if(chefe||e.t==ENEMY.chefe){M.pedra+=5;M.essencia+=10;if(Math.random()<.5)daRuna(Math.random()<.2?3:2)}
- else{if(x<.3)M.ferro+=1+(cat=='elite'?3:0);if(x>.85)M.essencia+=1;if(Math.random()<(cat=='elite'?.2:.01))M.pedra+=1}
+function saque(e){const cat=catInim(e),p=e.m&&e.m.position,chefe=e.t.chefe;saqueMat(e,cat);
+ if((chefe||e.t==ENEMY.chefe)&&Math.random()<.5)daRuna(Math.random()<.2?3:2);
  const og=chefe?`b|${chefe}|${S.wave}`:`i|${cat}|${S.wave}`;
  if(Math.random()<DROP[cat].item)give(itemDe(e,cat),og,p);
  for(const u of unicosDe(chefe))give(criaUnico(u),og,p);
@@ -3941,7 +3926,8 @@ loot=function(e){if(coRole=='h'&&e.id)mortes.push([e.id,coK.indexOf(typeOf(e)),e
 {const a=coStart;coStart=function(...q){mortes=[];pagos=new Set();chegou=false;return a(...q)}}
 // ---------- receber um item: aviso com a cor da raridade e, do Épico em diante, uma coluna de luz onde caiu ----------
 const saqueUI=document.createElement('div');saqueUI.id='saque';$('g').append(saqueUI);
-function avisaItem(it,extra){const d=document.createElement('div');d.style.borderColor=RCOL[it.r];d.innerHTML=`<img src="${icon(it)}" alt=""><span><b style="color:${RCOL[it.r]}">${nm(it)}</b><small>${rsim(it.r,9)} ${RN[it.r]}${extra?' · '+extra:''}</small></span>`;saqueUI.append(d);while(saqueUI.children.length>3)saqueUI.firstChild.remove();setTimeout(()=>d.remove(),it.r>3?5500:3200)}
+function avisaSaque(r,img,nome,extra){const d=document.createElement('div');d.style.borderColor=RCOL[r];d.innerHTML=`<img src="${img}" alt=""><span><b style="color:${RCOL[r]}">${nome}</b><small>${rsim(r,9)} ${RN[r]}${extra?' · '+extra:''}</small></span>`;saqueUI.append(d);while(saqueUI.children.length>3)saqueUI.firstChild.remove();setTimeout(()=>d.remove(),r>3?5500:3200)}
+const avisaItem=(it,extra)=>avisaSaque(it.r,icon(it),nm(it),extra);
 // mochila cheia: o que é comum vira ouro; do Lendário em diante nunca se perde
 give=function(it,og,p){if(og)it.og=og;if(S.bag.length>=60&&it.r<4){const v=sell(it);S.gold+=v;return avisaItem(it,`mochila cheia, vendido por ${v}`)}
  it.nw=1;S.bag.push(it);avisaItem(it,SL[it.slot][0]);if(it.r==UNI)msg(`✨ Item Único: ${it.name}!`,4);if(p&&it.r>2)luzDoSaque(p,it.r)};
@@ -4009,6 +3995,114 @@ function itemAntigo(it,d){const t=ARSENAL.tipo(it.cls||d.cls),st=it.st=it.st||{}
  if(!S.cat7){for(const it of[...S.bag,...Object.values(S.gear)])if(it&&it.slot)itemAntigo(it,S);S.cat7=1}reveste();hp=maxHp()}}
 </script>
 <style>
+/* lojas: vitrine à esquerda, ficha do escolhido à direita */
+#inv .lj{display:flex;gap:8px;flex:1;min-height:0}#inv .lj>div{overflow:auto;touch-action:pan-y;min-width:0}#inv .lj .vt{flex:1 1 55%}#inv .lj .fx{flex:1 1 45%;background:#ffffff70;border:1px solid #c9a860;border-radius:10px;padding:8px 10px 0;font-size:12px;line-height:1.35}
+#inv .mz{display:grid;gap:3px;align-items:center;justify-items:center;margin-bottom:8px;text-align:center}#inv .mz>small{font-size:10px;line-height:1}#inv .mz>b{font-size:12px;white-space:nowrap}#inv .mz .mi{width:20px!important;height:20px!important}
+#inv .cz{--c:42px;position:relative;width:var(--c);height:var(--c);padding:0;border:0;border-radius:8px;background:none}#inv .cz img{width:var(--c)!important;height:var(--c)!important;border-radius:8px;display:block}#inv .cz.tr img{filter:grayscale(1) brightness(.55)}#inv .cz.on{outline:3px solid #2f8a4a;outline-offset:0;background:none}
+#inv .cz i{position:absolute;right:-3px;bottom:-2px;font:700 10px/15px sans-serif;min-width:15px;box-sizing:border-box;border-radius:8px;background:#14101ce8;color:#fff;padding:0 2px}#inv .cz i.ok{background:#2f8a4a}#inv .lj .so .nao{visibility:hidden}
+@media(min-height:600px) and (min-width:700px){#inv .cz{--c:58px}#inv .mz{gap:5px}}
+#inv .fx .cab{display:flex;gap:8px;align-items:center;margin-bottom:4px}#inv .fx .cab>img{width:56px;height:56px;flex:none;border-radius:8px}#inv .fx .cab b{font-size:14px}#inv .fx h4{margin:7px 0 3px;font-size:12px;border-bottom:1px solid #c9a86077}
+#inv .fx .ch{display:flex;flex-wrap:wrap;gap:3px}#inv .fx .ch span{display:inline-flex;gap:4px;align-items:center;background:#00000012;border:1px solid #0000;border-radius:7px;padding:2px 6px;font-size:11px;white-space:nowrap}#inv .fx .ch .no{background:#c21d1d14;border-color:#c21d1d88;color:#9a1414}#inv .fx .ch .mi{width:20px!important;height:20px!important}
+#inv .fx .ac{position:sticky;bottom:0;display:flex;gap:5px;flex-wrap:wrap;background:linear-gradient(#0000,#efe2c4 10px);padding:12px 0 8px;margin-top:4px}#inv .fx .ac button{min-height:38px;border-radius:9px;font-size:12px}#inv .fx .ac .vai{flex:1 1 130px;font-weight:700;font-size:13px}#inv .fx .ac .vai:not(:disabled){background:#2f8a4a;color:#fff;border-color:#1f6a36}
+#inv .mts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px;margin-bottom:6px}#inv .mts button{display:flex;gap:6px;align-items:center;text-align:left;padding:3px 6px;min-height:42px;border-width:2px;border-radius:8px;font-size:11px;line-height:1.2}#inv .mts .mi{width:30px!important;height:30px!important;flex:none}#inv .mts .tr{opacity:.6}#inv .mts .on{outline:3px solid #2f8a4a;outline-offset:-2px;background:none;color:inherit}
+#inv .vt h4{margin:4px 0 3px;font-size:12px}#inv .lista{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;background:#2f8a4a1c;border:1px solid #2f8a4a66;border-radius:9px;padding:5px 8px;margin-bottom:6px;font-size:12px}#inv .lista .mi{width:20px!important;height:20px!important}
+</style>
+<script>
+// ===== RPG: materiais, Comerciante e Ferreiro =====
+// material: [nome, raridade, preço em Ouro, categoria, descrição]. A raridade diz o nível do Comerciante (e da Base) que o libera
+var MATER={madeira:['Madeira',0,6,'fab','Tábuas secas de carvalho. Viram cabos, hastes e coronhas.'],couro:['Couro',0,8,'fab','Curtido na vila. Forra empunhaduras e prende lâminas.'],ferro:['Ferro',0,10,'metal','Barra comum, a base de toda arma de aprendiz.'],polimento:['Pedra de polimento',0,12,'apri','Afia e alisa. Todo aprimoramento gasta algumas.'],
+aco:['Aço temperado',1,24,'metal','Ferro que passou três vezes pelo fogo e pela água fria.'],cabo:['Cabo reforçado',1,30,'comp','Empunhadura com alma de metal. Não quebra no meio do golpe.'],
+f_fogo:['Fragmento de fogo',1,35,'frag','Ainda queima por dentro. Segure com luvas.'],f_gelo:['Fragmento de gelo',1,35,'frag','Não derrete nem perto da forja.'],f_raio:['Fragmento de raio',1,35,'frag','Dá um choque em quem o pega distraído.'],f_veneno:['Fragmento de veneno',1,35,'frag','Cheira a folha amassada e a perigo.'],f_terra:['Fragmento de terra',1,35,'frag','Pequeno, e pesa como uma bigorna.'],f_vento:['Fragmento de vento',1,35,'frag','Precisa ficar amarrado, ou vai embora.'],f_luz:['Fragmento de luz',1,35,'frag','Serve de vela em noite sem lua.'],f_trevas:['Fragmento de trevas',1,35,'frag','A sombra dele aponta para o lado errado.'],
+essencia:['Essência arcana',2,45,'esp','Magia em estado bruto, o que sobra quando um chefe cai.'],prata:['Prata lunar',2,60,'metal','Só endurece sob a luz da lua.'],mecanismo:['Mecanismo de precisão',2,70,'comp','Molas e engrenagens do tamanho de um grão.'],pedra:['Pedra rúnica',2,60,'runa','Pedra que aceita um sinal mágico sem rachar.'],oleo:['Óleo de têmpera',2,55,'apri','Do +4 em diante, o metal só aceita o banho neste óleo.'],
+adamante:['Adamante',3,130,'metal','Metal escuro que cega qualquer lima.'],nucleo:['Núcleo rúnico',3,150,'runa','Bate como um coração perto de outra runa.'],estelar:['Metal estelar',4,300,'metal','Caiu do céu e continua quente.'],selo:['Selo de mestre',4,260,'apri','Marca de quem já fez mil lâminas. Exigido do +7 em diante.'],
+ancestral:['Relíquia ancestral',5,700,'raro','Pedaço de uma arma que só existe em canções.'],centelha:['Centelha divina',6,1600,'raro','Um instante de luz que se recusa a apagar.']};
+const CATM={metal:'Metais',fab:'Materiais de fabricação',comp:'Componentes de armas',frag:'Fragmentos elementais',runa:'Componentes de runas',esp:'Materiais especiais',apri:'Materiais de aprimoramento',raro:'Recursos de raridade elevada'};
+// fragmento de cada elemento do arsenal, na ordem de ARSENAL.EL
+const FRAG=['f_fogo','f_gelo','f_raio','f_veneno','f_terra','f_vento','f_luz','f_trevas'],imgM=m=>`<img class="mi" src="${matIcon(m)}" alt="">`;
+{const a=load;load=function(d){a(d);for(const m in MATER)S.mat[m]=S.mat[m]||0}}
+// ---------- receitas ----------
+// arma principal por raridade; a secundária leva cerca de 60%. 'frag' vira o fragmento do elemento da arma
+const RECEITAS=[{madeira:4,couro:2,ferro:6},{madeira:6,couro:3,aco:5,cabo:1,frag:2},{couro:4,aco:6,prata:4,cabo:2,frag:4,essencia:2},{prata:7,adamante:4,mecanismo:1,cabo:2,frag:6,essencia:4,pedra:2},{adamante:6,estelar:3,mecanismo:2,frag:9,essencia:6,pedra:3,nucleo:1},{adamante:8,estelar:5,mecanismo:3,frag:12,nucleo:2,ancestral:2},{estelar:8,mecanismo:4,frag:16,nucleo:3,ancestral:3,centelha:2}];
+function receita(it){const r={},b=RECEITAS[it.r];for(const m in b)r[m=='frag'?FRAG[it.el]:m]=it.slot=='arma'?b[m]:Math.max(1,Math.round(b[m]*.6));return r}
+const maoDeObra=it=>Math.round(it.price*.4),faltaM=rc=>Object.entries(rc).map(([m,q])=>[m,q-(S.mat[m]||0)]).filter(e=>e[1]>0),valorM=l=>l.reduce((s,[m,q])=>s+MATER[m][2]*q,0);
+// passar um item de raridade r para +n. O Ferreiro cobra 5% menos de Ouro a cada nível dele
+const METALUP=['ferro','aco','prata','adamante','estelar','estelar','estelar','estelar'],QTDUP=[2,1.2,.7,.5,.3,.4,.5,.6];
+function custoUp(r,n){const rc={[METALUP[r]]:Math.ceil(n*QTDUP[r]),polimento:n+r};if(n>3)rc.oleo=Math.ceil((n-2)/2);if(r>1&&n>4)rc.essencia=n;if(n>6)rc.selo=n-6;if(r>4&&n>8)rc.ancestral=1;if(r>5&&n>9)rc.centelha=1;return{rc,ouro:Math.round((60+40*r)*n*(1-.05*(S.forj-1)))}}
+// o que um pedido exige e o que ainda falta. req: [nome, tenho, preciso]
+function exame(rc,ouro,req){const falta=faltaM(rc);return{rc,ouro,req,falta,ok:!falta.length&&S.gold>=ouro&&req.every(q=>q[1]>=q[2])}}
+const pedeFab=it=>exame(receita(it),maoDeObra(it),[['Base',S.base,it.r+1],['Comerciante',S.cab,it.r+1],['Ferreiro',S.forj,it.r+1]]),pedeUp=it=>{const c=custoUp(it.r,it.up+1),t=Math.min(7,it.r+1);return exame(c.rc,c.ouro,[['Base',S.base,t],['Ferreiro',S.forj,t]])};
+// cobra tudo de uma vez ou nada: cada ação confere de novo na hora do toque
+function paga(p){if(!p.ok)return false;S.gold-=p.ouro;for(const m in p.rc)S.mat[m]-=p.rc[m];return true}
+function entrega(it,og){const n=ARSENAL.copia(it);n.og=og;S.bag.push(n);if(!S.gear[n.slot]&&!travaEquipar(n))equip(n);changed();return n}
+function fabrica(id){const it=SHOP.find(i=>i.id==id);return it&&grupoDe(it.slot)=='A'&&S.bag.length<60&&paga(pedeFab(it))?entrega(it,'f'):null}
+function aprimora(k){const it=S.gear[k];if(!it||it.up>=10||!paga(pedeUp(it)))return false;it.up++;changed();return true}
+const nivelLoja=()=>Math.min(S.base,S.cab);
+function compraMat(m,n){const d=MATER[m];if(!d||!Number.isInteger(n)||n<1||d[1]>=nivelLoja()||S.gold<d[2]*n)return false;S.gold-=d[2]*n;S.mat[m]+=n;changed();return true}
+function compraItem(id){const it=SHOP.find(i=>i.id==id);if(!it||grupoDe(it.slot)=='A'||it.r>=nivelLoja()||S.gold<it.price||S.bag.length>=60)return null;S.gold-=it.price;return entrega(it,'c')}
+// arma sorteada, sempre dentro do que as três estruturas liberam
+const SORTE={essencia:10},podeSorte=()=>S.mat.essencia>=SORTE.essencia&&S.gold>=100&&S.bag.length<60;
+function fabricaSorte(){if(!podeSorte())return false;S.gold-=100;S.mat.essencia-=SORTE.essencia;give(makeItem(Math.min(rolaRar('elite'),S.base-1,S.cab-1,S.forj-1),['arma','secundaria']),'f');changed();return true}
+// ---------- materiais que caem ----------
+// [material, chance, mínimo, máximo]. '*' é um material Comum qualquer e 'frag', o fragmento do elemento do inimigo
+const DROPM={comum:[['*',.3,1,1],['frag',.12,1,1],['essencia',.06,1,1]],nome:[['*',.4,1,2],['frag',.2,1,1],['essencia',.1,1,1],['cabo',.06,1,1]],elite:[['*',1,2,4],['aco',.5,1,2],['frag',.5,1,3],['essencia',.5,1,2],['prata',.25,1,2],['pedra',.25,1,1]],
+mini:[['essencia',1,8,12],['pedra',1,4,6],['frag',1,2,4],['prata',.6,2,4],['mecanismo',.4,1,1],['oleo',.5,1,2],['adamante',.35,1,2]],chefe:[['essencia',1,9,12],['pedra',1,4,6],['frag',1,4,6],['adamante',.7,2,3],['mecanismo',.6,1,2],['nucleo',.35,1,1],['estelar',.3,1,2],['selo',.25,1,1]],
+gigante:[['essencia',1,12,16],['pedra',1,6,8],['frag',1,6,8],['nucleo',.8,1,2],['estelar',.8,2,3],['selo',.6,1,2],['ancestral',.35,1,1],['centelha',.12,1,1]]};
+// o que passa do limite da Base vira um material da melhor raridade já liberada (índice = raridade)
+const COMUNS=['ferro','ferro','couro','madeira','polimento'],TROCAM=[COMUNS,['aco','aco','cabo','frag'],['prata','prata','mecanismo','oleo'],['adamante','nucleo'],['estelar','selo'],['ancestral']];
+function saqueMat(e,cat){const ganho={},frag=()=>{const q=elDe(e);return FRAG[q==null?Math.random()*8|0:q]};for(const[m,c,a,b]of DROPM[cat]){if(Math.random()>=c)continue;let n=a+(Math.random()*(b-a+1)|0),k=m=='*'?sorte(COMUNS):m=='frag'?frag():m,t=maxRar();if(MATER[k][1]>t){k=sorte(TROCAM[t]);if(k=='frag')k=frag();if(!t)n*=2}S.mat[k]+=n;ganho[k]=(ganho[k]||0)+n}
+ const raros=Object.entries(ganho).filter(([m])=>MATER[m][1]>2);if(raros.length){const r=Math.max(...raros.map(([m])=>MATER[m][1]));avisaSaque(r,matIcon(raros.find(([m])=>MATER[m][1]==r)[0]),raros.map(([m,n])=>`${MATER[m][0]} x${n}`).join(', '),'Material')}return ganho}
+// ---------- onde cada material entra: lido das receitas de verdade ----------
+const faixaR=l=>{const a=[...new Set(l)].sort((x,y)=>x-y),n=a.length;return n>1&&a[n-1]-a[0]==n-1?`${RN[a[0]]} a ${RN[a[n-1]]}`:a.map(r=>RN[r]).join(' e ')};
+function usosDe(m){const u=[];for(const s of['arma','secundaria']){const l=SHOP.filter(i=>i.slot==s&&receita(i)[m]);if(l.length)u.push({n:SL[s][0]+(new Set(l.map(i=>i.el)).size==1?' de '+ARSENAL.EL[l[0].el][0]:''),f:faixaR(l.map(i=>i.r)),l})}
+ const a=[];for(let r=0;r<8;r++)for(let n=1;n<11;n++)if(custoUp(r,n).rc[m])a.push([r,n]);if(a.length){const n=Math.min(...a.map(x=>x[1]));u.push({n:'Aprimorar itens'+(n>1?` do +${n} em diante`:''),f:faixaR(a.map(x=>x[0]))})}
+ if(m=='essencia')u.push({n:'Arma sorteada no Ferreiro',f:'qualquer raridade liberada'});return u}
+// receita marcada no Ferreiro vira lista de compras no Comerciante
+function marcada(){const[t,id]=String(S.rcm||'').split('|'),it=t=='a'?SHOP.find(i=>i.id==id):t=='u'?S.gear[id]:null;if(!it||t=='u'&&it.up>=10)return null;return t=='a'?{n:it.name,rc:receita(it)}:{n:`${nm(it)} +${it.up+1}`,rc:custoUp(it.r,it.up+1).rc}}
+function listaCompra(){const k=marcada();if(!k)return null;const f=faltaM(k.rc),d=f.filter(([m])=>MATER[m][1]<nivelLoja());return{n:k.n,falta:f,da:d,custo:valorM(d)}}
+function compraLista(){const l=listaCompra();if(!l||!l.da.length||S.gold<l.custo)return false;for(const[m,q]of l.da)compraMat(m,q);return true}
+// ---------- telas ----------
+let ljAba={},ljSel={},ljSo=false;
+const danoBase=it=>Math.round(power()/(1+B('dmg'))*(it.st[ARSENAL.tipo(it.cls)]||0)*(1+.1*it.up)),vagaDe=it=>(it.slot=='anel'||it.slot=='brinco')&&S.gear[it.slot]&&!S.gear[it.slot+'2']?it.slot+'2':it.slot;
+// quanto o seu dano fica com este item no lugar do que está vestido
+function danoCom(it){const k=vagaDe(it),v=S.gear[k];S.gear[k]=it;const d=power();if(v)S.gear[k]=v;else delete S.gear[k];return d}
+const chReq=q=>`<span class="${q[1]>=q[2]?'':'no'}">${q[1]>=q[2]?'✔':'🔒'} ${q[0]} nível ${q[2]}</span>`,chMat=([m,q])=>`<span class="${(S.mat[m]||0)<q?'no':''}" title="${MATER[m][0]}">${imgM(m)}${MATER[m][0]} <b>${S.mat[m]||0}/${q}</b>${(S.mat[m]||0)<q&&MATER[m][1]>=nivelLoja()?` · 🔒 Comerciante nível ${MATER[m][1]+1}`:''}</span>`;
+const cabecaIt=(it,x)=>`<div class="cab"><img src="${icon(it)}" alt=""><div><b style="color:${RTX[it.r]}">${nm(it)}${it.up?' +'+it.up:''}</b><br>${rnome(it.r,1)} · ${SL[it.slot][0]}<br><small>${x}</small></div></div>`,propTx=it=>{const p=PROP[propDe(it)];return p?`<br><b style="color:${RTX[it.r]}">✦ ${p[0]}</b>: ${p[1]}`:''};
+const trocaDano=it=>{const a=Math.round(power()),d=Math.round(danoCom(it)),e=S.gear[vagaDe(it)];return`${e?`No lugar de ${nm(e)}${e.up?' +'+e.up:''}: seu`:'Seu'} dano <b>${a} → <span style="color:${d>=a?'#1f7a34':'#9a1414'}">${d}</span></b>`};
+function marcaBtn(p,chave,redesenha){btn(p,S.rcm==chave?'📌 Marcada':'📌 Marcar',()=>{S.rcm=S.rcm==chave?'':chave;if(!running)store();redesenha()},S.rcm==chave)}
+function fichaLoja(f,it,fab,redesenha){const p=fab?pedeFab(it):null,cheia=S.bag.length>=60,lib=fab||it.r<nivelLoja();f.innerHTML=cabecaIt(it,`${CLASSES[it.cls].n} · para usar: nível ${it.nv}${S.lvl<it.nv?` (você: ${S.lvl})`:''}<br>ID ${it.id}`)+(fab?`<b>Dano base ${danoBase(it)}</b> · `:'')+trocaDano(it)+`<br>${info(it)}${propTx(it)}`+(fab?`<h4>Materiais</h4><div class="ch">${Object.entries(p.rc).map(chMat).join('')}</div><h4>Requisitos</h4><div class="ch">${p.req.map(chReq).join('')}</div>`:`<h4>Requisitos</h4><div class="ch">${chReq(['Base',S.base,it.r+1])+chReq(['Comerciante',S.cab,it.r+1])}</div>`)+`<p style="margin:6px 0 0"><i>${descrItem(it)}</i></p>`;
+ const a=el('div',f,'','ac'),custo=fab?p.ouro:it.price,b=btn(a,cheia?'Mochila cheia (60)':`${fab?'Fabricar':'Comprar'} por ${mil(custo)} de ouro`,()=>{const n=fab?fabrica(it.id):compraItem(it.id);if(n)msg(`${fab?'Fabricado':'Comprado'}: ${nm(n)}`,1.5);redesenha()},false,'vai');b.disabled=cheia||!lib||(fab?!p.ok:S.gold<custo);if(fab)marcaBtn(a,'a|'+it.id,redesenha)}
+function fichaUp(f,k,redesenha){const it=S.gear[k];if(!it){f.innerHTML='Vista um equipamento para aprimorar. Só o que está no corpo pode ir à bigorna.';return}
+ const fim=it.up>=10,p=fim?null:pedeUp(it),v=(x,n)=>atrTxt(...x,it.cls).replace(/[\d.,]+/,()=>{const q=x[1]*(1+.1*n);return num1(x[0]=='mreg'||x[0]=='mana'?q:q*100)}).replace(/ .*/,''),L=Object.entries(it.st).map(x=>x[0]=='fire'||x[0]=='ice'?`<span>${nomeAtr(x[0])}</span><b>efeito</b><b class="n"></b>`:`<span>${nomeAtr(x[0],it.cls)}</span><b>${v(x,it.up)}</b><b class="n">${fim?'':v(x,it.up+1)}</b>`).join('');
+ f.innerHTML=cabecaIt(it,`Aprimoramento <b>+${it.up}${fim?' (máximo)':` → +${it.up+1}`}</b>`)+`<div class="tb">${L}</div>`+(fim?'':`<h4>Materiais</h4><div class="ch">${Object.entries(p.rc).map(chMat).join('')}</div><h4>Requisitos</h4><div class="ch">${p.req.map(chReq).join('')}</div><p style="margin:6px 0 0"><small>Resultado garantido: ${nm(it)} +${it.up+1}. O aprimoramento nunca falha nem quebra o item.</small></p>`);if(fim)return;
+ const a=el('div',f,'','ac');btn(a,`Aprimorar por ${mil(p.ouro)} de ouro`,()=>{if(aprimora(k))msg(`${nm(it)} +${it.up}`,1.5);redesenha()},false,'vai').disabled=!p.ok;marcaBtn(a,'u|'+k,redesenha)}
+// vitrine: linhas por raridade e uma coluna por elemento ou espaço. Tocar só troca a ficha, sem refazer a tela
+function matriz(v,cols,linhas,acha,estado,escolhe,sel){const g=el('div',v,'','mz');g.style.gridTemplateColumns=`34px repeat(${cols.length},1fr)`;el('small',g,'');for(const c of cols)el('small',g,c);
+ for(const r of linhas){el('b',g,ARSENAL.R[r]+' '+rsim(r).replace(RCOL[r],RTX[r])).title=RN[r];cols.forEach((c,i)=>{const it=acha(r,i);if(!it)return el('span',g);const e=estado(it),b=btn(g,`<img src="${icon(it)}" alt="${nm(it)}">${e.tem?'<i>✔</i>':e.ok?'<i class="ok">&nbsp;</i>':e.tr?'<i>🔒</i>':''}`,()=>{v.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');escolhe(it)},it.id===sel,'cz'+(e.tr?' tr':'')+(e.ok?'':' nao'));})}}
+function telaMateriais(v,f,de){const L=listaCompra(),nv=nivelLoja();if(L){const d=el('div',v,`<b>📌 ${L.n}</b>${L.falta.length?L.falta.map(([m,q])=>`<span>${imgM(m)} ${q}${MATER[m][1]>=nv?' 🔒':''}</span>`).join(''):'<span>materiais completos ✔</span>'}`,'lista');if(L.da.length){const b=btn(d,`Comprar o que falta (${mil(L.custo)})`,()=>{compraLista();de()});b.disabled=S.gold<L.custo}}
+ const sel=ljSel.mat||'ferro',bs={},ficha=m=>{ljSel.mat=m;for(const k in bs)bs[k].classList.toggle('on',k==m);const[n,r,pr,c,d]=MATER[m],lib=r<nv,u=usosDe(m),fal=L&&(L.falta.find(x=>x[0]==m)||[])[1];
+  f.innerHTML=`<div class="cab"><img src="${matIcon(m)}" alt=""><div><b style="color:${RTX[r]}">${n}</b><br>${rnome(r,1)} · ${CATM[c]}<br><small>Você tem <b>${S.mat[m]}</b> · ${pr} de ouro cada</small></div></div><i>${d}</i><h4>Uso e receitas compatíveis</h4>${u.map(x=>`<div style="margin-bottom:3px">${x.n}: <b>${x.f}</b>${x.l?`<div class="ch" style="margin-top:2px">${[...new Map(x.l.map(i=>[i.r,i])).values()].map(i=>`<img src="${icon(i)}" alt="${nm(i)}" title="${nm(i)}" style="width:30px;height:30px">`).join('')}</div>`:''}</div>`).join('')}${lib?'':`<h4>Requisitos</h4><div class="ch">${chReq(['Base',S.base,r+1])+chReq(['Comerciante',S.cab,r+1])}</div>`}`;
+  const a=el('div',f,'','ac');for(const q of[...new Set([1,5,10,fal||10])]){const b=btn(a,`${q===fal?'Falta ':''}${q}<br><small>${mil(pr*q)} 🪙</small>`,()=>{if(compraMat(m,q))msg(`${n} x${q}`,1);de()},false,'vai');b.style.flexBasis='56px';b.disabled=!lib||S.gold<pr*q}};
+ for(const c in CATM){el('h4',v,CATM[c]);const g=el('div',v,'','mts');for(const m in MATER)if(MATER[m][3]==c){const[n,r,pr]=MATER[m],b=bs[m]=btn(g,`${imgM(m)}<span><b>${n}</b><br>tem ${S.mat[m]} · ${r<nv?pr+' 🪙':'🔒 nível '+(r+1)}</span>`,()=>ficha(m),false,r<nv?'':'tr');b.style.borderColor=RCOL[r]}}ficha(sel)}
+shop=function(h){if(h.n=='Oficina')return oficina();const forja=h.n=='Forja',ab=forja?['Armas principais','Armas secundárias','Runas','Aprimorar','Evoluir']:h.n=='Comerciante'?['Materiais','Evoluir']:['Vestimentas','Acessórios','Evoluir'],a=ljAba[h.n]||0,nome=ab[a],velho=inv.querySelector('.vt'),y=velho&&inv.dataset.lj==h.n+a?velho.scrollTop:0,de=()=>shop(h);
+ const top=frame(forja?`Ferreiro nível ${S.forj}`:h.n=='Comerciante'?`Comerciante nível ${S.cab}`:`Shopping · Comerciante nível ${S.cab}`);inv.dataset.lj=h.n+a;ab.forEach((n,i)=>btn(top,n,()=>{ljAba[h.n]=i;shop(h)},i==a));
+ if(nome=='Evoluir')return cartaoE(el('div',inv,'','scroll'),forja?'forj':'cab',de);
+ if(nome=='Runas')return telaRunas(el('div',inv,'','scroll'),de);
+ const c=el('div',inv,'','lj'),v=el('div',c,'','vt'),f=el('div',c,'','fx');
+ if(nome=='Materiais')telaMateriais(v,f,de);
+ else if(nome=='Aprimorar'){const ks=['arma','secundaria','elmo','armadura','calcas','botas','luvas','escudo','amuleto','anel','anel2','brinco','brinco2','cinto','pulseira','reliquia'],bs={},esc=k=>{ljSel.up=k;for(const q in bs)bs[q].classList.toggle('on',q==k);fichaUp(f,k,de)},g=el('div',v,'','mts');
+  for(const k of ks){const it=S.gear[k],n=SL[k.replace('2','')][0];if(!it){el('span',g,`<small style="opacity:.6">${n}: vazio</small>`);continue}const p=it.up<10&&pedeUp(it),b=bs[k]=btn(g,`<img src="${icon(it)}" alt="" style="width:34px;height:34px;flex:none"><span><b>${nm(it)}</b><br>+${it.up}${p?p.ok?' <b style="color:#1f7a34">pode subir</b>':'':' (máximo)'}</span>`,()=>esc(k));b.style.borderColor=RCOL[it.r]}esc(bs[ljSel.up]?ljSel.up:Object.keys(bs)[0])}
+ else{const tenho=new Set([...S.bag,...Object.values(S.gear)].map(i=>i.id)),est=forja?it=>{const p=pedeFab(it);return{tr:p.req.some(q=>q[1]<q[2]),ok:p.ok,tem:tenho.has(it.id)}}:it=>({tr:it.r>=nivelLoja(),ok:it.r<nivelLoja()&&S.gold>=it.price,tem:tenho.has(it.id)}),esc=it=>{ljSel[nome]=it.id;fichaLoja(f,it,forja,de)},todos=[0,1,2,3,4,5,6],elc=ARSENAL.EL.map(([n],i)=>`<span title="${n}">${imgM(FRAG[i])}</span>`),de_=(s,r,e)=>SHOP.find(i=>i.slot==s&&i.r==r&&(e==null?i.el==null:i.el===e));
+  const topo=Math.max(0,(forja?Math.min(S.base,S.cab,S.forj):nivelLoja())-1),esp=forja?[nome=='Armas principais'?'arma':'secundaria']:nome=='Vestimentas'?['elmo','armadura','calcas','botas','luvas','escudo']:['anel','amuleto','reliquia','cinto','pulseira','brinco'],ini=SHOP.find(i=>i.id==ljSel[nome]&&esp.includes(i.slot))||(forja?de_(esp[0],topo,(S.gear[esp[0]]||{}).el||0):de_(esp[0],topo));
+  const l=el('div',v,'','row');btn(l,ljSo?'✔ Só o que posso':'Só o que posso',()=>{ljSo=!ljSo;de()},ljSo);if(forja){const b=btn(l,`🎲 Arma sorteada: ${imgM('essencia')} ${SORTE.essencia} + 100 de ouro`,()=>{fabricaSorte();de()});b.disabled=!podeSorte()}v.classList.toggle('so',ljSo);
+  if(forja)matriz(v,elc,todos,(r,i)=>de_(esp[0],r,i),est,esc,ini.id);else{matriz(v,esp.map(s=>SL[s][0]),todos,(r,i)=>de_(esp[i],r),est,esc,ini.id);if(nome=='Acessórios')for(const[s,n]of[['anel','Anéis elementais'],['amuleto','Amuletos elementais']]){el('h4',v,n);matriz(v,elc,[1,3,5],(r,i)=>de_(s,r,i),est,esc,ini.id)}}
+  el('small',v,`<b style="color:#1f7a34">●</b> dá para ${forja?'fabricar':'comprar'} agora · ✔ você já tem · 🔒 bloqueado`);esc(ini)}
+ v.scrollTop=y};
+// runas do golpe especial e permanentes
+function telaRunas(l,de){const gr=n=>{el('b',l,n).style.cssText='display:block;margin:6px 0 2px';return el('div',l,'','grid')},g=gr('Runas do golpe especial');
+ for(const[id,[n,ic,d]]of Object.entries(RG)){const q=(S.runaG||{})[id]||0,b=btn(g,`<span style="font-size:26px">${ic}</span><span><b>${n}</b>${q?' '+QN[q-1]:''}<br>${d}<br><b>${q?(S.runaSel==id?'✔ em uso':'Usar'):S.forj<2?'🔒 Ferreiro nível 2':'400 de ouro'}</b></span>`,()=>{if(!q){if(S.gold<400||S.forj<2)return;S.gold-=400;S.runaG[id]=1}S.runaSel=id;changed();de()},false,'it');b.disabled=!q&&(S.forj<2||S.gold<400)}
+ const p=gr('Runas permanentes');for(const[id,[n,d,,req]]of Object.entries(RUNES)){const q=S.runes[id]||0,c=150*(q+1),b=btn(p,`<img src="${skillArt(n,RICO[id])}" alt=""><span><b>${n}</b> x${q}<br>${d}<br><b>${S.forj<req?'🔒 Ferreiro nível '+req:c+' de ouro'}</b></span>`,()=>{if(S.gold<c||S.forj<req)return;S.gold-=c;S.runes[id]=q+1;changed();de()},false,'it');b.disabled=S.forj<req||S.gold<c}}
+</script>
+<style>
 #inv .est{border:1px solid #c9a860;border-radius:10px;padding:8px 10px;background:#ffffff70;min-width:0}#inv .ests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;align-items:start}
 #inv .est .etop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px}#inv .est .etop span{font-size:12px;white-space:nowrap}#inv .pips{display:flex;gap:3px;margin:5px 0}#inv .pips i{flex:1;height:6px;border-radius:3px;background:#0000001f}
 #inv .tb{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;font-size:12px;margin:4px 0 6px}#inv .tb b{text-align:right;font-variant-numeric:tabular-nums}#inv .tb .n{color:#1f7a34;text-align:right;font-weight:700}#inv .tb .n:not(:empty)::before{content:'→ ';opacity:.6}
@@ -4027,7 +4121,7 @@ const EIC={base:'🏰',cab:'🛒',forj:'⚒️',muro:'🧱'},pct=v=>Math.round(v
 // o que cada estrutura dá num nível: [nome, valor]
 const BENE={base:lv=>[['Raridade liberada',RN[lv-1]],['Vida do núcleo',mil(1000+500*(lv-1))],['Tamanho da vila',2*VR[lv-1]+2+' m'],['Era',ERAS[lv-1].replace(/^Era d?[aoe]?s? ?/,'')]],
  cab:lv=>[['Materiais até',RN[lv-1]],['Vestimentas e acessórios até',RN[lv-1]]],
- forj:lv=>[['Receitas de armas até',RN[lv-1]],['Aprimora itens até',RN[lv-1]]],
+ forj:lv=>[['Receitas de armas até',RN[lv-1]],['Aprimora itens até',RN[lv-1]],['Desconto no aprimoramento',pct(.05*(lv-1))]],
  muro:lv=>[['Vida de cada muro',mil(BUILD.muro.hp*MURA.vida[lv-1])],['Resistência física',pct(MURA.fis[lv-1])],['Resistência elemental',pct(MURA.ele[lv-1])],['Resistência a chefes e cerco',pct(MURA.esp[lv-1])],['Dano que o núcleo evita',pct(MURA.nucleo[lv-1])],['Torres e canhões','nível '+lv]]};
 function cartaoE(p,k,redesenha){const d=dados(k),agora=BENE[k](d.lv),depois=d.lv<7?BENE[k](d.lv+1):[],falta=d.custo-(S.cri||0);
  const c=el('div',p,`<div class="etop"><b>${EIC[k]} ${NOMES[k]}</b><span>nível ${d.lv} de 7 · ${rnome(d.lv-1,1)}</span></div><div class="pips">${RCOL.slice(0,7).map((q,i)=>`<i style="${i<d.lv?'background:'+q:''}"></i>`).join('')}</div><div class="tb">${agora.map(([n,v],i)=>`<span>${n}</span><b>${v}</b><span class="n">${depois[i]&&depois[i][1]!=v?depois[i][1]:''}</span>`).join('')}</div>`,'est');
@@ -4039,7 +4133,7 @@ basePanel=function(){frame('Base');saldoE('Base');const g=el('div',el('div',inv,
 let segSel=-1;
 const COBRA={muro:'Muro',portao:'Portão',flechas:'Torre de flechas',gelo:'Torre de gelo',canhao:'Canhão'},corV=k=>k<=0?'#2a2228':k<.34?'#d0362e':k<.67?'#e08a1e':k<.995?'#b9b52a':'#3f9a4a';
 function segmentos(){const R=VR[S.base-1],lv=nMura();return vila(S.base).map((v,i)=>{const s=structs.find(o=>o.d.x==v.x&&o.d.z==v.z),max=vidaObra({t:v.t,l:s?s.d.l:lv}),vida=s?Math.max(0,Math.min(max,s.hp)):0,lado=v.z==-R?'norte':v.z==R?'sul':v.x==-R?'oeste':'leste',n=(lado=='norte'||lado=='sul'?v.x:v.z)/2+R/2+1;return{...v,i,max,vida,k:vida/max,nome:`${COBRA[v.t]} ${lado} ${n}`}})}
-oficina=function(){frame('MURALHAS');saldoE('MURALHAS');const seg=segmentos(),R=VR[S.base-1],lv=nMura(),vida=seg.reduce((a,s)=>a+s.vida,0),max=seg.reduce((a,s)=>a+s.max,0),k=vida/max,custo=coGuest()?S.cr||0:consertar().custo,falta=custo-(S.cri||0),ruins=seg.filter(s=>s.k<.995).sort((a,b)=>a.k-b.k),caidos=ruins.filter(s=>s.k<=0).length;
+var oficina=function(){frame('MURALHAS');saldoE('MURALHAS');const seg=segmentos(),R=VR[S.base-1],lv=nMura(),vida=seg.reduce((a,s)=>a+s.vida,0),max=seg.reduce((a,s)=>a+s.max,0),k=vida/max,custo=coGuest()?S.cr||0:consertar().custo,falta=custo-(S.cri||0),ruins=seg.filter(s=>s.k<.995).sort((a,b)=>a.k-b.k),caidos=ruins.filter(s=>s.k<=0).length;
  const g=el('div',el('div',inv,'','scroll'),'','mura'),a=el('div',g,`<div class="est"><div class="etop"><b>🧱 MURALHAS</b><span>nível ${lv} de 7 · ${rnome(lv-1,1)}</span></div><div class="tb"><span>Vida</span><b>${mil(vida)} / ${mil(max)}</b><span></span><span>Integridade geral</span><b>${Math.floor(k*100)}%</b><span></span><span>Segmentos</span><b>${seg.length-ruins.length} inteiros · ${ruins.length-caidos} danificados · ${caidos} destruídos</b><span></span></div><div class="bar"><i style="width:${k*100}%;background:${corV(k)}"></i></div></div>`),c=a.firstChild;
  const b=btn(c,custo?`🔧 Reparar tudo · ${mil(custo)} 💎`:'🔧 Reparar tudo',()=>pedeReparo(),false,'gr1');b.disabled=!custo||running||falta>0;
  el('small',c,!custo?'Todos os segmentos estão inteiros: não há nada a cobrar.':running?'Só dá para reparar entre as waves.':falta>0?`Faltam ${mil(falta)} 💎 para reparar.`:'Conserta e reconstrói todos os segmentos de uma vez.');

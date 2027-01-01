@@ -467,6 +467,64 @@ const TESTES = {
     await h.evaluate(() => hit(enemies.find(e => !e.dead), 1e9)); await espera(g, n => S.bag.length == n + 6, g0, 'depois de voltar, o saque parou');
   },
   // Host e convidado em duas páginas: entrada, classe única, vila e inimigos sincronizados, dano do convidado
+  // Comerciante: todo material serve para alguma receita, e a compra respeita a Base, o Comerciante e o Ouro
+  async materiais({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], diz = (ok, t) => ok || ruins.push(t), ms = Object.keys(MATER);
+      diz(new Set(ms.map(matIcon)).size == ms.length, 'ícone repetido'); for (const c in CATM) diz(ms.some(m => MATER[m][3] == c), 'categoria vazia: ' + c);
+      for (const cls in CLASSES) { load(fresh(cls)); for (const m of ms) { const [n, rar, pr, c, d] = MATER[m]; if (!(n && d && pr > 0 && CATM[c] && rar >= 0 && rar < 7)) ruins.push('ficha incompleta: ' + m); if (!usosDe(m).length) ruins.push(`${cls}: ${m} não serve para nada`); } }
+      const compra = (base, cab) => { S.base = base; S.cab = cab; return Math.max(...ms.filter(m => { S.gold = 1e6; return compraMat(m, 1); }).map(m => MATER[m][1])); }; load(fresh('guerreiro'));
+      diz(compra(5, 7) == 4, 'Base 5 com Comerciante 7 passou do Lendário'); diz(compra(7, 3) == 2, 'Comerciante 3 vendeu acima do Raro'); diz(compra(1, 1) == 0, 'no começo só há Comum'); diz(compra(7, 7) == 6, 'no nível 7 falta material Mítico');
+      S.gold = 100; S.mat.ferro = 3; diz(compraMat('ferro', 5) && S.gold == 50 && S.mat.ferro == 8, 'conta da compra'); for (const n of [0, -5, 1.5, NaN, '2', 6]) diz(!compraMat('ferro', n), 'comprou ' + n); diz(!compraMat('inexistente', 1) && S.gold == 50 && S.mat.ferro == 8, 'a compra recusada mexeu em algo');
+      // o que cai respeita a Base, e os chefes rendem o que rendiam
+      const cai = (base, cat, nome) => { S.base = base; for (const m of ms) S.mat[m] = 0; const e = { t: ENEMY[nome], rota: 'N' }; let g = {}; for (let i = 0; i < 400; i++) { const x = saqueMat(e, cat); for (const m in x) g[m] = (g[m] || 0) + x[m]; } return g; };
+      for (const cat in DROPM) for (const b of [1, 2, 4, 7]) { const g = cai(b, cat, 'orc'); diz(Object.keys(g).length && Object.keys(g).every(m => MATER[m][1] < b), `${cat}: com a Base ${b} caiu material acima do limite`); diz(ms.every(m => S.mat[m] == (g[m] || 0)), cat + ': o que caiu não foi para o bolso'); }
+      const g = cai(7, 'chefe', 'chefe'); diz(g.essencia / 400 >= 9 && g.pedra / 400 >= 4, 'chefe rende menos que antes'); const u = cai(7, 'gigante', 'orc'); diz(u.ancestral && u.centelha, 'nenhum gigante dá material raro');
+      const velho = fresh('mago'); velho.mat = { ferro: 7, essencia: 2, pedra: 1 }; load(velho); diz(ms.every(m => Number.isFinite(S.mat[m])) && S.mat.ferro == 7, 'jogo antigo sem os materiais novos'); return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; '));
+  },
+
+  // Ferreiro: receitas de todas as classes, cada requisito bloqueia sozinho, desconto único, só o equipado sobe e só até +10
+  async ferreiro({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], diz = (ok, t) => ok || ruins.push(t), rico = () => { S.gold = 1e6; for (const m in MATER) S.mat[m] = 999; S.base = S.cab = S.forj = 7; S.bag = []; S.lvl = 50; }, foto = () => JSON.stringify([S.gold, S.mat, S.bag.length, S.gear]);
+      for (const cls in CLASSES) { load(fresh(cls)); const l = SHOP.filter(i => i.slot == 'arma' || i.slot == 'secundaria'); diz(l.length == 112, cls + ': receitas'); let ant = 0; for (const it of l) { const rc = receita(it), v = valorM(Object.entries(rc)) + maoDeObra(it); if (!Object.entries(rc).every(([m, q]) => MATER[m] && q > 0 && Number.isInteger(q) && MATER[m][1] <= it.r)) ruins.push(it.id + ': receita pede o que a loja do mesmo nível não vende'); if (it.r && !rc[FRAG[it.el]]) ruins.push(it.id + ': sem o fragmento do elemento'); if (it.slot == 'arma' && it.el == 0) { if (v <= ant) ruins.push(it.id + ': mais barata que a anterior'); ant = v; } } }
+      load(fresh('arqueiro')); const it = SHOP.find(i => i.slot == 'arma' && i.r == 3), rc = receita(it);
+      rico(); let n = fabrica(it.id); diz(n && n.id == it.id && n.og == 'f' && S.gold == 1e6 - maoDeObra(it) && Object.entries(rc).every(([m, q]) => S.mat[m] == 999 - q) && Object.keys(MATER).every(m => rc[m] || S.mat[m] == 999), 'fabricar não cobrou o certo');
+      const nega = (nome, f) => { rico(); f(); const a = foto(); diz(!fabrica(it.id) && a == foto(), 'fabricou ' + nome); };
+      nega('sem a Base', () => S.base = 3); nega('sem o Comerciante', () => S.cab = 3); nega('sem o Ferreiro', () => S.forj = 3); nega('sem Ouro', () => S.gold = maoDeObra(it) - 1); nega('sem um material', () => S.mat.adamante = rc.adamante - 1); nega('com a mochila cheia', () => { S.bag = Array(60).fill(it); });
+      rico(); S.lvl = 1; S.gear = {}; n = fabrica(it.id); diz(n && !S.gear.arma && S.bag.length == 1, 'nível baixo fabrica e guarda, sem vestir'); rico(); S.gear = {}; fabrica(it.id); diz(S.gear.arma && !S.bag.length, 'espaço vazio deveria vestir'); const a = foto(); diz(!fabrica(SHOP.find(i => i.slot == 'elmo').id) && !fabrica('u_' + Object.keys(SINGULAR)[0]) && !fabrica('x') && a == foto(), 'fabricou o que não é arma');
+      diz(compraItem(SHOP.find(i => i.slot == 'elmo' && i.r == 2).id) && !compraItem(it.id), 'o Shopping vende vestimenta, não arma');
+      // material exato: o segundo toque não passa
+      rico(); S.gold = maoDeObra(it) * 2; for (const m in MATER) S.mat[m] = rc[m] || 0; diz(fabrica(it.id) && !fabrica(it.id) && Object.values(S.mat).every(q => q == 0) && S.gold == maoDeObra(it), 'cobrança dobrada ou negativa');
+      // aprimorar
+      for (const r of [0, 1, 2, 3, 4, 5, 6, 7]) for (let k = 1; k < 11; k++) { const c = custoUp(r, k); if (!(c.ouro > 0 && Object.entries(c.rc).every(([m, q]) => MATER[m] && q > 0 && Number.isInteger(q)))) ruins.push('custo do +' + k); }
+      rico(); S.gear = {}; const e = ARSENAL.copia(it); S.bag = [e]; diz(!aprimora('arma') && !e.up, 'aprimorou item da mochila'); equip(e); const antes = power(), c = pedeUp(e); S.cab = 1; diz(aprimora('arma') && e.up == 1 && S.gold == 1e6 - c.ouro && Object.entries(c.rc).every(([m, q]) => S.mat[m] == 999 - q) && power() > antes, 'aprimorar não cobrou o certo, não subiu o dano ou exigiu o Comerciante');
+      for (const [nome, f] of [['sem a Base', () => S.base = 3], ['sem o Ferreiro', () => S.forj = 3], ['sem Ouro', () => S.gold = 0], ['sem material', () => S.mat.polimento = 0]]) { rico(); f(); const a = foto(); diz(!aprimora('arma') && a == foto(), 'aprimorou ' + nome); }
+      rico(); while (aprimora('arma')); diz(e.up == 10, 'o limite deveria ser +10 e parou em +' + e.up); const u = criaUnico(Object.keys(SINGULAR)[0]); u.nv = 1; S.gear[u.slot] = u; rico(); S.base = 6; diz(!aprimora(u.slot), 'Único subiu com a Base 6'); S.base = 7; diz(aprimora(u.slot), 'Único não sobe com a Base 7');
+      const caro = custoUp(3, 5).ouro; S.forj = 1; diz(custoUp(3, 5).ouro > caro, 'o Ferreiro não dá desconto');
+      // arma sorteada
+      rico(); S.base = 2; for (let i = 0; i < 40; i++) fabricaSorte(); diz(S.bag.length == 40 && S.bag.every(i => grupoDe(i.slot) == 'A' && i.r < 2) && S.gold == 1e6 - 4000 && S.mat.essencia == 599, 'arma sorteada');
+      // lista de compras
+      rico(); S.cab = 4; for (const m in MATER) S.mat[m] = 0; S.rcm = 'a|' + it.id; const custo = listaCompra().custo; diz(custo == valorM(Object.entries(rc)) && compraLista() && S.gold == 1e6 - custo && fabrica(it.id), 'lista de compras'); diz(!listaCompra() || !compraLista() || listaCompra().falta.length == 0, 'a lista comprou a mais'); return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; '));
+    // toque de verdade nas telas: dois toques rápidos no botão fabricam uma arma só quando o material dá para uma
+    const t = await p.evaluate(() => { load(fresh('mago')); playing = true; $('menu').hidden = true; S.gold = 1e5; S.base = S.cab = S.forj = 3; const it = SHOP.find(i => i.slot == 'arma' && i.r == 2), rc = receita(it); for (const m in MATER) S.mat[m] = rc[m] || 0; S.gear = {}; S.bag = []; S.lvl = 20; ljSel['Armas principais'] = it.id; ljAba.Forja = 0; shop(SHOPS[0]);
+      const b = [...document.querySelectorAll('#inv .vai')][0], txt = $('inv').innerText; b.click(); b.click(); const n = S.bag.length + Object.keys(S.gear).length, telas = []; for (const h of SHOPS) { ljAba[h.n] = 0; shop(h); const k = [...$('inv').querySelectorAll('button')].filter(b => !/Fechar/.test(b.innerText)).length; for (let i = 0; i < 5; i++) { ljAba[h.n] = i; try { shop(h); } catch (e) { if (h.n == 'Forja' || i < (h.n == 'Loja' ? 3 : 2)) telas.push(h.n + i + ': ' + e.message); } } telas.push(k); ljAba[h.n] = 0; } return { n, telas, faltam: ['ID ', 'Dano base', 'Materiais', 'Requisitos', 'para usar: nível'].filter(x => !txt.includes(x)) }; });
+    confere(t.n == 1, 'dois toques fabricaram ' + t.n); confere(!t.faltam.length, 'a ficha da receita não mostra: ' + t.faltam); confere(t.telas.every(x => typeof x == 'number' && x > 1), 'tela da loja quebrou: ' + t.telas);
+  },
+
+  // Coop: as lojas do convidado obedecem às estruturas do host, mas o Ouro, os materiais e os itens são dele
+  async lojascoop({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 20000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; }); }
+    await h.evaluate(() => coStart('h', 'lojas', coData('guerreiro'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu'); await g.evaluate(() => coStart('g', 'lojas', coData('mago'))); await espera(g, () => coAceito && structs.length > 0, null, 'o convidado não entrou');
+    await h.evaluate(() => { S.base = 4; S.cab = 4; S.forj = 3; S.gold = 777; S.mat.ferro = 5; }); await espera(g, () => S.base == 4 && S.cab == 4 && S.forj == 3, null, 'as estruturas do host não chegaram');
+    const r = await g.evaluate(() => { S.gold = 1e5; for (const m in MATER) S.mat[m] = 99; S.lvl = 40; const a = r => SHOP.find(i => i.slot == 'arma' && i.r == r), n = [compraMat('adamante', 1), compraMat('estelar', 1), !!fabrica(a(2).id), !!fabrica(a(3).id)]; return { n, ouro: S.gold, itens: S.bag.length + Object.keys(S.gear).length }; });
+    confere(JSON.stringify(r.n) == '[true,false,true,false]', 'limites do convidado: ' + r.n); await new Promise(ok => setTimeout(ok, 1200)); const d = await h.evaluate(() => [S.gold, S.mat.ferro, S.mat.adamante]), e = await g.evaluate(() => [S.gold, S.mat.adamante]);
+    confere(d[0] == 777 && d[1] == 5 && !d[2], 'a compra do convidado mexeu no host: ' + d); confere(e[0] == r.ouro && e[1] == 100, 'o host mexeu no convidado: ' + e);
+  },
+
   async coop({ pagina }) {
     const h = await pagina(), g = await pagina();
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
