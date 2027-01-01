@@ -152,9 +152,9 @@ const TESTES = {
   // Waves sem limite: 6 inimigos com nome de cada base, minichefes a cada 5 e chefes a cada 10
   async waves({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
-      const ruins = []; render3d = () => {}; load(fresh('guerreiro'));
-      for (let w = 1; w <= 300; w++) { const q = plan(w), u = q.filter(k => !k.startsWith('c_')), c = q.filter(k => k.startsWith('c_')).map(k => CHEFES[k.slice(2).split('@')[0]]);
-        for (const b of [1, 2, 3]) { const l = new Set(u.filter(k => k.startsWith('u' + b) && k.endsWith('@' + b))); if (l.size != 6) ruins.push(`wave ${w}: ${l.size} da base ${b}`); } if (u.length != 18) ruins.push(`wave ${w}: ${u.length} inimigos`);
+      const ruins = []; let tAntes = 0; render3d = () => {}; load(fresh('guerreiro'));
+      for (let w = 1; w <= 300; w++) { const q = plan(w), u = q.filter(k => /^u\d/.test(k)), t = q.filter(k => k.endsWith('@t')), c = q.filter(k => k.startsWith('c_')).map(k => CHEFES[k.slice(2).split('@')[0]]);
+        for (const b of [1, 2, 3]) { const l = new Set(u.filter(k => k.startsWith('u' + b) && k.endsWith('@' + b))); if (l.size != 6) ruins.push(`wave ${w}: ${l.size} da base ${b}`); } if (u.length != 18) ruins.push(`wave ${w}: ${u.length} com nome`); if (u.length + t.length + c.length != q.length || t.length < 3 || t.some(k => !ENEMY[k.split('@')[0]]) || t.length < tAntes || [1, 2, 3].some(b => t.filter(k => k.endsWith('@' + b + '@t')).length * 3 != t.length)) ruins.push(`wave ${w}: tropa errada (${t.length})`); tAntes = t.length;
         if (c.length != (w % 5 ? 0 : 3) || c.some(x => !x)) ruins.push(`wave ${w}: ${c.length} chefes`); if (w % 5 == 0 && c.some(x => (x.s >= 1.9) != (w % 10 == 0)) && w % 50 != 45) ruins.push(`wave ${w}: chefe do tipo errado`); }
       // waves altas continuam jogáveis depois da campanha, sem base viva: os inimigos descem até a vila
       load(fresh('guerreiro')); S.camp = { et: 'fim', d: { 1: 1, 2: 1, 3: 1 }, evo: 2 }; S.wave = 61; S.lvl = 60; store(); load(JSON.parse(JSON.stringify(saves.find(x => x.id == S.id)))); ui(); if ($('start').hidden || !$('desafio').hidden || S.camp.et) ruins.push('save zerado não continua'); towersAI = () => {};
@@ -397,10 +397,16 @@ const TESTES = {
       render3d = () => {}; const ruins = [], vida = {}, dano = {}; load(fresh('guerreiro'));
       const mede = (k, w) => { S.wave = w; queue = [k + '@2']; spawn(); const e = enemies.pop(); scene.remove(e.m); return e.max; };
       for (const k of ['u2a', 'c_m5_2']) { let antes = 0; for (let w = 1; w <= 120; w++) { const v = mede(k, w); if (!(v > antes)) ruins.push(k + ' não cresce na wave ' + w); if (antes && v > antes * 1.35) ruins.push(k + ' salta na wave ' + w + ': ' + (v / antes).toFixed(2)); antes = v; } }
-      // golpe no jogador: wave 1 tira menos de 10% da vida de nível 1; wave 40, de 2% a 40% no nível 30
-      for (const [w, lv, min, max] of [[1, 1, .005, .1], [40, 30, .02, .4]]) { S.wave = w; S.lvl = lv; hp = maxHp(); dodge = 0; dead = 0; const q = mede('u2a', w) && { t: ENEMY.u2a, evo: 0 }; hurtHero(danoDe(q)); const f = 1 - hp / maxHp(); if (!(f >= min && f <= max)) ruins.push('golpe da wave ' + w + ' tira ' + f.toFixed(3)); }
-      // dezoito inimigos soltos levam pelo menos 12 s para derrubar o núcleo, em qualquer wave
-      for (const w of [1, 10, 20, 35, 60, 120]) { S.wave = w; S.base = Math.min(6, 1 + (w / 8 | 0)); const t = coreMax() / (18 * danoDe({ t: ENEMY.u2e, evo: 0 }) * pesoNucleo() / 1.8); if (t < 12) ruins.push('núcleo cai em ' + t.toFixed(1) + ' s na wave ' + w); }
+      // golpe no jogador: wave 1 tira menos de 10% da vida de nível 1; wave 40, de 2% a 85% no nível 30 sem nenhum equipamento (com o dessa altura, menos de 35%)
+      for (const [w, lv, min, max] of [[1, 1, .005, .1], [40, 30, .02, .85]]) { S.wave = w; S.lvl = lv; hp = maxHp(); dodge = 0; dead = 0; const q = mede('u2a', w) && { t: ENEMY.u2a, evo: 0 }; hurtHero(danoDe(q)); const f = 1 - hp / maxHp(); if (!(f >= min && f <= max)) ruins.push('golpe da wave ' + w + ' tira ' + f.toFixed(3)); }
+      // dezoito inimigos soltos levam pelo menos 7 s para derrubar o núcleo, em qualquer wave
+      for (const w of [1, 10, 20, 35, 60, 120]) { S.wave = w; S.base = Math.min(6, 1 + (w / 8 | 0)); const t = coreMax() / (18 * danoDe({ t: ENEMY.u2e, evo: 0 }) * pesoNucleo() / 1.8); if (t < 7) ruins.push('núcleo cai em ' + t.toFixed(1) + ' s na wave ' + w); }
+      // sala: cada jogador a mais traz mais inimigos, mais fortes e mais duros
+      const papel = coRole; S.coop = { code: 'sala' }; for (const w of [1, 10, 30, 60]) { let antes = null; for (let n = 0; n <= 5; n++) { coPeers = n; const a = { n: plan(w).length, v: mede('u2a', w), t: mede('orc', w), d: danoDe({ t: ENEMY.u2a, evo: 0 }) }; if (antes) for (const k in a) if (!(a[k] > antes[k])) ruins.push(`wave ${w}: com ${n + 1} jogadores ${k} não sobe`); antes = a; } }
+      // amigo que entra no meio da wave chama reforço uma vez; cair e voltar não chama de novo
+      coRole = 'h'; coPeers = 1; S.wave = 5; enemies = []; running = false; update(.01); queue = plan(5); running = true; spawnT = 99; update(.01); const q0 = queue.length;
+      coPeers = 2; update(.01); const q1 = queue.length; coPeers = 1; update(.01); coPeers = 2; update(.01); if (q1 != q0 + DIF.sala.reforco * 3 || queue.length != q1) ruins.push(`reforço da sala: ${q0} ${q1} ${queue.length}`); while (queue.length) spawn(); if (enemies.some(e => !(e.hp > 0))) ruins.push('reforço sem vida');
+      coPeers = 0; coRole = papel; S.coop = 0;
       return ruins;
     });
     confere(!r.length, r.slice(0, 8).join('; '));

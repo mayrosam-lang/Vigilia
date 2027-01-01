@@ -27,5 +27,23 @@ Marque aqui ao terminar cada uma (feita = testada, publicada e conferida no site
 
 ## Fila de comandos
 
-1. Reforma das habilidades, combate, invocações e gráficos (este documento): em andamento.
+1. Reforma das habilidades, combate, invocações e gráficos (este documento): concluída e publicada, ver `relatorio-reforma.md`.
 2. Sistema de RPG (itens, loot, runas, talentos, estruturas, economia): texto em `docs/pedido-2-rpg.md`. Só começa com o comando 1 terminado, testado e publicado.
+3. Jogo mais difícil e balanceado, com mais inimigos, e dificuldade maior a cada jogador que entra na sala: feito. Passou à frente do item 2, que espera o resto do texto do dono.
+
+## Medições do item 3
+
+Robôs que andam, desviam, evoluem a vila e compram itens. Antes, com a vila evoluída, guerreiro venceu as 60 waves sem perder nenhuma.
+
+| Robô | Derrotas até vencer o chefe final |
+|---|---|
+| Guerreiro, mediano | 3 |
+| Elementalista, mediano | 4 |
+| Ladino, mediano | 6 |
+| Paladino, joga mal | 1 (em outras rodadas com números parecidos, 6) |
+
+O resultado varia bastante com a sorte nos itens.
+
+| Inimigos na wave | 1 jogador | 2 | 4 | 6 |
+|---|---|---|---|---|
+| 30 (era 21 no solo) | 60 | 78 | 111 | 144 |
