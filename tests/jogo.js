@@ -187,8 +187,8 @@ const TESTES = {
   async renasce({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       const ruins = []; render3d = () => {}; load(fresh('guerreiro')); towersAI = () => {}; $('start').click(); for (let v = 0; v < 2; v++) {
-        S.core = 9e5; hero.position.set(0, 0, 10); hp = 0; update(.033); if (dead != 10) ruins.push('espera de ' + dead); ui(); if (!$('renasce').offsetHeight || !/10/.test($('renasce').innerText)) ruins.push('contador não apareceu'); let s = .033; hp = 0;
-        for (let i = 0; i < 100; i++) { S.core = 9e5; update(.033); s += .033; } ui(); if (!/7/.test($('renasce').innerText)) ruins.push('contador parado: ' + $('renasce').innerText); while (dead > 0 && s < 20) { S.core = 9e5; update(.033); s += .033; } if (Math.abs(s - 10) > .2) ruins.push(`voltou em ${s.toFixed(1)} s`); ui(); if (!$('renasce').hidden || !hero.visible || hp < maxHp() * .5) ruins.push('não renasceu direito'); }
+        S.core = 9e5; hero.position.set(0, 0, -60); hp = 0; update(.033); if (dead != 10) ruins.push('espera de ' + dead); ui(); if (!$('renasce').offsetHeight || !/10/.test($('renasce').innerText)) ruins.push('contador não apareceu'); let s = .033; hp = 0;
+        for (let i = 0; i < 100; i++) { S.core = 9e5; update(.033); s += .033; } ui(); if (!/7/.test($('renasce').innerText)) ruins.push('contador parado: ' + $('renasce').innerText); while (dead > 0 && s < 20) { S.core = 9e5; update(.033); s += .033; } if (hero.position.distanceTo(core.position) > 6) ruins.push('renasceu longe da base: ' + hero.position.x + ',' + hero.position.z); if (Math.abs(s - 10) > .2) ruins.push(`voltou em ${s.toFixed(1)} s`); ui(); if (!$('renasce').hidden || !hero.visible || hp < maxHp() * .5) ruins.push('não renasceu direito'); }
       return ruins;
     });
     confere(!r.length, r.join('; '));
@@ -328,6 +328,48 @@ const TESTES = {
   },
 
   // Celular: abre uma partida, move com o controle virtual e desenha a cena
+  // Opções gráficas: mudam só o desenho. O dano de todas as habilidades é igual com tudo ligado e tudo desligado
+  async graficos({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], sorte = Math.random; $('bCfg').onclick();
+      const nada = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][0][0]])), tudo = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][GDEF[k][2].length - 1][0]]));
+      const mede = g => {
+        const d = {}; GRAF = { ...g }; aplicaG();
+        for (const c in CLASSES) for (let i = 0; i <= 10; i++) {
+          load(fresh(c)); S.lvl = 20; hp = maxHp() / 2; golpes = 0; combo = 0; buffs = {}; Math.random = () => .5; running = true; queue = ['orc', 'orc', 'orc']; while (queue.length) spawn(); queue = ['orc'];
+          enemies.forEach((e, j) => { e.m.position.set(j - 1, 0, -50); e.hp = e.max = 1e7; e.stun = 99; }); hero.position.set(0, 0, -47); hero.rotation.y = Math.PI; mana = 999;
+          if (i < 10) cast(i, new THREE.Vector3(0, 0, -50)); else for (let n = 0; n < 6; n++) { atkCd = 0; attack(); }
+          for (let n = 0; n < 30; n++) { S.core = 1e5; enemies.forEach(e => e.stun = 99); spawnT = 9; update(.033); }
+          d[c + i] = [enemies.reduce((a, e) => a + e.max - e.hp, 0).toFixed(1), allies.length, hp.toFixed(1)].join('|'); Math.random = sorte; running = false; enemies.forEach(e => scene.remove(e.m)); enemies = []; queue = [];
+        } return d;
+      };
+      const a = mede(tudo), b = mede(nada); for (const k in a) if (a[k] !== b[k]) ruins.push(`${k}: ${a[k]} com efeitos e ${b[k]} sem`);
+      load(fresh('mago')); const c0 = scene.children.length; cast(0, new THREE.Vector3(0, 0, -5)); const n = scene.children.length; if (n - c0 > projs.length) ruins.push('sobrou efeito com tudo desligado: ' + (n - c0) + ' objetos, ' + projs.length + ' projéteis');
+      como('ini', () => golpeLocal({ k: 'circulo', x: 0, z: 0, r: 5, t: 1, d: 1, c: 0xff0000 })); if (!(scene.children.length > n)) ruins.push('o aviso de perigo sumiu');
+      for (const k in GDEF) for (const [v] of GDEF[k][2]) { GRAF = { ...tudo, [k]: v }; aplicaG(); update(.033); }
+      // tela: muda, mostra que falta salvar, salva
+      configG(); const bt = (k, t) => [...inv.querySelectorAll(`[data-g=${k}] button`)].find(b => b.textContent == t); bt('part', 'Poucas').click(); bt('sombra', 'Não').click();
+      if (GRAF.part != .25 || sun.castShadow) ruins.push('a escolha não valeu na hora'); if (localStorage.getItem(GCH)) ruins.push('salvou sem pedir'); if (!/não salvas/.test(inv.innerText)) ruins.push('não avisa que falta salvar');
+      inv.querySelector('.gsal').click(); if (!/Salvas/.test(inv.innerText)) ruins.push('não confirmou o salvamento'); return ruins;
+    });
+    confere(!r.length, r.slice(0, 8).join('; '));
+    const abre = async () => { await p.reload(); await p.waitForFunction(() => typeof coRota == 'function' && typeof configG == 'function'); };
+    await abre(); confere(await p.evaluate(() => GRAF.part == .25 && !sun.castShadow && low), 'as escolhas não voltaram ao reabrir');
+    await p.evaluate(() => localStorage.setItem(GCH, JSON.stringify({ part: 'x', sombra: 7, luz: 0, velho: 1 }))); await abre(); confere(await p.evaluate(() => GRAF.part == 1 && GRAF.sombra > 0 && GRAF.luz === 0 && !('velho' in GRAF)), 'valor inválido não foi corrigido');
+    await p.evaluate(() => localStorage.setItem(GCH, '{quebrado')); await abre(); confere(await p.evaluate(() => { load(fresh('mago')); configG(); [...inv.querySelectorAll('[data-g=eu] button')][0].click(); [...inv.querySelectorAll('.gpe button')][1].click(); return GRAF.eu == 2 && !localStorage.getItem(GCH); }), 'restaurar padrão falhou');
+  },
+
+  // Cada jogador do coop com os seus gráficos: entrar na sala, sair e voltar não muda a escolha nem a do amigo
+  async graficoscoop({ pagina }) {
+    const h = await pagina(), g = await pagina(); for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; }); }
+    await g.evaluate(() => { GRAF = { ...GPRE.Alto, out: 0, trop: 0, equi: 0, sombra: 512 }; salvaG(); aplicaG(); coStart('g', 'graf', coData('mago')); }); await h.evaluate(() => { coStart('h', 'graf', coData('invocador')); });
+    const junta = () => g.waitForFunction(() => coAceito && structs.length > 0 && Object.keys(coFig).length == 1, null, { timeout: 15000 }); await junta();
+    confere(await g.evaluate(() => sun.castShadow && sun.shadow.mapSize.x == 512 && GRAF.out === 0), 'entrar na sala trocou os gráficos do convidado'); confere(await h.evaluate(() => GRAF.out == 2), 'a escolha do convidado passou para o host');
+    await h.evaluate(() => { S.lvl = 20; mana = 999; cast(SK[S.cls].findIndex(k => k[4].v == 'summon')); }); await g.waitForFunction(() => Object.values(coFig)[0].al.length > 0, null, { timeout: 8000 });
+    confere(await g.evaluate(() => Object.values(coFig)[0].al.every(a => !a.visible) && !projs.length), 'invocação do amigo apareceu mesmo oculta'); confere(await h.evaluate(() => allies.length > 0 && allies.every(a => a.m.visible)), 'a invocação sumiu para o dono');
+    await g.evaluate(() => { menu(); coStart('g', 'graf', coData('mago')); }); await junta(); confere(await g.evaluate(() => GRAF.trop === 0 && GRAF.sombra == 512 && sun.castShadow), 'reconectar perdeu os gráficos');
+  },
+
   async celular({ pagina }) {
     const p = await pagina(null, { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile', viewport: { width: 844, height: 390 } });
     await p.evaluate(() => load(fresh('mago')));

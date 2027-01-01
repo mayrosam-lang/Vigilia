@@ -90,3 +90,12 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - Celular troca `MeshStandardMaterial` por `MeshLambertMaterial` logo no início: sem brilho metálico nem relevo ali.
 - O Three.js r128 é antigo: use a API daquela versão (`outputEncoding`, não `outputColorSpace`; sem `CapsuleGeometry`).
 - Objetos temporários precisam de `geometry.dispose()` e `material.dispose()`. Geometrias e materiais compartilhados (`BOX`, `BALL`, `CYL`, `MAT[...]`) nunca podem ser descartados.
+
+## Opções gráficas
+
+Último bloco do `index.html`. `GOP` descreve cada opção (nome, explicação, valores); `GRAF` guarda as escolhas em uso; `aplicaG()` passa para o motor; `configG()` desenha a aba Gráfico.
+
+- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o comportamento automático de sempre (`degrau`, `coLeve`).
+- `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
+- Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
+- Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
