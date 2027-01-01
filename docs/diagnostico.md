@@ -4,7 +4,7 @@ Feito em 1º de janeiro de 2027, com o jogo rodando no Chromium sem modificaçõ
 
 ## Situação
 
-Jogo completo e estável. Three.js r128 e JavaScript puro em um `index.html` de 1 MB, sem build. Tem 20 classes com 10 habilidades cada, 13 tipos de inimigo, 6 construções, 14 espaços de equipamento, 17 runas, 6 eras da base, modo individual e coop para até 6. Todas as classes jogaram uma wave 15 acelerada sem erro no console.
+Jogo completo e estável. Three.js r128 e JavaScript puro em um `index.html` de 1 MB, sem build. Tem 20 classes com 10 habilidades cada, 18 tipos de inimigo, 32 chefes, 6 construções, 14 espaços de equipamento, 17 runas, 6 eras da base, modo individual e coop para até 6. Todas as classes jogaram uma wave 15 acelerada sem erro no console.
 
 ## Problemas encontrados
 
@@ -21,13 +21,17 @@ Lentidão, queimadura, atordoamento e veneno aplicados por um convidado ficavam 
 O `index.html` usa `manifest.webmanifest`, que declara `"display": "browser"`. O Chrome só oferece instalação com `fullscreen`, `standalone` ou `minimal-ui`. O `manifest.json`, com `fullscreen` e paisagem, não é usado. Pode ter sido intencional: confirmar antes de mudar.
 **Responsável**: `gameplay-programmer`.
 
-### 4. Muitas chamadas de desenho (médio, medido)
-Entre 500 e 900 chamadas e 250 a 360 mil triângulos por quadro na wave 1, conforme a câmera e o modo. É bastante para celular simples. Falta medir quadros por segundo em aparelho real: o ambiente de teste não tem placa de vídeo.
-**Responsável**: `performance-engineer`.
+### 4. Chamadas de desenho (médio, medido depois das três estradas)
+Com 50 inimigos e 3 chefes na zona de combate: de 991 para 446 chamadas de cor, e de 535 para 278 de sombra, em relação à versão do mapa redondo. A vila vazia segue em cerca de 440, das quais 318 são construções e lojas: juntar as peças de cada loja é o próximo ganho. Falta medir quadros por segundo em celular real.
 
 ### 5. Pequeno vazamento ao abrir partidas (baixo, medido)
 Cada `load` deixa uma geometria sem descartar. Só pesa após centenas de partidas sem recarregar. As texturas crescem nas primeiras waves, mas os caches têm limite (90 e 50).
 **Responsável**: `performance-engineer`.
+
+### 5b. Três estradas: pontos a observar
+- As waves iniciais demoram mais que no mapa antigo, porque os inimigos vêm andando das bases.
+- Defender colado ao portão é bem seguro: nos testes com robô, três classes venceram a campanha toda sem perder o núcleo.
+- Não testados: conexão real entre aparelhos, iPhone, coop com 5 e 6 jogadores e fps em aparelho.
 
 ### 6. Manutenção (risco de longo prazo)
 - `update` tem 19 camadas e `load` tem 13. Funciona, mas achar a regra que vale exige ler todas.

@@ -93,6 +93,14 @@ const TESTES = {
       if (!e.foco) ruins.push('não focou o jogador à vista'); dead = 99; for (let i = 0; i < 300; i++) update(.033); if (e.foco) ruins.push('não largou o jogador morto'); if (segm(e.via, e.m.position) > 3) ruins.push('não voltou para a estrada'); dead = 0;
       // muros seguram quem persegue de fora
       load(fresh('guerreiro')); running = true; queue = ['orc@2']; spawnT = 0; update(.033); const m = enemies[0]; m.m.position.set(2, 0, -17); m.w = 8; for (let i = 0; i < 60; i++) { hp = maxHp(); hero.position.set(2, 0, -6); update(.033); } if (m.m.position.z > -10) ruins.push('atravessou o muro');
+      // portão intacto não deixa ninguém passar, e peça reparada continua quebrável
+      load(fresh('guerreiro')); S.wave = 12; towersAI = () => {}; running = true; queue = plan(12).filter(k => !k.startsWith('c_') && !/draconete/.test(k)); let furou = 0;
+      const inteiro = () => structs.filter(s => Math.abs(s.d.z) <= half() && ['muro', 'portao', 'flechas', 'canhao', 'gelo'].includes(s.d.t)).length, total = inteiro();
+      for (let i = 0; i < 1500 && inteiro() == total; i++) { S.core = 1e5; hp = 0; dead = 9; update(.033); for (const e of enemies) if (!e.t.fly && Math.max(Math.abs(e.m.position.x), Math.abs(e.m.position.z)) < half() - 3.5) furou++; } dead = 0;
+      if (furou) ruins.push('passou pelo portão intacto');
+      load(fresh('guerreiro')); const g = structs.find(s => s.d.t == 'portao' && s.d.x == 0); g.hp = maxS(g) * .5; for (let i = 0; i < 20; i++) update(.033); const novo = reforma(g, maxS(g)) || g;
+      running = true; queue = ['orc@2']; spawnT = 0; update(.033); enemies[0].m.position.set(0, 0, g.d.z - 2); enemies[0].w = 8; const antes = structs.find(s => s.d.t == 'portao' && s.d.x == 0).hp; for (let i = 0; i < 300; i++) { dead = 9; update(.033); } dead = 0;
+      const depoisHp = structs.find(s => s.d.t == 'portao' && s.d.x == 0); if (depoisHp && depoisHp.hp >= antes) ruins.push('portão reparado ficou invulnerável');
       return ruins;
     });
     confere(!r.length, r.join('; '));
