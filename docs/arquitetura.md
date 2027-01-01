@@ -105,6 +105,8 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 
 `tropa(dt)` decide alvo e dano; `formacao()` dá a cada invocação uma vaga fixa em duas alas atrás do dono (grandes ao lado, corredor da câmera livre); `andaT()` move com aceleração, separação e desvio de obstáculos (`livreT`, `retaT`) e, sem caminho reto, segue as `migalhas` (passos do dono). Só reaparece ao lado do dono a mais de 24 m ou presa por 3 s. Os clones do shinobi usam o mesmo `andaT`. Limites: `raise` (10) e `maxTropa()` (2 a 6), iguais aos de antes.
 
+**Clones** (ninja e shinobi): `cloneHeroi()` monta o próprio herói de novo (`heroiSolto`), com roupa, armas, runas e tamanho; `atualizaClone` refaz o clone quando `caraH()` muda. No coop, o campo `al` leva o tipo de cada invocação (`a.tp`): 0 servo, 1 gigante, 2 clone (o amigo usa o boneco do dono), 50 torreta e, nos demais, dezena = `ESPT`, unidade = gigante.
+
 ## Combate e arte das habilidades (último bloco do `index.html`, dentro de uma função; acesso por `window.COMBATE`)
 
 - **`acao(dur, passo, fim, presa)`**: tudo que dura (golpe, projétil, área). `presa` cancela se o herói morrer. `limpaAcoes` roda ao carregar e ao ir ao menu.

@@ -651,10 +651,10 @@ const TESTES = {
   async efeitos({ pagina }) {
     const h = await pagina(), g = await pagina();
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    for (const p of [h, g]) await p.evaluate(() => { render3d = () => {}; }); // sem desenhar, o tempo do jogo acompanha o relógio
     await h.evaluate(() => coStart('h', 'efei', coData('guerreiro')));
     await g.evaluate(() => coStart('g', 'efei', coData('mago')));
     await g.waitForFunction(() => coAceito && structs.length > 0, null, { timeout: 15000 });
-    for (const p of [h, g]) await p.evaluate(() => { render3d = () => {}; }); // sem desenhar, o tempo do jogo acompanha o relógio
     // só os efeitos do convidado agem: torres e inimigos do host não batem em ninguém
     await h.evaluate(() => { towersAI = () => {}; S.wave = 3; $('start').click(); setInterval(() => { S.core = 1000; hp = maxHp(); hero.position.set(0, 0, 3); for (const e of enemies) if (!e.pronto) { e.pronto = 1; e.hp = e.max = 1e5; } }, 30); });
     await g.evaluate(() => { near = () => []; setInterval(() => { hp = maxHp(); }, 30); });
@@ -694,6 +694,34 @@ const TESTES = {
       } return ruins;
     });
     confere(!r.length, r.join('; '));
+  },
+
+  // Clones: iguais ao herói no corpo, na roupa, nas armas e no tamanho, na tela de quem usa e na do amigo; as outras invocações chegam ao amigo com a cara certa
+  async clones({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 20000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) await p.evaluate(() => {
+      render3d = () => {};
+      window.cara3 = m => { const l = []; m.traverse(o => { if (o.isMesh && o.visible) l.push(o.geometry.uuid + o.material.type + o.material.color.getHex()); }); return m.scale.x.toFixed(3) + l.sort().join(); };
+      window.equipa = r => { const cat = ARSENAL.catalogo(S.cls); for (const s in SL) { const it = cat.find(i => i.slot == s && i.r == r); if (it) S.gear[s] = ARSENAL.copia(it); } changed(); };
+      window.conjura = () => { SK[S.cls].forEach((k, i) => { if (/summon|clone/.test(k[4].v)) { mana = 999; cds[i] = 0; cast(i, hero.position.clone()); } }); };
+    });
+    const r = await h.evaluate(() => { const ruins = [], diz = (ok, t) => ok || ruins.push(t), roda = n => { for (let i = 0; i < n; i++) { hp = maxHp(); update(.033); } };
+      for (const c of ['ninja', 'shinobi']) { load(fresh(c)); S.lvl = 30; equipa(1); buildHero(); roda(3); const meus = () => [...allies, ...coClones()].map(a => a.m);
+        conjura(); roda(5); const igual = t => { const m = meus(), eu = cara3(hero); diz(m.length, c + ': sem clones'); diz(m.every(x => x.parent == scene && cara3(x) == eu), `${c}: clone diferente ${t}`); }; igual('com armadura Comum');
+        const bonecos = () => scene.children.filter(o => o.userData.limbs).length, quantos = meus().length, cena = bonecos(); equipa(5); roda(30); igual('depois de trocar o equipamento'); S.gear = {}; changed(); roda(30); igual('sem equipamento'); diz(meus().length == quantos && bonecos() == cena, c + ': trocar de roupa deixou boneco sobrando'); }
+      return ruins; });
+    confere(!r.length, r.join('; '));
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    await h.evaluate(() => coStart('h', 'clones', coData('mago'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu');
+    for (const [c, tipos] of [['ninja', [2]], ['shinobi', [2]], ['necromante', [0, 1, 31]], ['druida', [10]], ['invocador', [0, 10, 21, 31, 40]], ['engenheiro', [21, 50]]]) {
+      await g.evaluate(c => { const d = coData(c); d.lvl = 30; coStart('g', 'clones', d); }, c); await espera(g, () => coAceito && structs.length > 0, null, c + ': não entrou'); await g.evaluate(() => { S.lvl = 30; S.core = 1e9; equipa(4); buildHero(); conjura(); });
+      await espera(h, c => { const f = Object.values(coFig)[0]; return f && f.c == c && f.al && f.al.length && f.sig.includes('|30|'); }, c, c + ': o amigo não vê as invocações');
+      await espera(h, () => { const f = Object.values(coFig)[0]; return f.al.every(a => a.userData.tipo != 2 || a.userData.sig == f.sig); }, null, c + ': o clone não acompanhou a roupa');
+      const v = await h.evaluate(() => { const f = Object.values(coFig)[0]; const semNome = m => { const s = m.children.filter(o => o.isSprite); s.forEach(o => m.remove(o)); const k = cara3(m); s.forEach(o => m.add(o)); return k; };
+        return { t: f.al.map(a => a.userData.tipo), igual: f.al.filter(a => a.userData.tipo == 2).every(a => cara3(a) == semNome(f.m)), placa: f.al.some(a => a.children.some(o => o.isSprite)) }; });
+      confere(v.t.every(x => tipos.includes(x)), `${c}: o amigo vê ${v.t}`); confere(v.igual, c + ': para o amigo o clone é diferente'); confere(!v.placa, c + ': clone com placa de nome');
+      await g.evaluate(() => menu()); await espera(h, () => !Object.keys(coFig).length, null, c + ': não saiu');
+    }
   },
 
   // Combate: cada habilidade tem execução própria, a força combinada não muda, nada fica sobrando na cena

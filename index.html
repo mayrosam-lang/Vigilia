@@ -360,6 +360,15 @@ var attack=function(){if(atkCd>0||dead)return;const c=CLASSES[S.cls],l=near(hero
  golpeBasico(t?++golpes:0,l,t,c)};
 let golpes=0;const DUAS=['berserker','assassino','swordmaster','ninja','ladino','monge'];
 const DUPLO=['arqueiro','mago','fuzileiro','necromante','druida'];
+// especies que o coop sabe mostrar ao amigo: o código vai no pacote (dezena = espécie, unidade = gigante). 0, 1 e 2 são os antigos: servo, gigante e clone
+const ESPT=[0x9a9a9a,0x7d776c,0xd2571e,0x6a2a7a];
+// clone: o próprio herói, com a mesma roupa, armas, runas e tamanho
+// muitos clones de armadura completa: só as três maiores peças de cada um fazem sombra, a silhueta no chão fica a mesma
+function sombraLeve(m){const l=[];m.traverse(o=>o.isSkinnedMesh&&o.castShadow&&l.push(o));l.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count).slice(3).forEach(o=>o.castShadow=false)}
+function cloneHeroi(){const m=heroiSolto();mergeFig(m);sombraLeve(m);m.userData.clone=1;m.userData.cara=caraH();m.position.copy(hero.position);m.rotation.y=hero.rotation.y;scene.add(m);return m}
+// trocou de equipamento ou subiu de nível: o clone acompanha, um por quadro
+let cloneT=0;
+function atualizaClone(c){const n=cloneHeroi(),v=c.m;n.position.copy(v.position);n.rotation.copy(v.rotation);n.userData.swing=v.userData.swing;scene.remove(v);c.m=n}
 function raise(n,power_,big){for(let i=0;i<n&&allies.length<10;i++){const g=figure(big>1?0x6d8a5a:0xd8d4c0,big>1?1.9:.9);const q=surge();g.position.set(q.x,0,q.z);pop(g.position,'glow','','#9b4dff',4,.6);allies.push({m:g,t:big>1?30:18,cd:0,p:power_*(big>1?1:.5)})}}
 // motivo: [nome, efeito, cor, projétil, descrição]
 const MOTIVOS=[[/gel|neve|gêiser/i,'slow','#8fe8ff','gelo','Congela e deixa lentos'],[/fogo|katon|chama|meteor|ragnar|catacl|fervente/i,'burn','#ff6a1a','fogo','Queima os atingidos'],[/venen|tóx|praga/i,'burn','#8ae02a','frasco','Envenena, com dano contínuo'],[/corrente|trator|singular|portal/i,'puxa','#b48cff','corrente','Puxa os inimigos para o centro'],[/rugido|vento|onda|chute|tornado|redemoinho|salto|terremoto/i,'empurra','#e8d8b0','pedra','Arremessa os inimigos para longe'],[/raio|elétr|tempestade$|julga|martelo/i,'stun','#c9b0ff','martelo','Atordoa por um instante'],[/raiz|raíz|armadilha|prisão|palma/i,'prende','#5ac04a','espinho','Prende no lugar'],[/drenar|ceifada|colheita|sangue|mil cortes/i,'rouba','#ff3a4a','foice','Recupera vida a cada alvo'],[/shuriken/i,'','#dfe6f2','shuriken'],[/faca|adaga|kunai|lâmina|espada|estocada/i,'','#dfe6f2','faca'],[/osso/i,'','#ece6d2','osso'],[/lança|perfurante|foice/i,'','#c58aff','lanca'],[/rebite|precisão|rajada$/i,'','#ffd23f','bala'],[/granada|bomba|mina|morteiro|bombard|explos/i,'burn','#ffb000','bomba','Explosão que incendeia'],[/míssil/i,'burn','#ff8a1a','missil','Míssil que explode e incendeia']];
@@ -732,7 +741,7 @@ var skill=function(i){if(!playing||paused||dead||cds[i]>0)return;const[name,,,lv
  if(!o.aim)return cast(i);const p=densest(o.r,16);if(!p)return msg('Nenhum inimigo ao alcance',.8);cast(i,p)};
 addEventListener('keydown',e=>{if(e.key=='7')skill(6);if(e.key=='8')skill(7)});
 const c8=cast;cast=function(i,at){const before=cds[i],n0=allies.length;c8(i,at);if(cds[i]===before)return;const[name,ic,,,o]=SK[S.cls][i],col=elem(name),p=at||hero.position;
- if(o.v=='summon'){for(const a of allies.slice(n0)){if(/torreta/i.test(name)){const t=turret();t.position.copy(a.m.position);scene.remove(a.m);a.m=t;a.fixed=true;continue}const kind=/lobo/i.test(name)?0x9a9a9a:/golem|robô|torreta/i.test(name)?0x7d776c:/drag|titã|fogo/i.test(name)?0xd2571e:/enxame|servo/i.test(name)?0x6a2a7a:null;if(kind===null)continue;const g=figure(kind,a.m.scale.x);g.position.copy(a.m.position);scene.remove(a.m);a.m=g}}};
+ if(o.v=='summon'){for(const a of allies.slice(n0)){if(/torreta/i.test(name)){const t=turret();t.position.copy(a.m.position);scene.remove(a.m);a.m=t;a.fixed=true;a.tp=50;continue}if(/clone/i.test(name)){const g=cloneHeroi();g.position.copy(a.m.position);scene.remove(a.m);a.m=g;a.clone=a.merged=1;a.tp=2;continue}const kind=/lobo/i.test(name)?0x9a9a9a:/golem|robô|torreta/i.test(name)?0x7d776c:/drag|titã|fogo/i.test(name)?0xd2571e:/enxame|servo/i.test(name)?0x6a2a7a:null;if(kind===null)continue;a.tp=10*(ESPT.indexOf(kind)+1)+(a.m.scale.x>1.5?1:0);const g=figure(kind,a.m.scale.x);g.position.copy(a.m.position);scene.remove(a.m);a.m=g}}};
 // ===== vantagens a cada 7 níveis (permanentes) =====
 const PERKS=[['Sede de sangue','🩸','rouba 4% de vida',{ls:.04}],['Mãos velozes','⚡','+18% vel. de ataque',{as:.18}],['Pele de pedra','🪨','+12% defesa',{def:.12}],['Gigante','❤️','+30% vida',{hp:.3}],['Olhar mortal','🎯','+10% crítico',{crit:.1}],['Mente arcana','🔮','recarga 15% menor',{cdr:.15}],['Passo do vento','🪶','+15% velocidade',{spd:.15}],['Destruidor','💥','+25% dano',{dmg:.25}],['Renascer','🌿','regenera 1% por segundo',{regen:.01}]];
 const B8=B;B=function(k){let v=B8(k);for(const i of S.perks||[])v+=PERKS[i][3][k]||0;return v};
@@ -960,7 +969,7 @@ for(const[t,l]of Object.entries(ROUPA))for(const k of l.split(' ')){const m=mat(
  else if(t=='camu'||t=='folha'||t=='pelo')for(let i=0;i<(t=='pelo'?350:60);i++){const a=rnd(128),b=rnd(128);if(t=='pelo')L(a,b,a+rnd(5),b+12,i%2?'#666':'#fff',2);else{x.fillStyle=['#777','#aaa','#f4f4f4'][i%3];x.beginPath();x.ellipse(a,b,t=='camu'?14:11,t=='camu'?9:5,rnd(6),0,7);x.fill()}}
  else for(let y=-80;y<80;y+=18){L(-64,y,64,y+24,'#888',5);L(-64,y+6,64,y+30,'#fff',2)}});m.needsUpdate=true}
 // braço esquerdo golpeia junto em quem usa duas armas
-const anD=anim;anim=function(g,dt){anD(g,dt);const u=g.userData;if(g===hero&&u.swing>0&&DUAS.includes(S.cls)&&u.limbs[2])u.limbs[2].rotation.x=-2.4*Math.sin(Math.min(1,u.swing/.22)*Math.PI)};
+const anD=anim;anim=function(g,dt){anD(g,dt);const u=g.userData;if((g===hero||u.clone)&&u.swing>0&&DUAS.includes(S.cls)&&u.limbs[2])u.limbs[2].rotation.x=-2.4*Math.sin(Math.min(1,u.swing/.22)*Math.PI)};
 // splash dos personagens
 function compose(k,src){const e=EL[k],[a,b,c]=PAL[e],cv=document.createElement('canvas');cv.width=220;cv.height=260;const x=cv.getContext('2d'),g=x.createRadialGradient(110,110,10,110,130,190);g.addColorStop(0,b);g.addColorStop(.5,c);g.addColorStop(1,'#0b0814');x.fillStyle=g;x.fillRect(0,0,220,260);
  x.globalAlpha=.16;x.fillStyle=a;for(let i=0;i<12;i++){x.beginPath();x.moveTo(110,120);x.arc(110,120,240,i*.524,i*.524+.17);x.fill()}
@@ -1079,7 +1088,7 @@ function heroiSolto(){const h=hero;soltoH=true;hero=null;try{buildHero();const m
 setInterval(()=>{if(SKG.size<160)return;const uso=new Set();scene.traverse(o=>o.isSkinnedMesh&&uso.add(o.geometry));for(const f of Object.values(coFig))f.m.traverse(o=>o.isSkinnedMesh&&uso.add(o.geometry));for(const[k,ge]of SKG)if(!uso.has(ge)){ge.dispose();SKG.delete(k)}},15000);
 // libera a memória dos bonecos que saíram da cena
 setInterval(()=>{for(const g of VIVOS){let r=g;while(r.parent)r=r.parent;if(r!==scene){g.userData.esq.dispose();VIVOS.delete(g)}}},2000);
-const u11=update;update=function(dt){u11(dt);for(const e of enemies)if(e.deco&&e.skin&&!e.merged){e.merged=1;mergeFig(e.m)}for(const a of allies)if(!a.merged){a.merged=1;mergeFig(a.m)}};
+const u11=update;update=function(dt){u11(dt);for(const e of enemies)if(e.deco&&e.skin&&!e.merged){e.merged=1;mergeFig(e.m)}for(const a of allies)if(!a.merged){a.merged=1;mergeFig(a.m)}if((cloneT-=dt)<0&&(clones.length||allies.some(a=>a.clone))){cloneT=.3;const k=caraH();for(const c of[...clones,...allies.filter(a=>a.clone)])if(c.m.userData.cara!==k){atualizaClone(c);cloneT=0;break}}};
 const skin9=skin;skin=function(s){skin9(s);mergeGroup(s.m);(s.doors||[]).forEach(j=>mergeGroup(j));if(s.extra)mergeGroup(s.extra)};
 const base9=applyBase;applyBase=function(){base9();mergeGroup(deco)};
 const arr9=arrow;arrow=function(...a){const g=arr9(...a);mergeGroup(g);return g};
@@ -1298,7 +1307,7 @@ const alvoDe=(p,r)=>near(p,r).sort((a,b)=>a.m.position.distanceTo(p)-b.m.positio
 function imita(mult){for(const c of clones){const e=alvoDe(c.m.position,13);if(!e)continue;c.m.rotation.y=Math.atan2(e.m.position.x-c.m.position.x,e.m.position.z-c.m.position.z);c.m.userData.swing=.22;
  launch(orb(0x4ac8ff,mult>1?.7:.35),V(c.m.position,1.3),()=>V(e.m.position,1),.2,'#6ad8ff',()=>hit(e,power()*.25*Math.min(mult,3)*bonusInv()))}}
 const caS=cast;cast=function(i,at){const[n,,cd,,o]=SK[S.cls][i],before=cds[i];
- if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));clones.forEach(c=>c.t=20);for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<Math.min(3,1+Math.floor(S.lvl/8));k++){const g=figure(CLASSES.shinobi.c,hero.scale.x);for(const j of g.userData.limbs.slice(2))part(BALL2,0x4ac8ff,.26,.26,.26,0,-.72,0,j);g.position.copy(hero.position);smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
+ if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));clones.forEach(c=>c.t=20);for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<Math.min(3,1+Math.floor(S.lvl/8));k++){const g=cloneHeroi();smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
  if(o.roll){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));const p=at||hero.position,a=Math.atan2(p.x-hero.position.x,p.z-hero.position.z),g=new THREE.Group();part(BALL2,0x6a2e1a,2.6,2.6,2.6,0,0,0,g);part(BALL2,0xff7a1a,1.6,1.6,1.6,.7,.5,.4,g,0);g.position.set(p.x,14,p.z);scene.add(g);rolls.push({g,dx:Math.sin(a),dz:Math.cos(a),d:0,k:o.k*(1+.15*T('m'+i)),hit:new Set(),fx:0});hero.rotation.y=a;msg(n,.9);return}
  caS(i,at);if(cds[i]!==before&&!['buff','heal','summon'].includes(o.v))imita(o.k)};
 const atS=attack;attack=function(){const was=atkCd;atS();if(was<=0&&atkCd>0&&clones.length)imita(1)};
@@ -1660,7 +1669,7 @@ function coApply(h){const t=performance.now();coLast=t;const nb=h.b!=S.base;S.ba
  const ids=new Set();for(const reg of h.e?h.e.split(';'):[]){const[id,k,x,z,v,max]=reg.split('.').map(n=>parseInt(n,36));ids.add(id);let e=enemies.find(o=>o.id==id);if(!e){const ty=ENEMY[coK[k]];e={id,t:ty,m:figure(ty.c,ty.s),cd:0,slow:0,boss:ty==ENEMY.chefe};e.m.position.set(x/10,0,z/10);enemies.push(e)}
   const p=e.m.position,dx=x/10-p.x,dz=z/10-p.z;if(Math.hypot(dx,dz)>.05)e.m.rotation.y=Math.atan2(dx,dz);e.tx=x/10;e.tz=z/10;if(Math.hypot(dx,dz)>6){p.x=e.tx;p.z=e.tz}e.hp=v;e.max=max}
  enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];S.gold+=e.t.g;S.xp+=Math.round(e.t.xp*(1+.15*(S.wave-1)));while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero()}return false})}
-setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++coTick,r:coRole,c:S.cls,x:+hero.position.x.toFixed(1),z:+hero.position.z.toFixed(1),a:+hero.rotation.y.toFixed(2),n:S.lvl,k:dead>0?1:0,w:0,g:coVisual(),ev:coEv.filter(e=>performance.now()-e[5]<2500).map(e=>e.slice(0,5)),bl:block?1:0,al:[...allies.map(a=>[coR(a.m.position.x),coR(a.m.position.z),a.m.scale.x>1.5?1:0]),...(window.coClones?coClones():[]).map(c=>[coR(c.m.position.x),coR(c.m.position.z),2])].join(';')};
+setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++coTick,r:coRole,c:S.cls,x:+hero.position.x.toFixed(1),z:+hero.position.z.toFixed(1),a:+hero.rotation.y.toFixed(2),n:S.lvl,k:dead>0?1:0,w:0,g:coVisual(),ev:coEv.filter(e=>performance.now()-e[5]<2500).map(e=>e.slice(0,5)),bl:block?1:0,al:[...allies.map(a=>[coR(a.m.position.x),coR(a.m.position.z),a.tp||(a.m.scale.x>1.5?1:0)]),...(window.coClones?coClones():[]).map(c=>[coR(c.m.position.x),coR(c.m.position.z),2])].join(';')};
  const others=coRoom.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.r&&CLASSES[p.presence.c]&&coVivo(p)),seen=new Set();
  if(coRole=='h'){const g=others.filter(p=>p.presence.r=='g').map(p=>p.peer);coAceitos=coAceitos.filter(i=>g.includes(i));// cada classe só pode ser usada por um jogador da sala
   const por=Object.fromEntries(others.map(p=>[p.peer,p.presence])),usadas=new Set([S.cls,...coAceitos.map(i=>por[i].c)]),recusados=[];
@@ -1670,7 +1679,7 @@ setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++
   const eu=coRoom.peers().find(p=>p.sameTab);if(h&&eu){const v=String(h.presence.v||'').split(',');if(v.length>=MAXJ-1&&!v.includes(eu.peer)){menu();return msg('Sala cheia',4)}}}
  coPeers=others.length;
  for(const p of others){const q=p.presence;seen.add(p.peer);const sig=q.c+'|'+q.n+'|'+(q.g||'');let f=coFig[p.peer];if(!f||f.sig!=sig){const antes=f&&f.m,m=coBoneco(q);if(antes){m.position.copy(antes.position);scene.remove(antes)}else m.position.set(+q.x||0,0,+q.z||0);f=coFig[p.peer]={sig,c:q.c,m,seq:f&&f.seq,al:f&&f.al}}
-  f.x=+q.x||0;f.z=+q.z||0;if(!(performance.now()<f.olha))f.a=+q.a||0;f.m.visible=!q.k;f.bl=q.bl;coTropa(f,q.al);coEventos(f,q);
+  f.x=+q.x||0;f.z=+q.z||0;if(!(performance.now()<f.olha))f.a=+q.a||0;f.m.visible=!q.k;f.bl=q.bl;f.q=q;coTropa(f,q.al);coEventos(f,q);
   if(coRole=='h'&&q.r=='g'){const s=coSeen[p.peer]||(coSeen[p.peer]={});for(const par of String(q.dm||'').split(';')){if(!par)continue;const[id,tot]=par.split(':').map(Number),e=enemies.find(o=>o.id==id),delta=tot-(s[id]||0);s[id]=tot;if(e&&delta>0)hit(e,delta)}}
   if(coGuest()&&q.r=='h'&&typeof q.e=='string')coApply(q)}
  for(const k in coFig)if(!seen.has(k)){coTira(coFig[k]);delete coFig[k]}
@@ -1711,9 +1720,11 @@ function coEventos(f,q){const l=Array.isArray(q.ev)?q.ev:[];const topo=l.length?
  if(f.seq===undefined){f.seq=topo;return}
  for(const[n,k,i,x,z]of l)if(n>f.seq){f.seq=n;try{coDesenha(f,k,i,+x||0,+z||0)}catch(e){console.error(e)}}}
 // invocações e clones dos amigos (só visuais)
+// clone do amigo: o boneco dele, sem a placa de nome
+function cloneAmigo(f){const g=coBoneco(f.q);for(const o of[...g.children])if(o.isSprite){g.remove(o);if(o.material.map)o.material.map.dispose();o.material.dispose()}sombraLeve(g);return g}
 function coTropa(f,lista){const l=typeof lista=='string'&&lista?lista.split(';').slice(0,15):[];f.al=f.al||[];
  while(f.al.length>l.length)scene.remove(f.al.pop());
- l.forEach((s,j)=>{const[x,z,t]=s.split(',').map(Number);let g=f.al[j];if(!g||g.userData.tipo!==t){if(g)scene.remove(g);g=t==2?figure(CLASSES.shinobi.c,1):figure(t==1?0x6d8a5a:0xd8d4c0,t==1?1.9:.9);mergeFig(g);g.userData.tipo=t;g.position.set(x,0,z);scene.add(g);f.al[j]=g}g.userData.dx=x;g.userData.dz=z})}
+ l.forEach((s,j)=>{const[x,z,t]=s.split(',').map(Number);let g=f.al[j];if(!g||g.userData.tipo!==t||t==2&&g.userData.sig!==f.sig){if(g)scene.remove(g);g=t==2?cloneAmigo(f):t>=50?turret():t>=10?figure(ESPT[(t/10|0)-1],t%10?1.9:.9):figure(t==1?0x6d8a5a:0xd8d4c0,t==1?1.9:.9);mergeFig(g);g.userData.tipo=t;g.userData.sig=f.sig;g.position.set(x,0,z);scene.add(g);f.al[j]=g}g.userData.dx=x;g.userData.dz=z})}
 function coTira(f){scene.remove(f.m);(f.al||[]).forEach(g=>scene.remove(g));f.al=[]}
 menu();coRota();
 </script><script>
