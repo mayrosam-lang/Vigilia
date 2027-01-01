@@ -61,4 +61,5 @@ Cada etapa termina com os testes dela passando, os antigos também, e commit na 
 | 4 Comerciante e Ferreiro | feita |
 | 5 Runas dos sete elementos | feita |
 | 6 Aparência e telas | feita |
-| 7 e 8 | a fazer |
+| 7 Otimização automática, menu e heróis | feita |
+| 8 | a fazer |

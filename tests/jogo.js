@@ -603,6 +603,33 @@ const TESTES = {
     confere(!r.length, r.slice(0, 8).join('; '));
   },
 
+  // Menu inicial, salvamentos, escolha de herói e entrada do coop, antes e depois de jogar
+  async menu({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; loop = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t), m = $('menu'), bt = (t, r = m) => [...r.querySelectorAll('button')].find(b => b.textContent.includes(t)), some = id => getComputedStyle($(id)).display == 'none';
+      diz(bt('Jogar individual') && bt('Modo Coop') && !bt('Continuar'), 'tela inicial'); diz(some('acts') && some('top') && some('hud'), 'controles do jogo aparecem no menu');
+      bt('Configurações').click(); bt('Geral', inv).click(); diz(!bt('Salvar o jogo', inv) && !bt('Sair para', inv), 'salvar sem jogo'); bt('Gráfico', inv).click(); bt('Médio', inv).click(); bt('Restaurar', inv).click(); bt('Fechar', inv).click();
+      bt('Jogar individual').click(); diz(m.querySelectorAll('.ht').length == 20, 'lista de heróis');
+      for (const k in CLASSES) { bt(CLASSES[k].n, m.querySelector('.fita')).click(); const t = m.querySelector('.fich').textContent; if (!t.includes(CLASSES[k].n) || /undefined|NaN|null/.test(t) || m.querySelectorAll('.habs img').length != 10) ruins.push('ficha de ' + k); m.querySelectorAll('.habs button')[9].click(); diz(m.querySelector('.dh').textContent.includes(SK[k][9][0]), 'habilidade de ' + k); while (PALCO.fila.length) PALCO.passo(.03); diz(PALCO.l.length == 1, 'palco de ' + k); }
+      const fl = t => { bt(t, m.querySelector('.filt')).click(); return m.querySelectorAll('.ht:not([hidden])').length; }; diz(fl('Físicos') + fl('Mágicos') == 20 && fl('De perto') + fl('De longe') == 20 && fl('Todos') == 20, 'filtros');
+      const n0 = scene.children.length; bt('Mítico').click(); while (PALCO.fila.length) PALCO.passo(.03); diz(scene.children.length == n0, 'trocar o equipamento deixou sobra'); diz(!S, 'olhar os heróis mexeu no jogo');
+      bt('Mago', m.querySelector('.fita')).click(); bt('Jogar com Mago').click(); diz(playing && S.cls == 'mago' && m.hidden && !PALCO.on && !PALCO.l.length, 'começar'); S.wave = 7; S.lvl = 5; store(); menu(); diz(bt('Continuar') && bt('Continuar').textContent.includes('Mago'), 'continuar'); diz(!playing && !hero.visible, 'herói do jogo no palco'); bt('Continuar').click(); diz(S.wave == 7 && hero.visible && !PALCO.on, 'continuar carregou outro');
+      menu(); bt('Jogar individual').click(); diz(m.querySelectorAll('.save').length == 1, 'salvamentos'); bt('🗑️').click(); diz(saves.length == 1, 'apagou sem confirmar'); bt('Apagar?').click(); diz(saves.length == 0 && !m.querySelector('.save'), 'apagar');
+      menu(); bt('Modo Coop').click(); const i = m.querySelector('input'), e = bt('Escolher herói'); diz(e.disabled, 'entrar sem código'); i.value = 'abcd'; i.oninput(); diz(!e.disabled, 'código aceito'); e.click(); diz(bt('Entrar na sala ABCD'), 'botão de entrar'); bt('Voltar').click(); bt('Novo herói').click(); diz(bt('Criar sala com'), 'botão de criar'); menu(); return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; '));
+    await p.goto(p.url().split('#')[0] + '#sala-wxyz'); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => /Entrar na sala WXYZ/.test($('menu').textContent)), 'link de convite');
+  },
+
+  // Otimização automática: desce quando os quadros caem, volta quando há folga, respeita a escolha do jogador e lembra do aparelho
+  async otimizacao({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t); load(fresh('mago')); playing = true; $('menu').hidden = true; let t = aUlt = 0; const roda = (ms, s) => { for (let k = 0; k < s * 1000 / ms; k++) { t += ms; medeA(t); } };
+      GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
+      diz(TETO.pix == 1.5 && TETO.sombra == 2048, 'perdeu a escolha do jogador'); salvaG(); diz(JSON.parse(localStorage.getItem(GCH)).pix == 1.5, 'salvou o estado aliviado'); roda(16.7, 900); diz(nivelA == 0 && GRAF.sombra == 2048, 'não devolveu a qualidade: ' + nivelA);
+      const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GPRE.Alto, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GPRE.Alto, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
+    confere(!r.length, r.slice(0, 8).join('; ')); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => nivelA == 4 && GRAF.refl == 0 && TETO.refl == 1), 'não lembrou o ponto deste aparelho');
+  },
+
   async coop({ pagina }) {
     const h = await pagina(), g = await pagina();
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
