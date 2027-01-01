@@ -22,7 +22,7 @@ Antes de tudo, leia `docs/arquitetura.md`. As regras do `CLAUDE.md` valem para v
 - Não confie no pacote: valide tipo, faixa e se o inimigo ainda existe, e use texto de outro jogador só com `textContent`.
 - Campo novo precisa funcionar quando vier vazio. Não mude o sentido de um campo existente.
 - O pacote tem limite de 4 KB por jogador na sala do Claude. Meça o tamanho antes e depois.
-- Falha conhecida: efeitos aplicados pelo convidado não chegam ao host (item 1 de `docs/diagnostico.md`).
+- Efeitos do convidado: dano contínuo vai por `coPend`; lentidão e atordoamento, pelo campo `ef`. Empurrar e puxar ainda não chegam ao host (item 1 de `docs/diagnostico.md`).
 - O teste usa um transporte local no lugar do PeerJS. Rede real, queda de conexão e NAT precisam de teste em aparelhos: diga isso no relatório.
 
 ## Como trabalhar
@@ -30,7 +30,7 @@ Antes de tudo, leia `docs/arquitetura.md`. As regras do `CLAUDE.md` valem para v
 - Pedido de análise: não edite nada. Responda com como funciona hoje (funções e tabelas), o que propõe, riscos e testes.
 - Pedido de edição já aprovado: faça a menor mudança que resolve, no padrão de camadas, e rode os testes.
 - Sem aprovação clara do usuário ou do diretor, trate como análise.
-- Testes obrigatórios: `node tests/verifica.js` e `node tests/jogo.js coop progresso`. Relate a saída real.
+- Testes obrigatórios: `node tests/verifica.js` e `node tests/jogo.js coop efeitos progresso`. Relate a saída real.
 
 ## Passe para outro agente
 

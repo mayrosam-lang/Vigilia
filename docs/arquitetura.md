@@ -20,7 +20,7 @@ O jogo cresceu por camadas. Cada bloco novo guarda a função anterior e a envol
 const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 ```
 
-`update` tem 18 camadas; `load`, 13; `cast`, 7; `hit` e `attack`, 6. Consequências:
+`update` tem 19 camadas; `load`, 13; `cast`, 7; `hit` e `attack`, 6. Consequências:
 
 - **Ler só a primeira definição engana.** Ache todas: Grep por `nome=function` e `nome=(`, e leia da última para a primeira. A última é a mais externa.
 - **Para estender, siga o padrão**: envolva a função num bloco `{ }` ou numa função anônima perto do fim do arquivo, ou ajuste a camada que já cuida do assunto. Não junte camadas antigas sem um pedido explícito.

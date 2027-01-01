@@ -1819,4 +1819,28 @@ const up0=update;update=function(dt){up0(dt);if(paused||!playing||coGuest())retu
 for(const k in LORE)LORE[k]=LORE[k].replace('|',` · dano ${tipo(k)=='mag'?'mágico':'físico'}|`);
 })();
 </script>
+<script>
+// ===== coop: efeitos do convidado valem para a equipe =====
+// dano contínuo: o convidado calcula com a própria força e manda pelo canal de dano (coPend), a cada 0,5 s
+// lentidão e atordoamento: vai o tempo que falta, em décimos (ef = id:lento:parado;...), e o host aplica
+{const passo=update;let vistos={},antes=0;
+update=function(dt){passo(dt);if(!coRoom||!playing||!S)return;
+ if(coGuest()){for(const e of enemies){if(e.dead)continue;
+   let d=0;
+   if(e.burn>0){d+=power()*.25*Math.min(dt,e.burn);e.burn-=dt}
+   if(e.veneno&&e.veneno.t>0){d+=e.veneno.d*Math.min(dt,e.veneno.t);e.veneno.t-=dt}
+   if(d){e.dot=(e.dot||0)+d;e.dotT=(e.dotT||0)+dt}
+   if(e.dot&&(e.dotT>=.5||!d)){const v=e.dot;e.dot=e.dotT=0;hit(e,v)}}return}
+ if(coRole!='h')return;
+ for(const p of coRoom.peers()){const q=p.presence;if(!q||p.sameTab||q.t===vistos[p.peer]||!coAceitos.includes(p.peer))continue;vistos[p.peer]=q.t;
+  if(typeof q.ef!='string'||!q.ef)continue;
+  for(const par of q.ef.split(';').slice(0,50)){const[id,l,a]=par.split(':').map(n=>parseInt(n,36)),e=enemies.find(o=>o.id===id);if(!e||e.dead)continue;
+   if(l>0)e.slow=Math.max(e.slow||0,Math.min(10,l/10));if(a>0)e.stun=Math.max(e.stun||0,Math.min(4,a/10))}}};
+const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(!coGuest())return;
+ // conta pelo relógio: com o jogo em segundo plano o update para, mas os pacotes continuam
+ const agora=performance.now(),foi=antes?(agora-antes)/1000:0;antes=agora;for(const e of enemies){if(e.slow>0)e.slow-=foi;if(e.stun>0)e.stun-=foi}
+ const dec=v=>Math.max(0,Math.floor((v||0)*10)),l=enemies.filter(e=>!e.dead&&e.id&&(dec(e.slow)||dec(e.stun)));
+ if(l.length)me.ef=l.slice(0,50).map(e=>[e.id,dec(e.slow),dec(e.stun)].map(n=>n.toString(36)).join(':')).join(';')};
+const sai=coLeave;coLeave=function(){vistos={};antes=0;sai()}}
+</script>
 </body></html>

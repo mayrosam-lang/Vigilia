@@ -139,6 +139,39 @@ const TESTES = {
     await g.waitForFunction(o => S.gold > o, ouro, { timeout: 8000 }).catch(() => { throw new Error('o convidado não recebeu ouro'); });
   },
 
+  // Efeitos aplicados pelo convidado precisam valer no host, um de cada vez, com a força do convidado
+  async efeitos({ pagina }) {
+    const h = await pagina(), g = await pagina();
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    await h.evaluate(() => coStart('h', 'efei', coData('guerreiro')));
+    await g.evaluate(() => coStart('g', 'efei', coData('mago')));
+    await g.waitForFunction(() => coAceito && structs.length > 0, null, { timeout: 15000 });
+    for (const p of [h, g]) await p.evaluate(() => { render3d = () => {}; }); // sem desenhar, o tempo do jogo acompanha o relógio
+    // só os efeitos do convidado agem: torres e inimigos do host não batem em ninguém
+    await h.evaluate(() => { towersAI = () => {}; S.wave = 3; $('start').click(); setInterval(() => { S.core = 1000; hp = maxHp(); hero.position.set(0, 0, 3); for (const e of enemies) if (!e.pronto) { e.pronto = 1; e.hp = e.max = 1e5; } }, 30); });
+    await g.evaluate(() => { near = () => []; setInterval(() => { hp = maxHp(); }, 30); });
+    await g.waitForFunction(() => enemies.filter(e => e.max == 1e5).length >= 5, null, { timeout: 20000 });
+    const ids = await g.evaluate(() => { const l = enemies.filter(e => e.max == 1e5).slice(0, 5); l[0].slow = 4; l[1].stun = 2.5; l[2].burn = 4; l[3].veneno = { t: 3, d: power() * .2 }; return l.map(e => e.id); });
+    const visto = await h.evaluate(ids => new Promise(ok => {
+      const v = { slow: 0, stun: 0 }, t0 = performance.now(), i = setInterval(() => {
+        const e = ids.map(id => enemies.find(x => x.id == id)); if (e[0]) v.slow = Math.max(v.slow, e[0].slow || 0); if (e[1]) v.stun = Math.max(v.stun, e[1].stun || 0);
+        if (performance.now() - t0 > 7000) { clearInterval(i); ok({ ...v, fimSlow: e[0].slow, fimStun: e[1].stun, perda: e.map(x => 1e5 - x.hp) }); }
+      }, 20);
+    }), ids);
+    const forca = await g.evaluate(() => power()), txt = JSON.stringify({ ...visto, forca });
+    confere(visto.slow > 1 && visto.slow <= 4, 'lentidão do convidado não chegou ao host: ' + txt);
+    confere(visto.stun > .5 && visto.stun <= 2.5, 'atordoamento do convidado não chegou ao host: ' + txt);
+    confere(visto.fimSlow <= 0 && visto.fimStun <= 0, 'efeito não terminou no host: ' + txt);
+    const perto = (v, alvo) => Math.abs(v - alvo) <= alvo * .15 + 2;
+    confere(perto(visto.perda[2], forca * .25 * 4), 'queimadura com dano errado: ' + txt);
+    confere(perto(visto.perda[3], forca * .2 * 3), 'veneno com dano errado: ' + txt);
+    confere(visto.perda[0] == 0 && visto.perda[1] == 0 && visto.perda[4] == 0, 'inimigo sem dano contínuo perdeu vida: ' + txt);
+    // convidado em segundo plano: o laço do jogo para, os pacotes continuam, e o efeito precisa acabar mesmo assim
+    await g.evaluate(i => { enemies.find(e => e.id == i).stun = 1.5; window.requestAnimationFrame = () => 0; }, ids[4]);
+    await h.waitForFunction(i => enemies.find(e => e.id == i).stun > 0, ids[4], { timeout: 5000 });
+    await h.waitForFunction(i => enemies.find(e => e.id == i).stun <= 0, ids[4], { timeout: 6000 }).catch(() => { throw new Error('convidado em segundo plano deixou o inimigo parado para sempre'); });
+  },
+
   // Celular: abre uma partida, move com o controle virtual e desenha a cena
   async celular({ pagina }) {
     const p = await pagina(null, { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile', viewport: { width: 844, height: 390 } });
