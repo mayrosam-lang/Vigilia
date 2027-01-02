@@ -4,7 +4,7 @@ O jogo só lê os MP3 prontos de `audio/`. Estes programas servem para criar ou 
 
 | Arquivo | Para quê |
 |---|---|
-| `efeitos.py` | todos os efeitos: 20 classes (10 habilidades e ataque), 69 inimigos, golpes, passos, interface, ambiente |
+| `efeitos.py` | todos os efeitos: 19 classes (10 habilidades e ataque), 69 inimigos, golpes, passos, interface, ambiente |
 | `musica.py` | as 17 músicas, escritas como partitura |
 | `ace_step.py` | gera músicas com o ACE-Step 1.5 num servidor local e troca as do jogo |
 | `manifesto.py` | atualiza versões e materiais em `audio/manifesto.json` (os três acima já chamam) |

@@ -18,7 +18,7 @@ Pedido na íntegra: `pedido-2-rpg.md`. Este arquivo diz o que existe hoje, o que
 | Runas | Golpe especial (17) e 5 passivas | Continuam, e entram as 7 elementais, encaixadas na arma |
 | Aparência | 5 estágios; Comum e Incomum iguais; cinto, pulseira e brinco não aparecem | 7 estágios e Únicos próprios, todos os espaços no corpo |
 
-Classes reais: 10 físicas (guerreiro, arqueiro, assassino, swordmaster, fuzileiro, berserker, ninja, ladino, engenheiro, monge) e 10 mágicas (mago, necromante, druida, invocador, elementalista, paladino, cavaleiro arcano, cavaleiro das sombras, ceifador, shinobi). O pedido cita Feiticeiro, que não existe no jogo: nenhuma classe é criada.
+Classes reais: 10 físicas (guerreiro, arqueiro, assassino, swordmaster, fuzileiro, berserker, ninja, ladino, engenheiro, monge) e 10 mágicas (mago, necromante, druida, invocador, elementalista, paladino, cavaleiro arcano, cavaleiro das sombras, ceifador, shinobi, este depois retirado). O pedido cita Feiticeiro, que não existe no jogo: nenhuma classe é criada.
 
 ## Decisões
 
