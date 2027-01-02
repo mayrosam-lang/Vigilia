@@ -1113,7 +1113,7 @@ function mergeFig(g){try{const u=g.userData;if(u.junto)return;u.junto=1;
    if(juntavel(o)){const mt=matJunto(o),ge=o.geometry;let l=lotes.get(mt);if(!l)lotes.set(mt,l=[]);ge.boundingSphere||ge.computeBoundingSphere();l.maior=Math.max(l.maior||0,ge.boundingSphere.radius*m.getMaxScaleOnAxis());let dobra=null,bb=b;
      if(q2&&f==null){ge.boundingBox||ge.computeBoundingBox();CX_.copy(ge.boundingBox).applyMatrix4(q2.m.clone().multiply(m));const{min,max}=CX_,cz=(min.z+max.z)/2,cy=(min.y+max.y)/2,cx=Math.abs(min.x+max.x)/2;
        if(!q2.perna&&(o.userData.arma||u.cls&&cy>.25||Math.abs(cz)>.215||max.z-min.z>.3&&cx<.3||cx<.1&&cz>.1&&cy>-.4))f=daMao(q2);
-       else if(q2.pe>=0&&cy<q2.yp+.05)f=q2.pe;else if(max.y<=q2.c+.04)f=q2.b2;else if(min.y>=q2.c-.04)f=q2.b;else if(cx>.2||max.y-min.y<.24)f=cy<q2.c?q2.b2:q2.b;else dobra=q2}
+       else if(q2.pe>=0&&cy<q2.yp+.05){f=q2.pe;if(!mt.userData.contorno){const s=u.sola||(u.sola=[0,0,0]);s[0]=Math.max(s[0],q2.yp-min.y);s[1]=Math.max(s[1],max.z);s[2]=Math.min(s[2],min.z)}}else if(max.y<=q2.c+.04)f=q2.b2;else if(min.y>=q2.c-.04)f=q2.b;else if(cx>.2||max.y-min.y<.24)f=cy<q2.c?q2.b2:q2.b;else dobra=q2}
      if(f!=null)bb=f;
      l.push({ge,m,b:bb,c:o.material.color,dobra,k:mt.userData.contorno?0:superficie(o.material,!!u.cls,direto&&!bicho&&!!u.cls&&o.position.y>pesc&&o.geometry!==CYL&&o.material.isMeshToonMaterial)});tirar.push(o);
      anda(o,m,bb,false,dobra?q2:null,dobra?null:bb)}
@@ -4564,7 +4564,7 @@ const P={
  planta:[[0,'dx-1.3 de1 dp1.5 ex-.9 ee.9 ti-.05 qy0 qz0 pd-.1 pe.1 ci0'],[.2,'dx-2 de1.2 dp1.9 ex-1.6 ey.3 ee1 ti-.16 qy.03 qz-.04 ci.1','s'],[.44,'dx-.7 de.35 dp2.4 ex-.6 ey.35 ee.5 ti.4 qy-.28 qz.1 pd-.28 pe.3 ci-.2','a'],[.68,'dx-.66 de.3 dp2.4 ex-.5 ee.4 ti.44 qy-.3','r'],[1,'dx-.6 de.6 dp1.6 ex-.4 ee.6 ti.18 qy-.12 qz.04 ci0','s']],
  comanda:[[0,'ex-.9 ey.7 ee1.3 ty.25 ti0 qy-.02 qz-.02 pd-.1 pe.12 cy-.15 ci0'],[.2,'ex-1.1 ey.9 ee1.7 ty.42 ti-.06 qy-.04 qz-.05 cy-.3','s'],[.42,'ex-1.55 ey-.1 ee.06 ty-.22 ti.12 qz.08 cy.15 ci-.05','a'],[.68,'ex-1.6 ey-.3 ee.02 ty-.32 ti.1 qz.08 cy.2','r'],[1,'ex-.8 ey0 ee.7 ty-.1 ti.02 qy0 qz0 cy.05','s']],
  arremessa:[[0,'dx-2 dy.25 de1.5 dp.3 ex-1 ey.1 ee.5 ty.4 ti-.05 qz-.04 qy-.02 pd-.2 pe.16 cy-.25'],[.18,'dx-2.25 dy.45 de1.9 dp.1 ex-1.35 ey.1 ee.25 ty.66 ti-.16 qz-.1 qy-.04 cy-.42','s'],[.42,'dx-1.55 dy-.1 de.06 dp1.4 ex.1 ee.8 ty-.35 ti.22 qz.15 qy-.1 pd-.32 pe.34 cy.2','a'],[.6,'dx-.85 dy-.5 de.12 dp1.5 ex.4 ee.7 ty-.58 ti.34 qz.17 cy.35','r'],[1,'dx-.5 dy-.2 de.6 dp1 ex.1 ee.6 ty-.2 ti.12 qz.07 qy-.04 cy.1','s']],
- chuta:[[0,'dx-.5 de1.2 ex-.9 ee1 ti0 ty.25 qy-.06 qz0 pd-.2 hd.05 pe.05 he0 ci0'],[.18,'dx-.2 dz.4 de1 ex-1.2 ee1.1 ti.02 ty.35 qy-.06 pd-.05 hd.5 pe0','s'],[.42,'dx.35 dz.7 de.5 ex-1.1 ez-.3 ee.8 ti-.34 ty-.3 qy0 qz.05 pd.78 hd.72 pe-.08 he0 ci.2','a'],[.6,'dx.4 dz.75 de.45 ex-1.15 ee.8 ti-.36 ty-.36 pd.8 hd.74 ci.2','r'],[1,'dx-.3 dz.2 de.9 ex-.7 ez0 ee.9 ti0 ty0 qy-.05 qz0 pd.12 hd0 pe-.08 ci0','s']],
+ chuta:[[0,'dx-.5 de1.2 ex-.9 ee1 ti0 ty.25 qy-.06 qz0 pd.02 hd.14 pe.05 he0 ci0'],[.18,'dx-.2 dz.4 de1 ex-1.2 ee1.1 ti.02 ty.35 qy-.04 pd.3 hd.22 pe0','s'],[.42,'dx.35 dz.7 de.5 ex-1.1 ez-.3 ee.8 ti-.34 ty-.3 qy0 qz.05 pd.78 hd.72 pe-.08 he0 ci.2','a'],[.6,'dx.4 dz.75 de.45 ex-1.15 ee.8 ti-.36 ty-.36 pd.8 hd.74 ci.2','r'],[1,'dx-.3 dz.2 de.9 ex-.7 ez0 ee.9 ti0 ty0 qy-.05 qz0 pd.12 hd0 pe-.08 ci0','s']],
  grita:[[0,'dx-.6 dy-.3 dz0 de1.5 ex-.6 ey.3 ez0 ee1.5 ti.15 qy-.06 ci-.1 pd.05 pe-.05'],[.2,'dx-.9 dy-.5 de1.9 ex-.9 ey.5 ee1.9 ti.3 qy-.16 ci-.25','s'],[.42,'dx.25 dy0 dz.85 de.55 ex.25 ey0 ez-.85 ee.55 ti-.28 qy-.08 ci.42 pd.16 pe-.16','a'],[.78,'dx.3 dz.9 de.5 ex.3 ez-.9 ee.5 ti-.32 qy-.07 ci.45','s'],[1,'dx0 dz.3 de.7 ex0 ez-.3 ee.7 ti-.04 qy-.03 ci.05','s']],
  medita:[[0,'dx-.6 dy-.2 de1 dp.6 ex-.6 ey.2 ee1 ti0 qy0 ci0'],[.25,'dx-.95 dy-.55 de1.25 dp.5 ex-.95 ey.55 ee1.25 ti.1 qy-.06 ci-.22','s'],[.8,'dx-1 dy-.6 de1.3 dp.5 ex-1 ey.6 ee1.3 ti.06 qy-.02 ci-.14','s'],[1,'dx-.5 dy-.1 de.8 dp.4 ex-.5 ey.1 ee.8 ti0 qy0 ci0','s']],
  guarda:[[0,'ex-1.1 ey.3 ee1.3 dx-.4 de1 dp.3 ti.08 ty.2 qy-.06 qz0 pd-.16 pe.2 ci0'],[.22,'ex-1.3 ey.5 ee1.45 dx0 de1.2 dp.4 ti.18 ty.34 qy-.14 qz-.04 ci-.1','r'],[.45,'ex-1.5 ey.55 ee.95 dx.2 de1 dp.5 ti.22 ty.3 qy-.14 qz.12 pd-.28 pe.34','r'],[.78,'ex-1.45 ey.55 ee1.05 dx.15 de1 ti.2 ty.3 qy-.13 qz.1','s'],[1,'ex-.7 ey.2 ee1 dx-.1 de.8 dp.2 ti.06 ty.08 qy-.05 qz.03 ci0','s']],
@@ -4607,9 +4607,12 @@ class Mov{constructor(g,u){const L=u.limbs,p=g.position;this.x=p.x;this.z=p.z;th
  this.o=new Float32Array(N);this.a=new Float32Array(N);this.c=new Float32Array(N);this.solta=12;this.novo=1;
  this.bicho=u.bicho;this.gr=u.cls?GRUPO[WT[u.cls]]||'fis':u.cabo?'cab':'ini';this.G=GU[this.gr];this.bracos=L.length>3&&!u.bicho;this.quad=u.bicho?[0,1,2,3]:L.length==6?[0,1,4,5]:null;
  const l0=L[0];this.H=Math.max(.2,l0?l0.position.y:.85);const I_=u.cor.ix;this.K=u.cor;this.iD=I_.L[3];this.iE=I_.L[2];this.cD=I_.B[3];this.cE=I_.B[2];this.aD=u.bicho?-1:I_.A[3];this.aE=u.bicho?-1:I_.A[2];this.mont=L.length==6;this.asa0=u.wings?u.wings.map(w=>w.rotation.y):null;
- g.rotation.order='YXZ';this.arc=this.gr=='arc'&&this.aD>=0;this.cap0=u.capa0||0;this.sem=Math.random()*9|0}}
+ g.rotation.order='YXZ';this.arc=this.gr=='arc'&&this.aD>=0;this.cap0=u.capa0||0;const so=u.sola||[this.H*.235,this.H*.3,-this.H*.2];this.so=[prende(so[0],this.H*.2,this.H*.29),prende(so[1],this.H*.1,this.H*.45),prende(so[2],-this.H*.4,-this.H*.05)];this.tor=0;this.sem=Math.random()*9|0}}
 // ---------- perna: dobra o joelho para o tornozelo chegar em (z,y). pt é a inclinação do pé: positiva na ponta, negativa no calcanhar ----------
-function perna(H,z,y,pt,m,i){const K=m.K,ix=K.ix;const A=H*.235,L=H-A,s=pt>0?sen(pt)*.32:-sen(pt)*.14,b=H+m.c[qy]+m.bob-A-y-s*H/.85,dz_=z-m.c[qz],D=Math.sqrt(dz_*dz_+b*b),k=D>=L*.999?0:2*Math.acos(D/L),h=-Math.atan2(dz_,b)-k/2;
+// O pé gira sobre a ponta ou o calcanhar, com a medida da bota (m.so: altura do tornozelo, ponta e calcanhar), por isso não escorrega.
+// a perna nunca estica de todo: perto do limite cede aos poucos, sem estalar o joelho
+function estica(r){return r<.93?r:.93+.065*(1-Math.exp((.93-r)/.065))}
+function perna(H,z,y,pt,m,i){const K=m.K,ix=K.ix,A=m.so[0],L=H*.765,zc=pt>0?m.so[1]:m.so[2],sp=sen(pt),cp=cos(pt),b=Math.max(H*.1,H+m.c[qy]+m.bob-A-y-(A*(cp-1)+zc*sp)),dz_=z-m.c[qz]+zc*(1-cp)+A*sp,D=Math.sqrt(dz_*dz_+b*b),k=2*Math.acos(estica(Math.max(.36,D/L))),h=-Math.atan2(dz_,b)-k/2;
  K.gira(ix.L[i],h,0,(i?1:-1)*(.055+.05*(m.luta>1?1:m.luta>0?m.luta:0))*(1-m.w*.7));K.a[ix.B[i]*3]=k;if(ix.P[i]>=0)K.a[ix.P[i]*3]=prende(pt-h-k,-1.7,1.1)}
 // visível? o recorte da câmera é calculado uma vez por quadro
 let c0=NaN,c1=0,c2=0,c3=0,c4=0;const ESF=new THREE.Sphere(),REC=new THREE.Frustum(),MT=new THREE.Matrix4();
@@ -4629,9 +4632,9 @@ function move(g,dt){const u=g.userData,L=u.limbs,m=u.mov||(u.mov=new Mov(g,u)),p
  // para onde o corpo olha: no golpe, para o alvo, mesmo que as pernas corram para outro lado
  let alvo=g.rotation.y;if(q){if(q.ang!==undefined)alvo=q.ang;m.ang=alvo;m.angT=.28}else if(m.angT>0&&(m.angT-=dt)>0&&v>.5)alvo=m.ang;
  let pern=g.rotation.y,re=1;if(alvo!==pern||q){if(v>1.2){pern=Math.atan2(m.vx,m.vz);if(q&&Math.abs(volta(pern-alvo))>1.9){pern+=PI;re=-1}}else pern=q?alvo:g.rotation.y}
- const dya=volta(g.rotation.y-m.ya);m.ya=g.rotation.y;const falta=volta(pern-m.yv),gira=falta*(1-Math.exp(-dt*(g===hero||u.cls?17:10)));m.yv+=gira;const tor=prende(volta(alvo-m.yv),-1.15,1.15),vg=gira/dt;
+ m.ya=g.rotation.y;const falta=volta(pern-m.yv),gira=falta*(1-Math.exp(-dt*(u.cls?13:10)));m.yv+=gira;m.tor+=(prende(volta(alvo-m.yv),-1.15,1.15)-m.tor)*(1-Math.exp(-dt*(q&&q.rap?30:16)));const tor=m.tor,vg=gira/dt;
  // ---------- passada: o pé de apoio recua exatamente o que o corpo andou ----------
- const vl=v*.85/H,S=prende(.4+.14*vl,.4,u.saia?.7:1)*H/.85,ap=prende(.63-.06*vl,.34,.62),parado=v<.25&&Math.abs(vg)>1.2,wa=parado?.35:suave((v-.15)/.75);m.w+=(wa-m.w)*(1-Math.exp(-dt*(wa>m.w?14:9)));const w=m.w,cor=m.cor=suave((vl-2.6)/2.6);
+ const vl=v*.85/H,S=prende(.4+.13*vl,.4,u.saia?.66:.86)*H/.85,ap=prende(.63-.06*vl,.29,.62),parado=v<.25&&Math.abs(vg)>1.2,wa=parado?.35:suave((v-.15)/.75);m.w+=(wa-m.w)*(1-Math.exp(-dt*(wa>m.w?14:9)));const w=m.w,cor=m.cor=suave((vl-2.6)/2.6);
  m.ph+=re*Math.min(.12,(d/esc+(parado?Math.abs(gira)*.22:0))*ap/S);m.ph-=Math.floor(m.ph);const ph=m.ph,on=cos(TAU*ph),on2=cos(TAU*(ph-.045));
  m.bob=(w>.01?(.022*(1-cor)-.05*cor)*cos(2*TAU*(ph-ap/2))*w:0)*H/.85;
  m.cl+=dt;const re_=sen(m.cl*2.1),vagar=sen(m.cl*.7+m.sem);
@@ -4646,7 +4649,7 @@ function move(g,dt){const u=g.userData,L=u.limbs,m=u.mov||(u.mov=new Mov(g,u)),p
  a.fill(0);
  a[ti]=m.in*.8+re_*.012+li*.05+cor*.06*w;a[ty]=-on*(.1+.13*cor)*w+vagar*.03*(1-w);a[tr]=sen(TAU*ph)*.045*w*(1-cor*.4);
  a[ci]=-m.in*.5-re_*.008-cor*.05*w;a[cy]=vagar*.16*(1-w)*(1-lu)-prende(vg*.02,-.3,.3)*-1;
- a[qy]=-.018-.05*cor*w-li*.05-re_*.004;a[pd]=(-.05-li*.1)*(1-w);a[pe]=(.05+li*.13)*(1-w);
+ a[qy]=-.018-.085*cor*w-li*.05-re_*.004;a[pd]=(-.05-li*.1)*(1-w);a[pe]=(.05+li*.13)*(1-w);
  if(m.bracos){const D=m.G[0],E=m.G[1],sd=m.G[2],se=m.G[3],am=(.34+.5*cor)*w,cot=cor*w,lv=leve_?lu:0;
   a[dx]=D[0]-on2*am*sd-lv*.28+m.in*.3*sd;a[dy]=D[1];a[dz]=D[2]+.02*re_;a[de]=D[3]+cot*.75*Math.min(1,sd*1.4)+lv*.3+.03*re_;a[dp]=D[4];
   a[ex]=E[0]+on2*am*se-lv*.35+m.in*.3*se;a[ey]=E[1]+lv*.12;a[ez]=E[2]-.02*re_;a[ee]=E[3]+cot*.85*Math.min(1,se*1.4)+lv*.5+.03*re_;a[ep]=E[4];
@@ -4662,9 +4665,9 @@ function move(g,dt){const u=g.userData,L=u.limbs,m=u.mov||(u.mov=new Mov(g,u)),p
   if(q.seg)t=q.t<q.seg?.18*Math.min(1,q.t/.3)+.04*q.t/q.seg:.22+.78*(q.t-q.seg)/(q.dur-q.seg);else if(q.rap)t=t<.24?.12+t/.24*.32:.44+(t-.24)/.76*.56;
   let i=1;const T=K.t;while(i<T.length-1&&t>T[i])i++;const f=K.f[i](prende((t-T[i-1])/(T[i]-T[i-1]),0,1)),A=K.v[i-1],B=K.v[i],cs=K.cs,pes=1-w*.85,g1=q.tipo=='gira'?Math.max(1,Math.round(q.v||1)):1;
   for(let j=0;j<cs.length;j++){const ch=cs[j];let x=A[j]+(B[j]-A[j])*f;if(ch>=pd&&ch<=he||ch==qz)x=a[ch]*(1-pes)+x*pes;else if(ch==ti)x+=a[ti]*.5;else if(ch==gi)x*=g1;a[ch]=x}wp=1}
- a[ty]+=tor;a[cy]-=tor*.35;
+ a[ty]+=tor;a[cy]-=tor*.35;if(H<.7){const e=H/.85;a[qy]*=e;a[qz]*=e;a[pd]*=e;a[pe]*=e;a[hd]*=e;a[he]*=e}// perna curta, gesto curto
  // ---------- costura: no instante da troca guarda a diferença, que some depressa ----------
- if(m.novo){m.novo=0;o.fill(0)}else if(m.troca||wp!==m.wp){for(let i=0;i<N;i++)o[i]=c[i]-a[i];o[gi]=volta(o[gi]);o[dr]=volta(o[dr]);m.solta=wp?q.rap?30:20:9}m.troca=0;m.wp=wp;
+ if(m.novo){m.novo=0;o.fill(0)}else if(m.troca||wp!==m.wp){for(let i=0;i<N;i++)o[i]=c[i]-a[i];o[gi]=volta(o[gi]);o[dr]=volta(o[dr]);m.solta=wp?q.rap?24:18:9}m.troca=0;m.wp=wp;
  const de_=Math.exp(-dt*m.solta);for(let i=0;i<N;i++){o[i]*=de_;c[i]=a[i]+o[i]}
  // ---------- ossos ----------
  const K=m.K,A=K.a,F=K.d;c[qy]=prende(c[qy]+m.sy,-.4*H,.3);let Rx=m.rx-g.rotation.x+c[rp],Ry_=c[qy]+m.bob;
@@ -4684,9 +4687,9 @@ function move(g,dt){const u=g.userData,L=u.limbs,m=u.mov||(u.mov=new Mov(g,u)),p
  F[1]=Ry_;F[2]=c[qz];K.gira(0,Rx,volta(m.yv-g.rotation.y)+c[gi]+c[qg],m.ro);K.monta()
 }
 // pé de quem anda em duas pernas: pisa com o calcanhar, apoia, sai pela ponta e volta dobrado
-function passo(f,S,ap,w,H,m,zp,hp,i,voa){let z=0,y=0,pt=0;if(voa){z=-.12+.05*sen(m.cl*2+i*2);y=.2+.05*sen(m.cl*2.6+i);pt=.6}else{if(w>.01){const r=.35+.65*m.cor;if(f<ap){const t=f/ap;z=S*(.4-t);pt=t<.14?-.3*(1-t/.14):t>.55?suave((t-.55)/.45)*.75:0}else{const t=(f-ap)/(1-ap),s=t*t*(3-2*t);z=S*(-.6+s);y=sen(PI*t)*(.08+.3*S*S*r)*(t<.5?1:.8);pt=.75+(-.3-.75)*suave(t*1.15)}z*=w;y*=w;pt*=w*(.55+.45*r)}z+=zp;y+=hp;pt+=hp*1.2+(1-w)*prende(-zp*.5,0,.25)}perna(H,z,y,pt,m,i)}
+function passo(f,S,ap,w,H,m,zp,hp,i,voa){let z=0,y=0,pt=0;if(voa){z=-.12+.05*sen(m.cl*2+i*2);y=.2+.05*sen(m.cl*2.6+i);pt=.6}else{if(w>.01){const r=.35+.65*m.cor;if(f<ap){const t=f/ap;z=S*(.4-t);pt=t<.14?-.3*(1-t/.14):t>.55?suave((t-.55)/.45)*.75:0}else{const t=(f-ap)/(1-ap),s=t*t*(3-2*t);z=S*(-.6+s);y=sen(PI*t)*(.08+.3*S*S*r)*(1-.3*t);pt=.75+(-.3-.75)*suave(t*1.15)}z*=w;y*=w;pt*=w*(.55+.45*r)}z+=zp;y+=hp;pt+=hp*1.2+(1-w)*prende(-zp*.5,0,.25)}perna(H,z,y,pt,m,i)}
 function pata(k1,k2,f,S,ap,w,H,m,ar){const A=m.K.a;let z=0,y=0;if(ar){z=.15;y=.2}else if(f<ap)z=S*(.5-f/ap)*w;else{const t=(f-ap)/(1-ap);z=S*(-.5+t*t*(3-2*t))*w;y=sen(PI*t)*.2*w}
- const b=H+m.c[qy]+m.bob-y,dz_=z-m.c[qz]*.6,D=Math.sqrt(dz_*dz_+b*b),k=D>=H*.999?0:2*Math.acos(D/H);A[k1*3]=-Math.atan2(dz_,b)-k/2;A[k2*3]=k}
+ const b=H+m.c[qy]+m.bob-y,dz_=z-m.c[qz]*.6,D=Math.sqrt(dz_*dz_+b*b),k=2*Math.acos(estica(D/H));A[k1*3]=-Math.atan2(dz_,b)-k/2;A[k2*3]=k}
 // ---------- queda de quem morre: acelera, bate no chão e os membros chegam depois ----------
 window.caiMorto=(q,dt)=>{const g=q.m,u=g.userData,L=u.limbs,s=g.scale.x;q.k=(q.k||0)+dt;q.v=(q.v||.6)+dt*11;const fim=u.bicho?0:-1.5;
  if(u.bicho){g.rotation.z=Math.min(1.5,g.rotation.z+q.v*dt);if(q.t>.6)g.position.y=Math.max(g.position.y-dt*6*s,Math.min(.25*s,q.k*s))}else{if(g.rotation.x>fim){g.rotation.x=Math.max(fim,g.rotation.x-q.v*dt);if(g.rotation.x==fim&&!q.b){q.b=1;q.v=-1.1;g.rotation.x=fim+.001}}if(q.t>.6)g.position.y=g.position.y>.35*s?g.position.y-dt*7*s:Math.min(.2*s,q.k*.4*s)}
