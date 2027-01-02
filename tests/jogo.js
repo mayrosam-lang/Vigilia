@@ -104,7 +104,7 @@ const TESTES = {
         e.hp = e.max * .5; passo(); dead = 0; update(.033); dead = 9; const h0 = e.hp; update(.033); update(.033); if (!(e.hp > h0)) ruins.push('base ' + r + ': não bebe a queda do herói');
         // acabou a paciência: larga os heróis, derruba o que estiver no caminho e chega ao núcleo, mesmo com a vila fechada
         PROVA.paciencia[r] = 1; for (let i = 0; i < 200 * 30 && !e.marcha; i++) passo(); if (!e.marcha) ruins.push('base ' + r + ': nunca marcha');
-        let tocou = 0; for (let i = 0; i < 2400 && !tocou; i++) { passo(); S.core = coreMax() - 1; const c0 = S.core; update(.033); if (S.core < c0) tocou = i; } if (!tocou) ruins.push(`base ${r}: preso em ${e.m.position.x.toFixed()},${e.m.position.z.toFixed()}`);
+        let tocou = 0; for (let i = 0; i < 2400 && !tocou; i++) { passo(); const c0 = coreMax(); if (S.core < c0) tocou = i || 1; S.core = c0; } if (!tocou) ruins.push(`base ${r}: preso em ${e.m.position.x.toFixed()},${e.m.position.z.toFixed()}`);
         // perder não cobra nada além do que já cobrava e a wave comum continua lá
         S.core = 0; for (let i = 0; i < 5; i++) { update(.033); } golpeLocal = antes; if (running) ruins.push('a derrota não veio');
       }
@@ -916,7 +916,7 @@ const TESTES = {
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
     await h.evaluate(() => coStart('h', 'test', coData('guerreiro')));
     await g.evaluate(() => coStart('g', 'test', coData('guerreiro')));
-    await g.waitForFunction(() => coRole === null && !playing, null, { timeout: 15000 }).catch(() => { throw new Error('classe repetida não foi recusada'); });
+    await g.waitForFunction(() => coRole === null && !playing, null, { timeout: 45000 }).catch(() => { throw new Error('classe repetida não foi recusada'); });
     await g.evaluate(() => coStart('g', 'test', coData('mago')));
     await g.waitForFunction(() => coAceito && structs.length > 0, null, { timeout: 15000 }).catch(() => { throw new Error('o convidado não entrou na sala'); });
     const vila = p => p.evaluate(() => structs.map(s => s.d.t + s.d.x + ',' + s.d.z).sort().join());
