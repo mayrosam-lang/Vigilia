@@ -25,7 +25,7 @@ Leia `docs/arquitetura.md` antes de mexer em qualquer sistema. Problemas conheci
 ```
 node tests/verifica.js            # 1 s, sem dependências: sintaxe, bibliotecas, saves, agentes
 node tests/jogo.js                # cerca de 2 min, precisa do Playwright
-node tests/jogo.js classes coop   # só alguns: abre recursos chefes estradas campanha waves unicos renasce campanhacoop classes progresso chefe saveantigo raridades estruturas muralhas muralhascoop catalogo drop unicoschefe dropcoop materiais ferreiro lojascoop runas runascoop aparencia inventario telas menu otimizacao coop efeitos invocacoes servos alvos servoscoop combate arte dificuldade graficos graficoscoop celular clones som somcoop volumes
+node tests/jogo.js classes coop   # só alguns: abre recursos chefes estradas campanha waves unicos renasce campanhacoop classes progresso chefe saveantigo raridades estruturas muralhas muralhascoop catalogo modelos drop unicoschefe dropcoop materiais ferreiro lojascoop runas runascoop aparencia inventario telas menu otimizacao coop efeitos invocacoes servos alvos servoscoop combate arte dificuldade graficos graficoscoop celular clones som somcoop volumes
 ```
 
 `tests/base.json` é a fotografia de classes, habilidades, inimigos e números. Só regrave com `--atualiza-base` quando a mudança de balanceamento foi pedida, e mostre a diferença ao usuário.

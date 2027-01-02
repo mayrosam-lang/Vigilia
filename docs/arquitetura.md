@@ -90,6 +90,10 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - O Three.js r128 é antigo: use a API daquela versão (`outputEncoding`, não `outputColorSpace`; sem `CapsuleGeometry`).
 - Objetos temporários precisam de `geometry.dispose()` e `material.dispose()`. Geometrias e materiais compartilhados (`BOX`, `BALL`, `CYL`, `MAT[...]`) nunca podem ser descartados.
 
+## Construções em poucas malhas
+
+`juntaParadas(lista, grupo)` funde peças que não se mexem sozinhas, com a cor gravada nos vértices: usado na base e em cada loja. Os muros continuam um objeto por posição em `structs`, mas quem aparece é `anel`, uma malha por material; `loteAnel()` roda antes de cada quadro e refaz o lote quando `s.m.children[0]` de algum muro muda. Peça nova que se mexe não pode entrar nesses grupos.
+
 ## Opções gráficas
 
 O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfico). `GDEF` lista os valores de cada opção do motor, `GRAF` guarda o que vale agora e `aplicaG()` passa para o motor.
@@ -139,7 +143,8 @@ O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfi
 ## RPG: itens, lojas, materiais e runas
 
 - **Raridades** (`RN`, `RCOL`, 0 a 7): Comum, Incomum, Raro, Épico, Lendário, Legado, Mítico, Único. `rar4` marca a conversão de saves antigos.
-- **Catálogo** (`ARSENAL.catalogo(classe)`): 244 itens por classe, com ID, nível (`nv`), espaço, elemento (`el`) e atributos. É a única fonte do Ferreiro, do Shopping e do que cai. `ATR` diz os atributos de cada espaço para classes físicas e mágicas. Únicos ficam em `SINGULAR` e só caem do próprio chefe.
+- **Catálogo** (`ARSENAL.catalogo(classe)`): 734 itens por classe (244 originais e 490 das linhas de modelos), com ID, nível (`nv`), espaço, elemento (`el`) e atributos. É a única fonte do Ferreiro, do Shopping e do que cai. `ATR` diz os atributos de cada espaço para classes físicas e mágicas. Únicos ficam em `SINGULAR` e só caem do próprio chefe.
+- **Modelos por classe** (`LINHAS`, bloco logo depois do arsenal): cinco linhas por classe (`DADOS`), cada uma com um foco de atributos (`FOCO`), nome, peças 3D e ícone próprios. Com o original são 6 modelos por espaço e raridade. `junta` gera os itens dentro do orçamento do original do mesmo espaço e raridade, com o mesmo preço e nível. O item leva `ln` (linha 1 a 5); armas de linha não têm elemento, e `fr` diz qual fragmento a receita pede. `veste` e `arma` montam a peça no corpo; `icone` pinta a mesma peça num canvas 2D, só quando pedida, e guarda. No coop o nome vai como `~número` da linha (`rede`), por isso a ordem de `DADOS` não pode mudar. Linha nova: uma entrada em `DADOS`, com foco que a classe ainda não use.
 - **Estruturas**: só Cristais pagam. A raridade que uma loja vende é limitada por `nivelLoja()` (Base e Comerciante); fabricar pede também o Ferreiro.
 - **Ferreiro**: `receita`, `pedeFab`, `fabrica`; `custoUp`, `pedeUp`, `aprimora` (só o que está equipado, até +10). Toda ação passa por `exame` e `paga`, que cobram tudo ou nada.
 - **Runas elementais**: `S.rn` (nível por elemento), `S.re` (encaixe na arma principal e na secundária), `pedeRuna`, `forjaRuna`, `encaixa`, `emUso`. O dano soma ao da arma em `golpeEl`.
