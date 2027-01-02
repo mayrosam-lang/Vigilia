@@ -3436,45 +3436,22 @@ let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const 
 <script>
 // ===== gráficos: escolhas de cada jogador, só deste aparelho. Mudam apenas o desenho, nunca o dano, a área ou o coop =====
 const GCH='vigilia_graficos';
-// chave: [nome, explicação, [valor, rótulo] do mais leve ao mais completo]
-const SIMNAO=[[0,'Não'],[1,'Sim']],N3=[[0,'Desligados'],[1,'Simples'],[2,'Completos']];
-const GOP={
- 'Efeitos de combate':{
-  eu:['Efeitos das minhas habilidades','Os projéteis e os avisos de crítico continuam',N3],
-  ini:['Efeitos dos inimigos','As áreas de perigo no chão nunca somem',N3],
-  part:['Partículas','Faíscas, chamas, folhas e fagulhas',[[0,'Nenhuma'],[.25,'Poucas'],[.5,'Metade'],[1,'Todas']]],
-  expl:['Explosões e impactos','Fumaça, destroços e cúpulas de impacto',SIMNAO],
-  luz:['Luz dos golpes','Clarão que ilumina o chão nos impactos',SIMNAO],
-  pers:['Marcas que ficam no chão','Círculos mágicos e anéis de fortalecimento',SIMNAO],
-  lim:['Limite de efeitos ao mesmo tempo','Os mais antigos saem primeiro',[[30,'30'],[90,'90'],[140,'140'],[260,'260']]],
-  dist:['Distância dos efeitos','Efeitos mais longe que isso não são desenhados',[[12,'12 m'],[20,'20 m'],[32,'32 m'],[999,'Todos']]]},
- 'Outros jogadores (coop)':{
-  out:['Efeitos dos outros jogadores','O dano deles continua valendo',N3],
-  trop:['Invocações dos outros','Elas continuam lutando mesmo ocultas',[[0,'Ocultas'],[1,'Simples'],[2,'Completas']]],
-  equi:['Equipamentos e brilhos dos outros','Desligado, mostra a roupa básica da classe',SIMNAO]},
- 'Ambiente':{
-  enf:['Árvores, pedras e enfeites','Não muda por onde se pode andar',SIMNAO],
-  ar:['Partículas do ar','Poeira e brasas da vila',SIMNAO],
-  sombra:['Sombras','Uma das opções que mais pesam',[[0,'Não'],[512,'Baixas'],[1024,'Médias'],[2048,'Altas']]],
-  refl:['Reflexos na água','Só aparecem com a iluminação avançada',SIMNAO],
-  longe:['Distância de visão','A névoa chega mais perto',[[45,'Perto'],[60,'Média'],[75,'Longe']]]},
- 'Imagem':{
-  pos:['Iluminação avançada','Raios de sol, brilho e profundidade',SIMNAO],
-  cont:['Contorno dos personagens','Linha escura em volta dos corpos',SIMNAO],
-  pix:['Nitidez da imagem','Menor deixa o jogo mais leve',[[.7,'Baixa'],[1,'Média'],[1.25,'Alta'],[1.5,'Máxima']]],
-  anim:['Animações de quem está longe','Reduzidas: menos quadros a mais de 16 m',[[0,'Reduzidas'],[1,'Completas']]],
-  qps:['Quadros por segundo','30 economiza bateria',[[30,'30'],[60,'60']]],
-  auto:['Otimização automática','Mantém o jogo fluido neste aparelho: alivia um detalhe de cada vez só quando os quadros caem e devolve a qualidade quando há folga',[[0,'Desligada'],[1,'Ligada']]]}};
-const GDEF={};for(const s in GOP)Object.assign(GDEF,GOP[s]);
-const GPRE={Leve:{eu:1,ini:1,part:.25,expl:0,luz:0,pers:0,lim:30,dist:20,out:0,trop:1,equi:0,enf:0,ar:0,sombra:0,refl:0,longe:45,pos:0,cont:0,pix:.7,anim:0,qps:60,auto:1},
- 'Médio':{eu:2,ini:2,part:.5,expl:1,luz:0,pers:1,lim:90,dist:32,out:1,trop:1,equi:1,enf:1,ar:0,sombra:1024,refl:0,longe:60,pos:0,cont:1,pix:1,anim:0,qps:60,auto:1},
- Alto:{eu:2,ini:2,part:1,expl:1,luz:1,pers:1,lim:260,dist:999,out:2,trop:2,equi:1,enf:1,ar:1,sombra:2048,refl:1,longe:75,pos:1,cont:1,pix:1.5,anim:1,qps:60,auto:0}};
+// valores de cada opção, do mais leve ao mais completo. O jogador só vê a chave da otimização; quem escolhe o resto é o jogo
+const GDEF={
+ // efeitos de combate: 0 desligados, 1 simples, 2 completos. Avisos de perigo e projéteis nunca somem
+ eu:[0,1,2],ini:[0,1,2],part:[0,.25,.5,1],expl:[0,1],luz:[0,1],pers:[0,1],lim:[30,90,140,260],dist:[12,20,32,999],
+ // outros jogadores do coop: efeitos, invocações, equipamentos
+ out:[0,1,2],trop:[0,1,2],equi:[0,1],
+ // ambiente: enfeites, partículas do ar, sombras, reflexos, distância de visão
+ enf:[0,1],ar:[0,1],sombra:[0,512,1024,2048],refl:[0,1],longe:[45,60,75],
+ // imagem: iluminação avançada, contorno, nitidez, animação de longe, quadros por segundo
+ pos:[0,1],cont:[0,1],pix:[.7,.85,1,1.25,1.5],anim:[0,1],qps:[30,60],auto:[0,1]};
+const GALTO={eu:2,ini:2,part:1,expl:1,luz:1,pers:1,lim:260,dist:999,out:2,trop:2,equi:1,enf:1,ar:1,sombra:2048,refl:1,longe:75,pos:1,cont:1,pix:1.5,anim:1,qps:60,auto:0};
 // o padrão é o estado em que o próprio jogo começa neste aparelho
-const maisPerto=(k,v)=>GDEF[k][2].reduce((a,[q])=>Math.abs(q-v)<Math.abs(a-v)?q:a,GDEF[k][2][0][0]);
-const doMotor=()=>({...GPRE.Alto,auto:1,part:low?.5:1,lim:low?90:260,sombra:sun.castShadow?maisPerto('sombra',sun.shadow.mapSize.x):0,pos:high?1:0,cont:OUT.visible?1:0,pix:maisPerto('pix',ren.getPixelRatio())});
-const limpaG=(d,base)=>{const g={...base};if(d&&typeof d=='object')for(const k in GDEF)if(GDEF[k][2].some(([v])=>v===d[k]))g[k]=d[k];return g};
-const INICIO={high,low,nivelG,sombra:sun.castShadow,mapa:sun.shadow.mapSize.x,razao:ren.getPixelRatio()};
-var GRAF=doMotor();let gMexeu=false,gSalvo=null,gPend=false;
+const maisPerto=(k,v)=>GDEF[k].reduce((a,q)=>Math.abs(q-v)<Math.abs(a-v)?q:a);
+const doMotor=()=>({...GALTO,auto:1,part:low?.5:1,lim:low?90:260,sombra:sun.castShadow?maisPerto('sombra',sun.shadow.mapSize.x):0,pos:high?1:0,cont:OUT.visible?1:0,pix:maisPerto('pix',ren.getPixelRatio())});
+const limpaG=(d,base)=>{const g={...base};if(d&&typeof d=='object')for(const k in GDEF)if(GDEF[k].includes(d[k]))g[k]=d[k];return g};
+var GRAF=doMotor();let gMexeu=false,gSalvo=null;
 function como(d,fn){const era=dono;dono=d;try{return fn()}finally{dono=era}}
 const nivelFx=()=>dono=='out'?GRAF.out:dono=='ini'?GRAF.ini:dono=='tor'?2:GRAF.eu;
 // este efeito aparece? tipo: part, expl ou pers
@@ -3510,18 +3487,19 @@ function sombraG(n){sun.castShadow=n>0;if(n&&sun.shadow.mapSize.x!=n){sun.shadow
 // passa as escolhas para o motor do jogo
 function aplicaMotor(){const g=GRAF;high=!!g.pos;low=g.part<=.5;manual=!g.auto;if(g.auto)nivelG=Math.min(nivelG,2);contorno(!!g.cont);sombraG(g.sombra);ren.setPixelRatio(Math.min(devicePixelRatio,g.pix));ambienteG();resize();$('bGfx').textContent='Gráficos: '+(high?'alto':'leve')}
 function ambienteG(){const g=GRAF;scene.fog.far=g.longe;scene.fog.near=g.longe*35/75;flash.visible=!!g.luz;if(AGUA)AGUA.material.uniforms.r.value=g.refl?AGUAT:PRETO;enfeites();for(const k in coFig)coFig[k].sig=''}
-// volta ao que o jogo faria sozinho neste aparelho (no coop ele começa leve)
-function padraoG(){high=INICIO.high;low=INICIO.low;nivelG=INICIO.nivelG;manual=false;contorno(true);sombraG(INICIO.mapa);sun.castShadow=INICIO.sombra;ren.setPixelRatio(INICIO.razao);gMexeu=false;if(coRoom){coAntes=null;coLeve()}GRAF=doMotor();recomecaA();ambienteG();resize()}
-function leG(){let d=null;try{d=JSON.parse(localStorage.getItem(GCH))}catch(e){}gSalvo=d&&typeof d=='object'&&!Array.isArray(d)?limpaG(d,doMotor()):null}
-function salvaG(){try{localStorage.setItem(GCH,JSON.stringify({v:1,...(GRAF===GEF?TETO:GRAF)}));gSalvo={...(GRAF===GEF?TETO:GRAF)};gMexeu=true;gPend=false;return true}catch(e){return false}}
-{const a=coLeve;coLeve=function(){a();if(gMexeu)aplicaMotor();else{GRAF=doMotor();recomecaA()}}}
-{const a=coLeave;coLeave=function(){const era=coAntes;a();if(gMexeu)aplicaMotor();else if(era){GRAF=doMotor();recomecaA()}}}
+// o melhor que este aparelho mostra: ligada, é o teto de onde o jogo alivia; desligada, fica sempre assim
+const TUDO={...GRAF},cheioG=auto=>({...TUDO,...(auto?{}:{part:1,lim:260,sombra:2048,pix:1.5}),auto});
+function leG(){let d=null;try{d=JSON.parse(localStorage.getItem(GCH))}catch(e){}gSalvo=d&&typeof d=='object'&&!Array.isArray(d)&&d.v==2?limpaG(d,doMotor()):null} // v:1 tinha vinte opções soltas: quem vem dela começa com a otimização ligada
+function salvaG(){try{localStorage.setItem(GCH,JSON.stringify({v:2,...(GRAF===GEF?TETO:GRAF)}));gSalvo={...(GRAF===GEF?TETO:GRAF)};gMexeu=true;return true}catch(e){return false}}
+{const a=coLeve;coLeve=function(){a();if(gMexeu&&!TETO.auto)aplicaMotor();else{GRAF={...cheioG(1),part:.5,lim:90,sombra:0,pos:0,pix:Math.min(1,TUDO.pix)};recomecaA(nivelL());aplicaMotor()}}}
+{const a=coLeave;coLeave=function(){const era=coAntes;a();if(gMexeu&&!TETO.auto)aplicaMotor();else if(era){GRAF=cheioG(1);recomecaA(nivelL());aplicaMotor()}}}
 {const a=$('bGfx').onclick;$('bGfx').onclick=()=>{a();GRAF=doMotor();recomecaA();ambienteG()}}
 // ---------- otimização automática ----------
 // TETO é o que o jogador escolheu; GRAF é o que está valendo. Se os quadros caem, GRAF desce um degrau de cada vez,
 // do corte que menos se nota ao que mais se nota, e volta a subir sozinho. Habilidades, avisos de perigo e equipamentos nunca são cortados.
-const DEGRAUS=[['nitidez',{pix:1.25}],['sombras médias',{sombra:1024,lim:140}],['nitidez',{pix:1}],['reflexos',{refl:0,ar:0}],['iluminação avançada',{pos:0}],['partículas',{part:.5,anim:0,lim:90}],['distância',{longe:60,sombra:512}],['nitidez',{pix:.85}],['luz dos golpes',{luz:0,dist:32,trop:1,out:1}],['contorno',{cont:0,pix:.7}],['sombras',{sombra:0,longe:45,part:.25}]];
-const CHA='vigilia_auto';let TETO={...GRAF},GEF=GRAF,nivelA=0,aT=0,aN=0,aRuim=0,aBom=0,aEsp=12,aSobe=-1,aQps=0,aPula=0,aUlt=0;
+const DEGRAUS=[['nitidez',{pix:1.25}],['sombras médias',{sombra:1024,lim:140}],['nitidez',{pix:1}],['reflexos',{refl:0,ar:0}],['iluminação avançada',{pos:0}],['partículas',{part:.5,anim:0,lim:90}],['distância',{longe:60,sombra:512}],['nitidez',{pix:.85}],['luz dos golpes',{luz:0,dist:32,trop:1,out:1}],['contorno',{cont:0,pix:.7}],['sombras',{sombra:0,longe:45,part:.25}],['ritmo fixo de 30 quadros',{qps:30}]];
+const CHA='vigilia_auto',nivelL=()=>{let n=null;try{n=localStorage.getItem(CHA)}catch(e){}n=n===null?-1:+n;return Number.isInteger(n)&&n>=0&&n<=DEGRAUS.length?n:fraco?6:0}; // aparelho fraco que nunca jogou já começa aliviado
+let TETO={...GRAF},GEF=GRAF,nivelA=0,aT=0,aN=0,aRuim=0,aBom=0,aEsp=12,aSobe=-1,aQps=0,aPula=0,aUlt=0;
 const desceG=(t,n)=>{const g={...t};for(const[,d]of DEGRAUS.slice(0,n))for(const k in d)g[k]=Math.min(g[k],d[k]);return g};
 // degraus que mudam algo para as escolhas deste jogador
 const proxG=(n,s)=>{const a=JSON.stringify(desceG(TETO,n));for(n+=s;n>=0&&n<=DEGRAUS.length;n+=s)if(JSON.stringify(desceG(TETO,n))!=a)return n;return-1};
@@ -3531,30 +3509,25 @@ function aplicaG(){if(GRAF!==GEF){TETO={...GRAF};if(!TETO.auto)nivelA=0;GEF=GRAF
 function recomecaA(n=0){TETO={...GRAF};GEF=GRAF;nivelA=n;if(n){GEF=GRAF=desceG(TETO,n);aplicaMotor()}aT=aN=aRuim=aBom=0;aSobe=-1;aEsp=12}
 const estadoA=()=>`${TETO.auto?'Ligada':'Desligada'}${aQps?` · ${Math.round(aQps)} quadros por segundo`:''} · ${nivelA?`aliviando: ${[...new Set(DEGRAUS.slice(0,nivelA).filter(([,d])=>Object.keys(d).some(k=>TETO[k]>d[k])).map(d=>d[0]))].join(', ')}`:'qualidade completa'}`;
 // mede só quadros desenhados em jogo; pausas, trocas de aba e o primeiro segundo após cada mudança não contam
-function medeA(t){const d=t-aUlt;aUlt=t;if(d>250||document.hidden)return;if(aPula>0){aPula--;return}aT+=d;if(++aN<60)return;const m=aT/aN,alvo=1000/GRAF.qps;aQps=1000/m;aT=aN=0;if(!TETO.auto)return;
- if(m>alvo*1.22){aBom=0;if(++aRuim>=2||m>alvo*1.8){aRuim=0;const n=proxG(nivelA,1);if(n>0){if(aSobe==nivelA)aEsp=Math.min(240,aEsp*2);aSobe=-1;poeNivel(n)}}}
+function medeA(t){const d=t-aUlt;aUlt=t;if(d>250||document.hidden)return;if(aPula>0){aPula--;return}aT+=d;if(++aN<60&&aT<1500)return;const m=aT/aN,alvo=1000/GRAF.qps;aQps=1000/m;aT=aN=0;if(!TETO.auto)return;
+ if(m>alvo*1.22){aBom=0;if(++aRuim>=2||m>alvo*1.8){aRuim=0;let n=proxG(nivelA,1);if(m>alvo*2.6)for(let k=0;k<2&&n>0&&n<DEGRAUS.length-1;k++)n=Math.max(n,proxG(n,1));if(n==DEGRAUS.length&&m<28)n=-1;if(n>0){if(aSobe==nivelA)aEsp=Math.min(240,aEsp*2);aSobe=-1;poeNivel(n)}}}
  else if(m<alvo*1.08){aRuim=0;if(++aBom>=aEsp&&nivelA){aBom=0;const n=proxG(nivelA,-1);if(n>=0){poeNivel(n);aSobe=n}}}else{aRuim=0;aBom=Math.max(0,aBom-1)}}
 {const a=render3d;render3d=function(...r){a(...r);if(playing&&!paused)medeA(performance.now())}}
 leG();if(gSalvo){GRAF={...gSalvo};gMexeu=true;aplicaG()}
 // começa no ponto em que este aparelho parou da última vez
-{let n=0;try{n=+localStorage.getItem(CHA)}catch(e){}if(TETO.auto&&Number.isInteger(n)&&n>0&&n<=DEGRAUS.length){GEF=GRAF=desceG(TETO,nivelA=n);aplicaMotor()}}
+{const n=nivelL();if(TETO.auto&&n){GEF=GRAF=desceG(TETO,nivelA=n);aplicaMotor()}}
 // ---------- tela ----------
 const cssG=document.createElement('style');cssG.textContent=`.gabas{display:flex;gap:6px;margin-bottom:6px}#inv .gabas button{flex:1;min-height:36px;font-size:13px;border-radius:8px}#inv .gabas .on{background:#c9a030;color:#1a1208;font-weight:700}
-#inv .gaut{background:#2f8a4a1c;border:1px solid #2f8a4a;border-radius:8px;padding:8px;margin-top:6px}#inv .gsec{margin:12px 2px 4px;font-size:14px;font-weight:700;color:#8a5a0c;border-bottom:1px solid #c9a86055}#inv .glin{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #ffffff14}
+#inv .gaut{background:#2f8a4a1c;border:1px solid #2f8a4a;border-radius:8px;padding:8px;margin-top:6px}#inv .gaut{margin-top:10px;padding:12px;gap:12px;flex-wrap:nowrap}#inv .gaut b{font-size:16px}#inv .gaut small{font-size:12px;line-height:1.4;margin-top:3px}#inv .gaut #gauto{color:var(--bom);font-weight:700;opacity:1}
+#inv .gchave{flex:none;width:76px;height:44px;border-radius:22px;padding:0;position:relative;background:#77777766;border:2px solid #8888}#inv .gchave i{position:absolute;left:3px;top:3px;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0008;transition:left .15s}#inv .gchave[aria-checked=true]{background:#2f8a4a;border-color:#1f6a36}#inv .gchave[aria-checked=true] i{left:35px}#inv .glin{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #ffffff14}
 #inv .glin>div:first-child{flex:1 1 190px;font-size:13px}#inv .glin small{display:block;opacity:.75;font-size:11px}#inv .gseg{display:flex;gap:3px;flex-wrap:wrap}#inv .gseg button{min-height:32px;min-width:46px;padding:4px 9px;font-size:12px;border-radius:7px}
 #inv .gseg .on{background:#c9a030;color:#1a1208;font-weight:700}#inv .gpe{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px solid #c9a86077}#inv .gpe button{min-height:38px;font-size:13px;border-radius:8px}#inv .gpe .gsal{background:#2f8a4a;color:#fff;font-weight:800;flex:1 1 200px}#inv .gpe span{font-size:12px;flex:1 1 130px}`;document.head.append(cssG);
 function abasG(n){const b=el('div',inv,'','gabas');btn(b,'⚙️ Geral',()=>config(),n==0);btn(b,'🖼️ Gráfico',()=>configG(),n==1);return b}
 {const a=config;config=function(){a();const l=inv.querySelector('.scroll');inv.insertBefore(abasG(0),l);if(!playing)for(const b of[...inv.querySelectorAll('button')])if(/Salvar o jogo|Sair para o menu/.test(b.textContent))b.remove()}}
-let gRola=0;
-function configG(){const top=frame('Configurações');abasG(1);const l=el('div',inv,'<b>Otimização de desempenho</b><br><small>Valem só para você, neste aparelho. Nada aqui muda dano, áreas, invocações ou o jogo dos amigos.</small>','scroll');
- const muda=d=>{gRola=l.scrollTop;GRAF={...TETO,...d};gMexeu=true;gPend=true;if('auto'in d)recomecaA();aplicaG();configG()},igual=p=>Object.keys(p).every(k=>k=='auto'||p[k]===TETO[k]);
- {const[n,x,op]=GDEF.auto,li=el('div',l,`<div><b>⚡ ${n}</b><small>${x}</small><small id="gauto" style="color:#1f6b36;font-weight:700">${estadoA()}</small></div>`,'glin gaut'),g=el('div',li,'','gseg');g.dataset.g='auto';for(const[v,t]of op){const b=btn(g,t,()=>muda({auto:v}),TETO.auto===v);b.setAttribute('aria-pressed',TETO.auto===v)}}
- const r=el('div',l,'<div>Ajuste rápido<small>Muda todas as opções de uma vez</small></div>','glin'),q=el('div',r,'','gseg');for(const n in GPRE)btn(q,n,()=>muda({...GPRE[n],auto:TETO.auto}),igual(GPRE[n]));
- for(const s in GOP){el('div',l,s,'gsec');for(const k in GOP[s]){if(k=='auto')continue;const[n,x,op]=GOP[s][k],li=el('div',l,`<div>${n}<small>${x}</small></div>`,'glin'),g=el('div',li,'','gseg');g.dataset.g=k;for(const[v,t]of op){const b=btn(g,t,()=>muda({[k]:v}),TETO[k]===v);b.setAttribute('aria-pressed',TETO[k]===v)}}}
- const pe=el('div',inv,'','gpe'),st=el('span',pe,gPend?'● Alterações ainda não salvas':gSalvo?'✔ Salvas neste aparelho':'Usando o padrão do jogo');
- btn(pe,'💾 SALVAR CONFIGURAÇÕES',()=>{const ok=salvaG();st.textContent=ok?'✔ Salvas neste aparelho':'Este navegador não deixou salvar';msg(ok?'Configurações salvas':'Não foi possível salvar neste navegador',2)},false,'gsal');
- btn(pe,'Restaurar padrão',()=>{try{localStorage.removeItem(GCH)}catch(e){}gSalvo=null;gPend=false;padraoG();gRola=l.scrollTop;configG();msg('Padrão restaurado',2)});
- l.scrollTop=gRola}
+// uma chave só. Ligada: a melhor imagem que este aparelho aguenta sem travar. Desligada: tudo no máximo, sempre
+function ligaG(v){GRAF=cheioG(v);recomecaA(v?nivelL():0);aplicaG();salvaG();configG()}
+function configG(){frame('Configurações');abasG(1);const l=el('div',inv,'','scroll'),on=!!TETO.auto,li=el('div',l,`<div><b>⚡ Otimização automática</b><small>${on?'O jogo mostra a melhor imagem que este aparelho aguenta sem travar. Se os quadros caem, alivia um detalhe por vez, do que menos se nota ao que mais se nota, e devolve quando há folga.':'Tudo no máximo, o tempo todo. Em celular simples o jogo pode travar.'}</small><small id="gauto">${estadoA()}</small></div>`,'glin gaut'),b=btn(li,'<i></i>',()=>ligaG(on?0:1),false,'gchave');
+ b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.setAttribute('aria-label','Otimização automática');el('small',l,'Vale só para você, neste aparelho. Dano, avisos de perigo, habilidades e equipamentos nunca mudam.').style.cssText='display:block;margin:10px 4px;opacity:.8'}
 </script>
 <script>
 (()=>{// ===== combate: poses, ataque básico de cada classe e execução própria de cada habilidade =====

@@ -690,9 +690,9 @@ const TESTES = {
   async otimizacao({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t); load(fresh('mago')); playing = true; $('menu').hidden = true; let t = aUlt = 0; const roda = (ms, s) => { for (let k = 0; k < s * 1000 / ms; k++) { t += ms; medeA(t); } };
-      GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
+      GRAF = { ...GALTO, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
       diz(TETO.pix == 1.5 && TETO.sombra == 2048, 'perdeu a escolha do jogador'); salvaG(); diz(JSON.parse(localStorage.getItem(GCH)).pix == 1.5, 'salvou o estado aliviado'); roda(16.7, 900); diz(nivelA == 0 && GRAF.sombra == 2048, 'não devolveu a qualidade: ' + nivelA);
-      const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GPRE.Alto, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GPRE.Alto, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
+      const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GALTO, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GALTO, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GALTO, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
     confere(!r.length, r.slice(0, 8).join('; ')); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => nivelA == 4 && GRAF.refl == 0 && TETO.refl == 1), 'não lembrou o ponto deste aparelho');
   },
 
@@ -870,7 +870,7 @@ const TESTES = {
   async graficos({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; const ruins = [], sorte = Math.random; $('bCfg').onclick();
-      const nada = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][0][0]])), tudo = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][GDEF[k][2].length - 1][0]]));
+      const nada = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][0]])), tudo = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][GDEF[k].length - 1]]));
       const mede = g => {
         const d = {}; GRAF = { ...g }; aplicaG();
         for (const c in CLASSES) for (let i = 0; i <= 10; i++) {
@@ -884,23 +884,26 @@ const TESTES = {
       const a = mede(tudo), b = mede(nada); for (const k in a) if (a[k] !== b[k]) ruins.push(`${k}: ${a[k]} com efeitos e ${b[k]} sem`);
       load(fresh('mago')); const c0 = scene.children.length; cast(0, new THREE.Vector3(0, 0, -5)); const n = scene.children.length; if (n - c0 > projs.length) ruins.push('sobrou efeito com tudo desligado: ' + (n - c0) + ' objetos, ' + projs.length + ' projéteis');
       como('ini', () => golpeLocal({ k: 'circulo', x: 0, z: 0, r: 5, t: 1, d: 1, c: 0xff0000 })); if (!(scene.children.length > n)) ruins.push('o aviso de perigo sumiu');
-      for (const k in GDEF) for (const [v] of GDEF[k][2]) { GRAF = { ...tudo, [k]: v }; aplicaG(); update(.033); }
-      // tela: muda, mostra que falta salvar, salva
-      configG(); const bt = (k, t) => [...inv.querySelectorAll(`[data-g=${k}] button`)].find(b => b.textContent == t); bt('part', 'Poucas').click(); bt('sombra', 'Não').click();
-      if (GRAF.part != .25 || sun.castShadow) ruins.push('a escolha não valeu na hora'); if (localStorage.getItem(GCH)) ruins.push('salvou sem pedir'); if (!/não salvas/.test(inv.innerText)) ruins.push('não avisa que falta salvar');
-      inv.querySelector('.gsal').click(); if (!/Salvas/.test(inv.innerText)) ruins.push('não confirmou o salvamento'); return ruins;
+      for (const k in GDEF) for (const v of GDEF[k]) { GRAF = { ...tudo, [k]: v }; aplicaG(); update(.033); }
+      localStorage.removeItem(GCH); localStorage.removeItem(CHA); return ruins;
     });
     confere(!r.length, r.slice(0, 8).join('; '));
-    const abre = async () => { await p.reload(); await p.waitForFunction(() => typeof coRota == 'function' && typeof configG == 'function'); };
-    await abre(); confere(await p.evaluate(() => GRAF.part == .25 && !sun.castShadow && low), 'as escolhas não voltaram ao reabrir');
-    await p.evaluate(() => localStorage.setItem(GCH, JSON.stringify({ part: 'x', sombra: 7, luz: 0, velho: 1 }))); await abre(); confere(await p.evaluate(() => GRAF.part == 1 && GRAF.sombra > 0 && GRAF.luz === 0 && !('velho' in GRAF)), 'valor inválido não foi corrigido');
-    await p.evaluate(() => localStorage.setItem(GCH, '{quebrado')); await abre(); confere(await p.evaluate(() => { load(fresh('mago')); configG(); [...inv.querySelectorAll('[data-g=eu] button')][0].click(); [...inv.querySelectorAll('.gpe button')][1].click(); return GRAF.eu == 2 && !localStorage.getItem(GCH); }), 'restaurar padrão falhou');
+    // tela: uma chave só, que vale na hora, fica salva e volta ao reabrir
+    const abre = async () => { await p.reload(); await p.waitForFunction(() => typeof coRota == 'function' && typeof configSom == 'function'); await p.evaluate(() => { load(fresh('mago')); configG(); }); };
+    const ve = () => p.evaluate(() => { const c = inv.querySelectorAll('.scroll button'); return { n: c.length, on: c[0].getAttribute('aria-checked'), auto: TETO.auto, g: GRAF.auto, pix: TETO.pix, sombra: GRAF.sombra, nivelA, alt: c[0].offsetHeight }; }), toca = () => p.click('#inv .gchave');
+    await abre(); let v = await ve(); confere(v.n == 1 && v.on == 'true' && v.auto == 1 && v.alt >= 44, 'a tela devia ter uma chave só, ligada: ' + JSON.stringify(v));
+    await p.evaluate(() => { poeNivel(9); configG(); }); await toca(); v = await ve(); confere(v.on == 'false' && v.auto == 0 && v.nivelA == 0 && v.sombra == 2048 && v.pix == 1.5, 'desligar não pôs tudo no máximo: ' + JSON.stringify(v));
+    await abre(); v = await ve(); confere(v.on == 'false' && v.sombra == 2048, 'a escolha não voltou ao reabrir'); await toca(); v = await ve(); confere(v.on == 'true' && v.auto == 1 && v.nivelA == 9, 'ligar não voltou ao ponto deste aparelho: ' + JSON.stringify(v));
+    // guardados da versão antiga (vinte opções), com valor inválido ou quebrados não prendem ninguém no modo leve
+    for (const s of [JSON.stringify({ v: 1, part: 0, sombra: 0, eu: 0, auto: 0 }), '{quebrado', JSON.stringify({ v: 2, part: 'x', sombra: 7, auto: 1, velho: 1 })]) {
+      await p.evaluate(s => { localStorage.setItem(GCH, s); localStorage.removeItem(CHA); }, s); await abre(); confere(await p.evaluate(() => TETO.auto == 1 && GRAF.part == 1 && GRAF.sombra > 0 && GRAF.eu == 2 && !('velho' in GRAF)), 'salvamento antigo ou inválido: ' + s);
+    }
   },
 
   // Cada jogador do coop com os seus gráficos: entrar na sala, sair e voltar não muda a escolha nem a do amigo
   async graficoscoop({ pagina }) {
     const h = await pagina(), g = await pagina(); for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; }); }
-    await g.evaluate(() => { GRAF = { ...GPRE.Alto, out: 0, trop: 0, equi: 0, sombra: 512 }; salvaG(); aplicaG(); coStart('g', 'graf', coData('mago')); }); await h.evaluate(() => { coStart('h', 'graf', coData('invocador')); });
+    await g.evaluate(() => { GRAF = { ...GALTO, out: 0, trop: 0, equi: 0, sombra: 512 }; salvaG(); aplicaG(); coStart('g', 'graf', coData('mago')); }); await h.evaluate(() => { coStart('h', 'graf', coData('invocador')); });
     const junta = () => g.waitForFunction(() => coAceito && structs.length > 0 && Object.keys(coFig).length == 1, null, { timeout: 15000 }); await junta();
     confere(await g.evaluate(() => sun.castShadow && sun.shadow.mapSize.x == 512 && GRAF.out === 0), 'entrar na sala trocou os gráficos do convidado'); confere(await h.evaluate(() => GRAF.out == 2), 'a escolha do convidado passou para o host');
     await h.evaluate(() => { S.lvl = 20; mana = 999; cast(SK[S.cls].findIndex(k => k[4].v == 'summon')); }); await g.waitForFunction(() => Object.values(coFig)[0].al.length > 0, null, { timeout: 8000 });

@@ -93,10 +93,12 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 
 ## Opções gráficas
 
-Último bloco do `index.html`. `GOP` descreve cada opção (nome, explicação, valores); `GRAF` guarda as escolhas em uso; `aplicaG()` passa para o motor; `configG()` desenha a aba Gráfico.
+O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfico). `GDEF` lista os valores de cada opção do motor, `GRAF` guarda o que vale agora e `aplicaG()` passa para o motor.
 
-- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o estado em que o motor começa (`doMotor`, e `coLeve` no coop).
-- **Otimização automática**: `TETO` é a escolha do jogador e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS`, e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa. Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
+- **Ligada** (padrão): `TETO` é o melhor que o aparelho mostra e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS` (até três de uma vez se estiver muito lento), e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`; aparelho fraco que nunca jogou começa no 6. O último passo fixa 30 quadros. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa.
+- **Desligada**: `cheioG(0)`, tudo no máximo e sem ajuste.
+- Salva na hora em `vigilia_graficos` (`v:2`). Os salvamentos `v:1`, de quando havia vinte opções, são ignorados e a chave começa ligada. No coop com a chave ligada o teto é mais baixo (`coLeve`).
+- Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
 - `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
 - Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
 - Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
