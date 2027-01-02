@@ -278,12 +278,11 @@ def assina(c, n=0, d=.9):
         'monge': lambda: junta(modos(1.4, 196 * 2 ** ((r % 8) / 12), 'taca', .9, .45, .006, .004), (0, N(115, 60 + r % 7, .2, 110, 1), .5)),
         'elementalista': lambda: junta(N(92, [60 + r, 67 + r], d, 105), (0, sopro(d, 400, 1300, 500, .6), .35)),
         'cavaleiro_arcano': lambda: junta(ate(F('metal', n, f1_x=1.3, za_x=.2), .7, .5), (.03, N(98, 67 + r, d, 105), .9)),
-        'shinobi': lambda: junta(N(107, 57 + r, d, 115), (.07, N(107, 64 + r, d, 100), .8), (0, N(116, 50, .3, 105), .5)),
     }[c]()
     return pico(ate(f, d + .5, .5))
 
 
-PASSIVA = {'guerreiro': 'vila', 'arqueiro': 'campo', 'mago': 'salao', 'assassino': 'seco', 'swordmaster': 'vila', 'necromante': 'caverna', 'fuzileiro': 'campo', 'berserker': 'campo', 'ceifador': 'catedral', 'ninja': 'seco', 'ladino': 'sala', 'engenheiro': 'sala', 'paladino': 'catedral', 'druida': 'campo', 'invocador': 'abismo', 'cavaleiro_sombrio': 'caverna', 'monge': 'salao', 'elementalista': 'salao', 'cavaleiro_arcano': 'salao', 'shinobi': 'vila'}
+PASSIVA = {'guerreiro': 'vila', 'arqueiro': 'campo', 'mago': 'salao', 'assassino': 'seco', 'swordmaster': 'vila', 'necromante': 'caverna', 'fuzileiro': 'campo', 'berserker': 'campo', 'ceifador': 'catedral', 'ninja': 'seco', 'ladino': 'sala', 'engenheiro': 'sala', 'paladino': 'catedral', 'druida': 'campo', 'invocador': 'abismo', 'cavaleiro_sombrio': 'caverna', 'monge': 'salao', 'elementalista': 'salao', 'cavaleiro_arcano': 'salao'}
 
 # duração do corpo sustentado e tamanho de cada forma
 CORPO = dict(zona=2.2, vortice=1.1, tornado=1.5, feixe=.8, campo=.9, orbita=.9, drenar=.95, curatempo=.8, orbe=.8, sopro=.9, prisao=1.1, tempestade=1., dragao=1., elo=1., colosso=1., correntes=.5, implode=.6, meteoro=.75, missil=.4, bombardeio=.9, espada=.5, laminas=.5)
@@ -372,13 +371,6 @@ PROPRIO = {
     ('elementalista', 5): ('a', lambda n: junta(el('fogo', 'carga', 1., 1, n), (0, el('terra', 'carga', 1., 1, n), .8), (0, F('trovao', n)[:n_(1.5)], .6)), 1.1),
     ('elementalista', 7): ('a', lambda n: junta(el('fogo', 'impacto', 1, 1, n), (.1, F('guincho', n, f0_x=.8), .3)), 1.),
     ('cavaleiro_arcano', 5): ('a', lambda n: junta(*[(i * .1, raspa(n + i, .35), .6) for i in range(4)], (0, N(98, [67, 74], 1., 115), .7)), 1.),
-    ('shinobi', 0): ('a', lambda n: junta(F('sibilo', n, d=.6, f_x=.5), (0, F('golpe_ar', n, f_x=.7), .7)), 1.),
-    ('shinobi', 1): ('c', lambda n: junta(sopro(.7, 700, 1500, 1900, .8, .3) * (.55 + .45 * np.sin(2 * np.pi * np.cumsum(curva(.7, [(0, 9), (.7, 28)])) / SR)), (0, el('arcano', 'corpo', .7), .5)), 1.2),
-    ('shinobi', 3): ('a', lambda n: junta(F('sibilo', n, d=.5, f_x=.55), (.06, modos(.3, 300, 'madeira', .06), 1.), (.16, modos(.3, 260, 'madeira', .05), .6)), 1.),
-    ('shinobi', 4): ('a', lambda n: junta(*[(i * .04, F('guincho', n + i, d=.3, f0_x=1.8), .12) for i in range(8)], (0, F('raio', 0, d=.9), 1.)), 1.2),
-    ('shinobi', 5): ('c', lambda n: sopro(.8, 1800, 2600, 2200, .5, .25) * (.5 + .5 * np.sin(2 * np.pi * 21 * tempo(.8))), 1.),
-    ('shinobi', 6): ('a', lambda n: junta(*[(i * .09, F('sibilo', n + i, d=.5, f_x=.5 + .05 * i), .7) for i in range(5)]), 1.),
-    ('shinobi', 8): ('a', lambda n: junta(F('agua', 0, d=1.4, f_x=.6), (0, pico(I.crua('Sea Shore', 2)), .8)), 1.2),
     ('fuzileiro', 9): ('a', lambda n: junta(F('folhas', n)[:n_(.3)], (.25, modos(.1, 1500, 'placa', .02), .6)), .6),
 }
 

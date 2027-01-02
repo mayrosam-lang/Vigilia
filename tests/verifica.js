@@ -52,7 +52,7 @@ try {
   }
   for (const k in M.efeitos) for (const n in M.efeitos[k]) { const [i, d] = M.efeitos[k][n]; confere(i >= 0 && d > .05 && d < 60, `trecho inválido: ${k}/${n}`); }
   const classes = [...new Set(Object.keys(M.efeitos).filter(k => k.startsWith('classes/')).map(k => k.split('/')[1]))];
-  confere(classes.length == 20, `áudio cobre ${classes.length} classes, e não 20`);
+  confere(classes.length == 19, `áudio cobre ${classes.length} classes, e não 19`);
   for (const c of classes) { confere(M.efeitos[`classes/${c}/ataque`], `sem som de ataque: ${c}`); for (let i = 0; i < 10; i++) { const h = M.efeitos[`classes/${c}/habilidade${i}`]; confere(h && ['p', 'a', 'f'].every(x => h[x]), `habilidade sem preparo, ativação ou fim: ${c} ${i}`); } }
   const anda = d => { for (const e of fs.readdirSync(path.join(raiz, A, d), { withFileTypes: true })) { const f = d ? d + '/' + e.name : e.name; if (e.isDirectory()) anda(f); else if (/\.mp3$/.test(f)) confere(tem.has(f), 'áudio sem uso: ' + f); } };
   anda('');

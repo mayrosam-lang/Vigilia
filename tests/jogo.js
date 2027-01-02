@@ -243,6 +243,55 @@ const TESTES = {
     confere(!ruins.length, ruins.join('; '));
   },
 
+  // Monge: soco a média distância, Vendaval de punhos (segurar, barra verde, todas as formas de parar) e Dragão celeste (carrega, respeita muro, atordoa), também no coop
+  async monge({ pagina }) {
+    const toque = { hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile', viewport: { width: 844, height: 390 } }, p = await pagina(null, toque);
+    const arruma = () => { window.VP = COMBATE.vendaval; window.U = window.U || update; update = () => {}; render3d = () => {};
+      window.prepara = (d = 4, n = 1, tipo = 'orc') => { VP.seg.dedo = null; VP.seg.tecla = VP.seg.quer = false; load(fresh('monge')); $('menu').hidden = true; S.lvl = 30; S.core = 1e9; hp = maxHp(); mana = 90; sta = 100; cds.fill(0); running = true; queue = Array(n).fill(tipo); while (queue.length) spawn(); queue = ['orc']; hero.position.set(0, 0, -60); hero.rotation.y = Math.PI; enemies.forEach((e, i) => { e.hp = e.max = 1e9; e.cd = 1e9; e.stun = 99; e.esqT = 1e15; e.m.position.set((i - (n - 1) / 2) * 2, 0, -60 - d); }); spawnT = 1e9; };
+      window.anda = (n, f) => { for (let i = 0; i < n; i++) { spawnT = 1e9; S.core = 1e9; enemies.forEach(e => e.cd = 1e9); if (f) f(i); U(.033); } }; };
+    await p.evaluate(arruma);
+    const r = await p.evaluate(() => { const ruins = [], diz = (ok, t) => ok || ruins.push(t), perdeu = () => 1e9 - enemies[0].hp;
+      diz(CLASSES.monge.atk == 'chi' && CLASSES.monge.range >= 6 && CLASSES.monge.range <= 7, 'alcance do Monge');
+      prepara(6.2); for (let k = 0; k < 5; k++) { atkCd = 0; attack(); anda(18); } diz(perdeu() > 0, 'o soco de chi não chega a 6,2 m'); prepara(9.5); for (let k = 0; k < 5; k++) { atkCd = 0; attack(); anda(18); } diz(!perdeu(), 'o soco de chi acerta a 9,5 m');
+      // atordoa às vezes; chefe não fica preso
+      const sorte = Math.random; prepara(4); enemies[0].stun = 0; Math.random = () => .05; atkCd = 0; attack(); anda(10); Math.random = sorte; diz(enemies[0].stun > 0, 'o soco nunca atordoa');
+      // vendaval: barra verde, e não a azul
+      prepara(4, 3); VP.seg.tecla = VP.seg.quer = true; skill(9); const m0 = mana; anda(30); diz(VP.ativo, 'vendaval não começou'); diz(sta < 82 && sta > 60, 'fôlego gasto em 1 s: ' + (100 - sta)); diz(mana >= m0, 'gastou energia'); diz(enemies.every(e => e.hp < 1e9), 'o leque não pega os três'); const x = sta; VP.seg.tecla = false; anda(2); diz(!VP.ativo, 'não parou ao soltar'); anda(30); diz(sta > x, 'o fôlego não volta'); diz(cds[9] >= 0 && cds[9] < 3, 'recarga');
+      prepara(4); VP.seg.tecla = VP.seg.quer = true; skill(9); let n = 0; while (VP.ativo && n < 400) { anda(1); n++; } diz(n * .033 > 3.6 && n * .033 < 4.8, 'durou ' + (n * .033).toFixed(1) + ' s com a barra cheia'); diz(Math.abs(perdeu() / power() - 10) < 11, 'força do vendaval ' + perdeu() / power()); VP.seg.tecla = false;
+      prepara(4); sta = 12; VP.seg.tecla = VP.seg.quer = true; skill(9); anda(2); diz(!VP.ativo, 'começou sem fôlego'); VP.seg.tecla = VP.seg.quer = false;
+      // tudo o que para
+      const casos = { morrer: () => { hp = 0; dead = 5; }, pausar: () => { paused = true; }, mochila: () => { inv.hidden = false; }, menu: () => menu(), esquivar: () => { roll(); }, 'outra habilidade': () => { cds[0] = 0; cast(0, hero.position.clone()); }, 'perder o foco': () => dispatchEvent(new Event('blur')) };
+      for (const k in casos) { prepara(4); VP.seg.tecla = VP.seg.quer = true; skill(9); anda(12); if (!VP.ativo) { ruins.push('não começou antes de ' + k); continue; } if (k == 'esquivar') sta = 60; casos[k](); if (playing && !paused) anda(1); window.pend = (window.pend || []); if (k != 'pausar' && VP.ativo) ruins.push('não parou: ' + k); if (k == 'pausar') { paused = false; VP.para(); } inv.hidden = true; paused = false; dead = 0; VP.seg.tecla = VP.seg.quer = false; if (!playing) prepara(4); anda(40); diz(!COMBATE.acoes.some(a => a.dur > 1000), 'ação presa depois de ' + k); }
+      // dragão: carrega para a frente, volta ao chão, explode e atordoa; chefe só fica lento
+      prepara(6, 3); const z = hero.position.z; enemies.forEach(e => e.stun = 0); cast(7); anda(10); diz(hero.position.y > 1, 'o dragão não levanta o herói'); anda(20); diz(hero.position.y == 0 && z - hero.position.z > 3, 'o dragão não levou: ' + (z - hero.position.z)); diz(enemies.every(e => e.stun > .8 && e.hp < 1e9), 'a queda não atordoou todos'); diz(!COMBATE.acoes.some(a => a.presa), 'ficou preso');
+      prepara(5, 1, 'ogro'); enemies[0].boss = true; enemies[0].stun = 0; cast(7); anda(30); diz(!(enemies[0].stun > 0) && enemies[0].slow > 0, 'chefe devia só ficar lento');
+      prepara(6); cast(7); anda(8); hp = 0; dead = 5; anda(5); diz(hero.position.y == 0, 'morreu no voo e ficou no ar'); prepara(6); cast(7); anda(8); menu(); prepara(6); diz(hero.position.y == 0 && !COMBATE.acoes.length, 'sair no voo deixou resto');
+      // não atravessa muralha nem sai do mapa: contra cada lado, termina onde andar também terminaria
+      for (const [x, zz, a] of [[20, -30, Math.PI], [-20, -30, 0], [30, -20, Math.PI / 2], [0, 20, 0], [40, -60, Math.PI / 2]]) { prepara(50); S.def = { muro: 3 }; structs.forEach(s => scene.remove(s.m)); structs = []; S.vila = 0; expandir(); hero.position.set(x, 0, zz); U(.033); const p0 = hero.position.clone(); let pulo = 0, l = p0.clone(), q = p0.clone(); hero.rotation.y = a; cast(7); anda(30, () => { pulo = Math.max(pulo, Math.hypot(hero.position.x - l.x, hero.position.z - l.z)); l.copy(hero.position); }); pulo = Math.max(pulo, Math.hypot(hero.position.x - l.x, hero.position.z - l.z));
+        for (let i = 0; i < 140; i++) { const ox = q.x, oz = q.z; q.x += Math.sin(a) * .05; q.z += Math.cos(a) * .05; limitaHeroi(q, ox, oz); } diz(pulo < .9, 'dragão saltou ' + pulo.toFixed(2)); diz(Math.hypot(q.x - hero.position.x, q.z - hero.position.z) < 1.2, `dragão passou da parede em ${x},${zz}: ${hero.position.x.toFixed(1)},${hero.position.z.toFixed(1)} e andando ${q.x.toFixed(1)},${q.z.toFixed(1)}`); }
+      return ruins; });
+    confere(!r.length, r.join('; '));
+    // dedo de verdade: segurar, escorregar para fora do botão, soltar, toque cancelado; e a tecla 0
+    await p.evaluate(() => { prepara(4); update = U; enemies.forEach(e => e.cd = 1e9); changed(); });
+    const c = await p.context().newCDPSession(p), b = await p.locator('#s9').boundingBox(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, t = (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y }] }), at = () => p.evaluate(() => COMBATE.vendaval.ativo), ate = (v, m) => p.waitForFunction(v => COMBATE.vendaval.ativo == v, v, { timeout: 8000 }).catch(() => { throw new Error(m); });
+    const cheia = () => p.evaluate(() => { sta = 100; cds[9] = 0; hp = maxHp(); });
+    await cheia(); await t('touchStart', cx, cy); await ate(true, 'segurar o botão não começou'); await t('touchMove', cx - 120, cy - 90); await p.waitForTimeout(120); confere(await at(), 'escorregar o dedo parou a rajada'); await t('touchEnd'); await ate(false, 'soltar fora do botão não parou');
+    await cheia(); await t('touchStart', cx, cy); await ate(true, 'o segundo toque não começou'); await t('touchCancel'); await ate(false, 'toque cancelado não parou');
+    await cheia(); await p.keyboard.down('0'); await ate(true, 'a tecla 0 não começou'); await p.keyboard.up('0'); await ate(false, 'soltar a tecla não parou');
+    await cheia(); await t('touchStart', cx, cy); await ate(true, 'não começou antes da mochila'); await p.evaluate(() => { inv.hidden = false; paused = true; }); await ate(false, 'abrir a mochila não parou'); await t('touchEnd'); await p.evaluate(() => { inv.hidden = true; paused = false; });
+    await cheia(); await p.keyboard.down('0'); await ate(true, 'não começou pela última vez'); await p.waitForFunction(() => sta < 1 || !COMBATE.vendaval.ativo, null, { timeout: 20000 }); await ate(false, 'a barra vazia não parou'); await p.keyboard.up('0');
+    // coop: o convidado é o Monge; o anfitrião vê começar e parar e recebe o dano
+    const h = await pagina(), g = await pagina(), espera = (p, f, t) => p.waitForFunction(f, null, { timeout: 20000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
+    await h.evaluate(() => coStart('h', 'monge', coData('guerreiro'))); await espera(h, () => playing && S.coop, 'a sala não abriu'); await g.evaluate(() => { const d = coData('monge'); d.lvl = 30; return coStart('g', 'monge', d); }); await espera(g, () => coAceito && structs.length > 0, 'o Monge não entrou');
+    await h.evaluate(() => { S.core = 1e9; hero.position.set(8, 0, -58); running = true; queue = ['orc']; while (queue.length) spawn(); queue = ['orc']; spawnT = 1e9; enemies[0].stun = 1e9; enemies[0].cd = 1e9; enemies[0].hp = enemies[0].max = 1e7; enemies[0].m.position.set(0, 0, -64); setInterval(() => { spawnT = 1e9; enemies.forEach(e => { e.stun = Math.max(e.stun, 5); }); }, 50); });
+    await espera(g, () => enemies.length > 0, 'o inimigo não chegou'); await g.evaluate(() => { S.lvl = 30; hero.position.set(0, 0, -60); hero.rotation.y = Math.PI; }); await espera(h, () => { const f = Object.values(coFig)[0]; return f && Math.hypot(f.m.position.x, f.m.position.z + 60) < 1; }, 'o amigo não chegou ao lugar');
+    await g.evaluate(() => { sta = 100; COMBATE.vendaval.seg.tecla = COMBATE.vendaval.seg.quer = true; }); await espera(h, () => Object.values(coFig)[0].bl == 2 && Object.keys(COMBATE.vendaval.desenha).length == 1, 'o anfitrião não vê o Vendaval'); await espera(h, () => enemies[0].hp < 1e7, 'o dano do Vendaval não chegou ao anfitrião');
+    await g.evaluate(() => { COMBATE.vendaval.seg.tecla = false; }); await espera(h, () => !Object.keys(COMBATE.vendaval.desenha).length && Object.values(coFig)[0].bl != 2, 'o anfitrião continua vendo o Vendaval');
+    await h.evaluate(() => { enemies[0].m.position.set(0, 0, -66); window.alto = 0; const a = update; update = dt => { a(dt); const f = Object.values(coFig)[0]; if (f) alto = Math.max(alto, f.m.position.y); }; window.hp0 = enemies[0].hp; }); await g.waitForTimeout(600); await g.evaluate(() => { cds[7] = 0; mana = 999; hero.rotation.y = Math.PI; cast(7); });
+    await espera(h, () => alto > 1, 'o anfitrião não vê o voo do dragão'); await espera(h, () => enemies[0].hp < hp0, 'a explosão do dragão não chegou ao anfitrião'); await espera(h, () => Object.values(coFig)[0].m.position.y == 0, 'o amigo ficou no ar');
+  },
+
   // Vence a wave 1, ganha ouro, salva, recarrega a página e continua
   async progresso({ pagina }) {
     const p = await pagina();
@@ -274,6 +323,23 @@ const TESTES = {
     const p = await pagina(() => { if (!localStorage.getItem('vigilia_saves')) localStorage.setItem('vigilia1', JSON.stringify({ cls: 'mago', lvl: 7, xp: 10, gold: 555, wave: 34, core: 900, b: [{ t: 'muro', x: 4, z: 4, l: 1 }] })); });
     const r = await p.evaluate(() => { const v = saves[0]; load(JSON.parse(JSON.stringify(v))); for (let i = 0; i < 30; i++) update(.033); return { lvl: S.lvl, gold: S.gold, wave: S.wave, antiga: localStorage.getItem('vigilia1'), camp: Object.keys(S.camp.d) + '|' + S.camp.evo }; });
     confere(r.lvl == 7 && r.gold == 555 && r.wave == 34 && r.antiga === null && r.camp == '1,3|2', 'migração errada: ' + JSON.stringify(r));
+    // save de Shinobi (classe aposentada) abre como Ninja, uma vez só, sem perder nada; o original fica guardado
+    const velho = { cls: 'shinobi', id: 77, lvl: 34, xp: 77, gold: 4321, wave: 41, core: 900, base: 3, cab: 2, forj: 2, rar3: 1, rar4: 1, vila: 1, est7: 1, mat: { ferro: 9 }, def: { muro: 2 }, b: [{ t: 'muro', x: 4, z: 4, l: 1 }], eq: {}, up: {}, runes: {}, perks: [], rn: { fogo: 3 }, tal: { m0: 3, c0: 1, r0_0: 2, duplo: 1 }, asc: 1, ascCls: 'shinobi',
+      gear: { arma: { id: 'shinobi_a03', name: 'Pergaminho de Chamas III', slot: 'arma', cls: 'shinobi', r: 2, req: 3, nv: 8, price: 1330, up: 4, col: 16734746, st: { mag: .385, fire: .9, critd: .078 }, el: 0, og: 'i|orc|7' }, amuleto: { id: 'u_fenix', uid: 'fenix', name: 'Fênix', slot: 'amuleto', cls: 'shinobi', r: 7, req: 8, nv: 20, up: 3, st: { mag: .3, int: .2 } } },
+      bag: [{ id: 'shinobi_elmo4', name: 'Capuz da Vila Secreta IV', slot: 'elmo', cls: 'shinobi', r: 3, req: 4, nv: 13, price: 1570, up: 2, col: 11824127, st: { hp: .252, mag: .088, int: .048, mreg: .48 } }, { name: 'Pergaminho Velho', slot: 'arma', r: 1, up: 1, cls: 'shinobi', st: { mag: .1, hp: .05 } }] };
+    const q = await pagina(`if (!sessionStorage.feito) { sessionStorage.feito = 1; const v = ${JSON.stringify(velho)}; localStorage.setItem('vigilia_saves', JSON.stringify([v, { ...v, id: 78, coop: 1, gold: 5 }, { cls: 'mago', id: 79, lvl: 3, xp: 0, gold: 9, wave: 2, b: [] }])); localStorage.setItem('vigilia_conv', JSON.stringify({ 'abcd:shinobi': { ...v, id: 80, gold: 11, sala: 'abcd' }, 'wxyz:shinobi': { ...v, id: 81, gold: 12, sala: 'wxyz' }, 'wxyz:ninja': { cls: 'ninja', lvl: 9, gold: 13, wave: 4, sala: 'wxyz' } })); }`);
+    const le = () => q.evaluate(() => { const avisos = [], m = msg; msg = (t, ...r) => { if (/Shinobi/.test(t)) avisos.push(t); m(t, ...r); }; const ruins = [], diz = (ok, t) => ok || ruins.push(t);
+      for (const t of ['Jogar individual', 'Modo Coop', 'Continuar']) { menu(); const b = [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t)); if (b) b.click(); diz(!$('menu').innerText.includes('undefined'), t + ': menu quebrado'); }
+      menu(); const v = saves.find(s => s.id == 77); load(JSON.parse(JSON.stringify(v))); for (let i = 0; i < 30; i++) update(.033);
+      const a = S.gear.arma, e = S.bag.find(i => i.slot == 'elmo'), nin = ARSENAL.catalogo('ninja');
+      diz(S.cls == 'ninja' && S.lvl == 34 && S.xp == 77 && S.gold == 4321 && S.wave == 41 && S.base == 3 && S.mat.ferro == 9 && S.def.muro == 2, 'progresso perdido: ' + [S.cls, S.lvl, S.xp, S.gold, S.wave, S.base, S.mat.ferro, S.def.muro]); diz(!Object.keys(S.tal).some(k => S.tal[k]) && S.asc == null, 'talentos não voltaram'); diz(JSON.stringify(S.rn) == JSON.stringify({ fogo: 3 }), 'runas mudaram: ' + JSON.stringify(S.rn));
+      diz(a.id == 'ninja_a03' && a.up == 4 && a.r == 2 && a.og == 'i|orc|7' && a.cls == 'ninja' && a.name == nin.find(i => i.id == 'ninja_a03').name && a.st.fis && !a.st.mag, 'arma: ' + JSON.stringify(a)); diz(e.id == 'ninja_elmo4' && e.up == 2 && e.r == 3 && !e.st.mag, 'elmo: ' + JSON.stringify(e));
+      diz(S.gear.amuleto.uid == 'fenix' && S.gear.amuleto.up == 3 && S.gear.amuleto.st.fis == .3 && S.gear.amuleto.st.forca == .2, 'Único: ' + JSON.stringify(S.gear.amuleto)); diz(S.bag.some(i => i.up == 1 && i.st.fis > 0 && !i.st.mag && i.st.hp == .05), 'item antigo perdido: ' + JSON.stringify(S.bag)); diz(S.bag.length == 2, 'mochila mudou de tamanho');
+      diz(saves.length == 3 && saves.every(s => CLASSES[s.cls]) && saves.find(s => s.id == 78).coop, 'lista de saves'); const o = lidos(); diz(o['abcd:ninja'].gold == 11 && o['wxyz:ninja'].gold == 13 && o['wxyz:ninja2'].gold == 12, 'personagens de convidado: ' + Object.keys(o));
+      const g = JSON.parse(localStorage.vigilia_shinobi); diz(g.s77.cls == 'shinobi' && g.s77.tal.m0 == 3 && g.s77.gear.arma.id == 'shinobi_a03' && g['cwxyz:shinobi'].gold == 12, 'o original não foi guardado'); menu(); msg = m; return { ruins, avisos, save: JSON.stringify(saves.find(s => s.id == 77).gear) }; });
+    const v1 = await le(); confere(!v1.ruins.length, 'Shinobi: ' + v1.ruins.join('; ')); await q.evaluate(() => load(JSON.parse(JSON.stringify(saves.find(s => s.id == 77))))); await q.waitForTimeout(900);
+    await q.reload(); await q.waitForFunction(() => typeof coRota == 'function' && $('menu').innerText); const v2 = await le(); confere(!v2.ruins.length, 'Shinobi, segunda abertura: ' + v2.ruins.join('; ')); confere(v1.save == v2.save, 'os itens mudaram na segunda abertura');
+    confere(await q.evaluate(() => !saves.some(s => s.id == 77 && s.avisoN)), 'o aviso repetiria');
   },
 
   // Oito raridades: save de antes do Legado mantém Mítico e Único, a Base máxima continua máxima, e nada muda na segunda abertura
@@ -618,7 +684,7 @@ const TESTES = {
       const onde = `${w}x${h}: `; await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { render3d = () => {}; filtroM = 'Todos'; detail('guerreiro'); }); await p.waitForTimeout(120);
       for (const aba of ['Todos', 'Físicos', 'Mágicos', 'De perto', 'De longe']) {
         await p.evaluate(a => [...document.querySelectorAll('.filt button')].find(b => b.textContent == a).click(), aba); await p.waitForTimeout(60);
-        const a = await fita(), vistos = new Set(await visiveis()); if (aba == 'Todos') confere(a.n == 20 && !a.seta[0] && a.seta[1], onde + 'a seta não avisa que há mais heróis');
+        const a = await fita(), vistos = new Set(await visiveis()); if (aba == 'Todos') confere(a.n == 19 && !a.seta[0] && a.seta[1], onde + 'a seta não avisa que há mais heróis');
         for (let i = 0; i < 8 && vistos.size < a.n; i++) { await arrasta('.fita', -260, 0); for (const n of await visiveis()) vistos.add(n); }
         const b = await fita(); confere(vistos.size == a.n, `${onde}em ${aba} só deu para ver ${vistos.size} de ${a.n} heróis arrastando`); confere(b.h == a.h, onde + 'arrastar escolheu ' + b.h); if (aba == 'Todos') confere(b.l > 50 && b.seta[0] && !b.seta[1], onde + 'setas no fim da fileira');
       }
@@ -675,9 +741,9 @@ const TESTES = {
       render3d = () => {}; loop = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t), m = $('menu'), bt = (t, r = m) => [...r.querySelectorAll('button')].find(b => b.textContent.includes(t)), some = id => getComputedStyle($(id)).display == 'none';
       diz(bt('Jogar individual') && bt('Modo Coop') && !bt('Continuar'), 'tela inicial'); diz(some('acts') && some('top') && some('hud'), 'controles do jogo aparecem no menu');
       bt('Configurações').click(); bt('Geral', inv).click(); diz(!bt('Salvar o jogo', inv) && !bt('Sair para', inv), 'salvar sem jogo'); bt('Gráfico', inv).click(); inv.querySelector('.gchave').click(); diz(!TETO.auto, 'chave dos gráficos'); inv.querySelector('.gchave').click(); bt('Fechar', inv).click();
-      bt('Jogar individual').click(); diz(m.querySelectorAll('.ht').length == 20, 'lista de heróis');
+      bt('Jogar individual').click(); diz(m.querySelectorAll('.ht').length == 19, 'lista de heróis');
       for (const k in CLASSES) { bt(CLASSES[k].n, m.querySelector('.fita')).click(); const t = m.querySelector('.fich').textContent; if (!t.includes(CLASSES[k].n) || /undefined|NaN|null/.test(t) || m.querySelectorAll('.habs img').length != 10) ruins.push('ficha de ' + k); m.querySelectorAll('.habs button')[9].click(); diz(m.querySelector('.dh').textContent.includes(SK[k][9][0]), 'habilidade de ' + k); while (PALCO.fila.length) PALCO.passo(.03); diz(PALCO.l.length == 1, 'palco de ' + k); }
-      const fl = t => { bt(t, m.querySelector('.filt')).click(); return m.querySelectorAll('.ht:not([hidden])').length; }; diz(fl('Físicos') + fl('Mágicos') == 20 && fl('De perto') + fl('De longe') == 20 && fl('Todos') == 20, 'filtros');
+      const fl = t => { bt(t, m.querySelector('.filt')).click(); return m.querySelectorAll('.ht:not([hidden])').length; }; diz(fl('Físicos') + fl('Mágicos') == 19 && fl('De perto') + fl('De longe') == 19 && fl('Todos') == 19, 'filtros');
       const n0 = scene.children.length; bt('Mítico').click(); while (PALCO.fila.length) PALCO.passo(.03); diz(scene.children.length == n0, 'trocar o equipamento deixou sobra'); diz(!S, 'olhar os heróis mexeu no jogo');
       bt('Mago', m.querySelector('.fita')).click(); bt('Jogar com Mago').click(); diz(playing && S.cls == 'mago' && m.hidden && !PALCO.on && !PALCO.l.length, 'começar'); S.wave = 7; S.lvl = 5; store(); menu(); diz(bt('Continuar') && bt('Continuar').textContent.includes('Mago'), 'continuar'); diz(!playing && !hero.visible, 'herói do jogo no palco'); bt('Continuar').click(); diz(S.wave == 7 && hero.visible && !PALCO.on, 'continuar carregou outro');
       menu(); bt('Jogar individual').click(); diz(m.querySelectorAll('.save').length == 1, 'salvamentos'); bt('🗑️').click(); diz(saves.length == 1, 'apagou sem confirmar'); bt('Apagar?').click(); diz(saves.length == 0 && !m.querySelector('.save'), 'apagar');
@@ -772,14 +838,14 @@ const TESTES = {
       window.conjura = () => { SK[S.cls].forEach((k, i) => { if (/summon|clone/.test(k[4].v)) { mana = 999; cds[i] = 0; cast(i, hero.position.clone()); } }); };
     });
     const r = await h.evaluate(() => { const ruins = [], diz = (ok, t) => ok || ruins.push(t), roda = n => { for (let i = 0; i < n; i++) { hp = maxHp(); update(.033); } };
-      for (const c of ['ninja', 'shinobi']) { load(fresh(c)); S.lvl = 30; equipa(1); buildHero(); roda(3); const meus = () => [...allies, ...coClones()].map(a => a.m);
+      for (const c of ['ninja']) { load(fresh(c)); S.lvl = 30; equipa(1); buildHero(); roda(3); const meus = () => [...allies, ...coClones()].map(a => a.m);
         conjura(); roda(5); const igual = t => { const m = meus(), eu = cara3(hero); diz(m.length, c + ': sem clones'); diz(m.every(x => x.parent == scene && cara3(x) == eu), `${c}: clone diferente ${t}`); }; igual('com armadura Comum');
         const bonecos = () => scene.children.filter(o => o.userData.limbs).length, quantos = meus().length, cena = bonecos(); equipa(5); roda(30); igual('depois de trocar o equipamento'); S.gear = {}; changed(); roda(30); igual('sem equipamento'); diz(meus().length == quantos && bonecos() == cena, c + ': trocar de roupa deixou boneco sobrando'); }
       return ruins; });
     confere(!r.length, r.join('; '));
     for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); }
     await h.evaluate(() => coStart('h', 'clones', coData('mago'))); await espera(h, () => playing && S.coop, null, 'a sala não abriu');
-    for (const [c, tipos] of [['ninja', [2]], ['shinobi', [2]], ['necromante', [0, 1, 31]], ['druida', [10]], ['invocador', [0, 10, 21, 31, 40]], ['engenheiro', [21, 50]]]) {
+    for (const [c, tipos] of [['ninja', [2]], ['necromante', [0, 1, 31]], ['druida', [10]], ['invocador', [0, 10, 21, 31, 40]], ['engenheiro', [21, 50]]]) {
       await g.evaluate(c => { const d = coData(c); d.lvl = 30; coStart('g', 'clones', d); }, c); await espera(g, () => coAceito && structs.length > 0, null, c + ': não entrou'); await g.evaluate(() => { S.lvl = 30; S.core = 1e9; equipa(4); buildHero(); conjura(); });
       await espera(h, c => { const f = Object.values(coFig)[0]; return f && f.c == c && f.al && f.al.length && f.sig.includes('|30|'); }, c, c + ': o amigo não vê as invocações');
       await espera(h, () => { const f = Object.values(coFig)[0]; return f.al.every(a => a.userData.tipo != 2 || a.userData.sig == f.sig); }, null, c + ': o clone não acompanhou a roupa');
@@ -810,7 +876,7 @@ const TESTES = {
         if (espera !== null && Math.abs(f - espera) > .06 * espera + .05) ruins.push(`${c} ${nome}: causou ${f.toFixed(2)} e devia ${espera}`);
         if (COMBATE.acoes.some(a => a.dur < 8)) ruins.push(`${c} ${nome}: ação sem fim`); if (hero.position.y || !hero.visible) ruins.push(`${c} ${nome}: herói fora do lugar`);
       }
-      for (const c in CLASSES) { const m = CLASSES[c].atk == 'melee'; prepara(c, m ? 1.8 : 4); fixo = enemies[0].m.position.clone(); const P = power(), n = m ? 5 : 6; for (let k = 0; k < n; k++) { atkCd = 0; combo = 0; attack(); anda(20); } const f = (1e9 - enemies[0].hp) / P, q = m ? 6.2 : 6; if (Math.abs(f - q) > .1) ruins.push(`${c}: combo básico causou ${f.toFixed(2)} e devia ${q}`); }
+      for (const c in CLASSES) { const m = CLASSES[c].atk == 'melee'; prepara(c, m ? 1.8 : 4); fixo = enemies[0].m.position.clone(); const P = power(), n = /melee|chi/.test(CLASSES[c].atk) ? 5 : 6; for (let k = 0; k < n; k++) { atkCd = 0; combo = 0; attack(); anda(20); } const f = (1e9 - enemies[0].hp) / P, q = m ? 6.2 : 6; if (Math.abs(f - q) > .1) ruins.push(`${c}: combo básico causou ${f.toFixed(2)} e devia ${q}`); }
       fixo = null;
       // fila: pedir pouco antes da recarga acabar executa assim que puder; cedo demais, não
       prepara('guerreiro', 2); cds[0] = .3; skill(0); anda(15); if (!(cds[0] > 1)) ruins.push('fila não executou'); cds[0] = 3; skill(0); if (COMBATE.fila) ruins.push('fila guardou pedido cedo demais');
