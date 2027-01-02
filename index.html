@@ -3747,9 +3747,9 @@ function golpe(g){golpeLocal(g);if(coRole=='h'){const n=(v,c=100)=>Math.round((v
 const danoDe=e=>e.t.dmg*forcaInim(e);
 // ---------- curva de dificuldade: [na wave 1, quanto sobe por wave, teto] ----------
 // os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
-const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],forcaC:[.48,.095,6],heroi:[.9,.052,3.2],nucleo:.07,
+const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],forcaC:[.48,.095,6],heroi:[.9,.055,3.35],nucleo:.07,
  // tropa comum: quantos por base, vida e força. sala: o que cada amigo a mais soma
- tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.18,.08],ritmo:[.35,.2],reforco:2},
+ tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2},
  // um golpe só: o que passa desta parte da vida do herói dói menos (protege as classes frágeis nas waves altas, sem mudar nada para quem aguenta)
  golpe:[.32,.6],
  // invocações: vida em partes da vida do dono e quanto do golpe elas sentem
