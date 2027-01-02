@@ -4,6 +4,7 @@ RPG de ação em terceira pessoa com defesa de vila. Roda no navegador (celular 
 
 - **Engine**: Three.js r128, embutido no `index.html`. Não é Unity, Unreal nem Godot.
 - **Linguagem**: JavaScript puro, com HTML e CSS. Sem TypeScript, sem npm, sem etapa de build.
+- **Áudio**: MP3 em `audio/`, tocados pelo bloco `SOM`; feitos em `ferramentas/audio` (Python, fora do jogo).
 - **Coop**: PeerJS (WebRTC), até 6 jogadores, com o host simulando a partida.
 - **Idioma**: textos do jogo, comentários e respostas em português do Brasil.
 
@@ -24,7 +25,7 @@ Leia `docs/arquitetura.md` antes de mexer em qualquer sistema. Problemas conheci
 ```
 node tests/verifica.js            # 1 s, sem dependências: sintaxe, bibliotecas, saves, agentes
 node tests/jogo.js                # cerca de 2 min, precisa do Playwright
-node tests/jogo.js classes coop   # só alguns: abre recursos chefes estradas campanha waves unicos renasce campanhacoop classes progresso chefe saveantigo raridades estruturas muralhas muralhascoop catalogo drop unicoschefe dropcoop materiais ferreiro lojascoop runas runascoop aparencia inventario menu otimizacao coop efeitos invocacoes combate arte dificuldade graficos graficoscoop celular clones
+node tests/jogo.js classes coop   # só alguns: abre recursos chefes estradas campanha waves unicos renasce campanhacoop classes progresso chefe saveantigo raridades estruturas muralhas muralhascoop catalogo drop unicoschefe dropcoop materiais ferreiro lojascoop runas runascoop aparencia inventario menu otimizacao coop efeitos invocacoes combate arte dificuldade graficos graficoscoop celular clones som somcoop
 ```
 
 `tests/base.json` é a fotografia de classes, habilidades, inimigos e números. Só regrave com `--atualiza-base` quando a mudança de balanceamento foi pedida, e mostre a diferença ao usuário.

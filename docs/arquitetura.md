@@ -54,7 +54,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `torso` | `anim`, `mergeFig` |
 | Visual | `MAT`, `STEEL`, `TX`, `ARCO` | `part`, `mesh`, `artTex`, `pop`, `ring`, `trail`, `burst`, `emit` |
 | Qualidade | `high`, `low`, `nivelG` (0 a 4), `fraco` | `render3d`, `degrau`, `coLeve`, `onScreen` |
-| Som | `SFX` (sintetizado, sem arquivos) | `snd` |
+| Som | bloco `SOM` no fim do `index.html`, arquivos em `audio/`; `SFX` (sintetizado) é a reserva | `snd`, `SOM` |
 
 `strike` é o golpe do herói (crítico, resistência, efeitos). `hit` é o dano puro, usado também por torres e veneno: quem aplica recompensa por morte é `hit`.
 
@@ -118,6 +118,16 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
 - **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
 - Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
+
+## Áudio
+
+- **Arquivos**: um MP3 por grupo (`classes/<classe>/habilidade0..9` e `ataque`, `inimigos/<povo>/<id>`, `combate/`, `interface/`, `ambiente/`, `musica/`), cada um com vários trechos. `audio/manifesto.json` diz onde cada trecho começa e quanto dura, a versão do arquivo (`?v=`), o material de cada inimigo e as músicas. São feitos em `ferramentas/audio` (veja o `LEIAME.md` de lá).
+- **`snd(k, vol, pos)`**: porta de sempre. `k` pode ser `'nome:reserva'`: toca o gravado e, se ele ainda não carregou, o sintetizado. `pos` dá distância e lado.
+- **`SOM`**: canais geral, música, efeitos, ambiente e interface, compressor e limitador no fim, no máximo 32 vozes (16 no modo leve) com prioridade, intervalo mínimo por som e variação de tom. Carrega só depois do primeiro toque, três arquivos por vez, e descarta o mais antigo acima de 110 MB (45 MB no leve).
+- **Habilidades**: `SOM.inicia(C)` toca o preparo; o primeiro `C.som` é a ativação, os seguintes o corpo; `estoura` e cada acerto tocam o impacto; 0,45 s depois do último, a dissipação. Vale para o herói e para os amigos.
+- **Inimigos, vida, recursos e menus**: `vigia()` olha o estado a cada 80 ms e percebe o que mudou. Por isso funciona igual para o convidado, sem nada novo na rede.
+- **Música**: `situacao()` escolhe a faixa; `vinheta()` toca vitória, derrota e narrativa por cima da regra.
+- Volumes em `vigilia_som`, só deste aparelho. `sw.js` guarda os MP3 no cache `vigilia-sons` e joga fora a versão antiga.
 
 ## RPG: itens, lojas, materiais e runas
 

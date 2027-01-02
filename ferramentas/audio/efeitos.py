@@ -784,7 +784,8 @@ if __name__ == '__main__':
             M['efeitos'][n] = pos
             erros += av
     M['efeitos'] = {k: M['efeitos'][k] for k in sorted(M['efeitos']) if k in GRUPOS}
-    json.dump(M, open(arq, 'w'), ensure_ascii=False, separators=(',', ':'))
+    from manifesto import fecha
+    fecha(M)
     print(len(nomes), 'grupos;', sum(len(v) for v in M['efeitos'].values()), 'trechos;', f"{sum(v[1] for g in M['efeitos'].values() for v in g.values()):.0f} s")
     for e in erros:
         print('AVISO', e)

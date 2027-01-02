@@ -8,7 +8,7 @@ catch (e) { console.error('Playwright não encontrado. Rode: npm i --no-save pla
 const raiz = path.join(__dirname, '..'), BASE = path.join(__dirname, 'base.json');
 const args = process.argv.slice(2), atualiza = args.includes('--atualiza-base'), filtro = args.filter(a => !a.startsWith('--'));
 const confere = (ok, texto) => { if (!ok) throw new Error(texto); };
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 
 // Substitui só o transporte (servidor do PeerJS): o protocolo do coop testado é o do próprio jogo.
 function peerLocal() {
@@ -840,6 +840,56 @@ const TESTES = {
     await h.evaluate(() => { S.lvl = 20; mana = 999; cast(SK[S.cls].findIndex(k => k[4].v == 'summon')); }); await g.waitForFunction(() => Object.values(coFig)[0].al.length > 0, null, { timeout: 8000 });
     confere(await g.evaluate(() => Object.values(coFig)[0].al.every(a => !a.visible) && !projs.length), 'invocação do amigo apareceu mesmo oculta'); confere(await h.evaluate(() => allies.length > 0 && allies.every(a => a.m.visible)), 'a invocação sumiu para o dono');
     await g.evaluate(() => { menu(); coStart('g', 'graf', coData('mago')); }); await junta(); confere(await g.evaluate(() => GRAF.trop === 0 && GRAF.sombra == 512 && sun.castShadow), 'reconectar perdeu os gráficos');
+  },
+
+  // Áudio: carrega de verdade, cada ação dispara o som certo na hora certa, e a música acompanha a situação
+  async som({ pagina }) {
+    const p = await pagina(() => { window.ruins = []; const a = console.warn; console.warn = (...x) => { ruins.push(x.join(' ')); a(...x); }; });
+    await p.mouse.click(5, 5); await p.waitForFunction(() => SOM.pronto && SOM.cache.get('interface/geral')?.b && SOM.musica == 'tema', null, { timeout: 30000 });
+    const faltam = await p.evaluate(() => [...Object.keys(ENEMY).filter(k => !Object.keys(SOM.manifesto.efeitos).some(g => g.startsWith('inimigos/') && g.endsWith('/' + k))), ...Object.keys(HAB).filter(h => !SOM.manifesto.efeitos['inimigos/golpes_aviso'][h]),
+      ...Object.keys(CLASSES).filter(c => !SOM.manifesto.efeitos[`classes/${c}/ataque`])]);
+    confere(!faltam.length, 'sem som: ' + faltam); confere(Math.abs(await p.evaluate(() => SOM.ajuste)) < .12, 'atraso do MP3 fora do esperado');
+    for (const cls of process.env.CLASSES ? process.env.CLASSES.split(' ') : ['guerreiro', 'mago', 'engenheiro']) {
+      await p.evaluate(c => { load(fresh(c)); S.lvl = 30; hp = maxHp(); for (const k in SL) { } S.camp && (S.wave = 1); }, cls);
+      await p.waitForFunction(c => Array.from({ length: 10 }, (_, i) => SOM.cache.get(`classes/${c}/habilidade${i}`)?.b).every(Boolean) && SOM.cache.get(`classes/${c}/ataque`)?.b && SOM.cache.get('combate/geral')?.b, cls, { timeout: 40000 });
+      const r = await p.evaluate(async c => {
+        const ruim = []; enemies.length = 0; queue.unshift('ogro@1'); spawn(); const e = enemies[0]; e.hp = e.max = 1e9;
+        for (let i = 0; i < 10; i++) {
+          cds = cds.map(() => 0); mana = 9999; paused = false; dead = 0; hp = maxHp(); hero.position.set(0, 0, -6); e.m.position.set(0, 0, -8); const n = SOM.log.length ? SOM.log[SOM.log.length - 1][0] : 0, t0 = Math.floor(performance.now());
+          const q = SK[c][i][4]; S.lvl = 60; cast(i, q.aim ? new THREE.Vector3(0, 0, -8) : undefined); if (cds[i] <= 0) { ruim.push(`${c} ${i}: não conjurou`); continue; }
+          const g = `classes/${c}/habilidade${i}`, meus = () => SOM.log.filter(x => x[0] >= t0 && x[1] == g);
+          while (performance.now() - t0 < 4000 && !(meus().some(x => x[2] == 'f') && performance.now() - t0 > 500)) await new Promise(k => setTimeout(k, 60));
+          const l = meus(), f = l.map(x => x[2]); if (f[0] != 'p' || !f.includes('a')) ruim.push(`${c} ${i}: fases ${f}`);
+          const ini = l.find(x => x[2] == 'a'); if (ini && ini[0] - t0 > 900) ruim.push(`${c} ${i}: ativação atrasou ${ini[0] - t0 | 0} ms`);
+          if (q.k > 0 && !q.v && !f.some(x => x[0] == 'i')) ruim.push(`${c} ${i} (${SK[c][i][0]}): sem impacto, ${f}`);
+        }
+        hero.position.set(0, 0, -6); e.m.position.set(0, 0, -7.5); await new Promise(k => setTimeout(k, 300)); hero.position.set(0, 0, -6); e.m.position.set(0, 0, -7.5); const t1 = Math.floor(performance.now()); atkCd = 0; attack(); let l = []; while (performance.now() - t1 < 6000 && !l.some(x => /carne/.test(x))) { await new Promise(k => setTimeout(k, 60)); l = SOM.log.filter(x => x[0] >= t1 && x[1] == `classes/${c}/ataque`).map(x => x[2]); }
+        if (!l.some(x => x[0] == 'g') || !l.some(x => /carne|osso|pedra|metal|alma/.test(x))) ruim.push(`${c}: ataque básico tocou ${l}`);
+        enemies.forEach(e => scene.remove(e.m)); enemies.length = 0; return ruim;
+      }, cls);
+      confere(!r.length, r.join(' | '));
+    }
+    // música por situação, vozes limitadas com a tela cheia de inimigos, volumes e desligar
+    const s = await p.evaluate(async () => {
+      const o = {}; load(fresh('guerreiro')); o.vila = SOM.situacao(); hero.position.set(0, 0, -40); hero.position.z = -50; o.campo = SOM.situacao(); const b = MAPA.bases[2]; hero.position.set(b.x, 0, b.z); o.base = SOM.situacao(); hero.position.set(0, 0, -30);
+      running = true; queue.unshift('u3a@3'); spawn(); o.luta = SOM.situacao(); queue.unshift('c_m5_1@1'); spawn(); o.chefe = SOM.situacao();
+      for (let i = 0; i < 45; i++) { queue.unshift('ogro@1'); spawn(); } let m = 0; for (let i = 0; i < 20; i++) { enemies.forEach(e => { e.m.position.set(Math.random() * 20 - 10, 0, -30 + Math.random() * 20 - 10); SOM.acerto(e, 1); }); SOM.toca('combate/geral', 'explosao', {}); m = Math.max(m, SOM.vozes.length); await new Promise(k => setTimeout(k, 40)); }
+      o.vozes = m; enemies.forEach(e => scene.remove(e.m)); enemies.length = 0; queue = []; running = false; config(); o.abas = [...inv.querySelectorAll('.gabas button')].map(b => b.textContent).join(); configSom(); const r = inv.querySelectorAll('input[type=range]'); o.barras = r.length; r[1].value = 20; r[1].oninput(); r[1].onchange(); o.salvo = JSON.parse(localStorage.vigilia_som).musica;
+      mute = true; const n = SOM.log.length; SOM.snd('boom'); snd('boom'); o.mudo = SOM.log.length == n; mute = false; o.ruins = ruins.filter(x => /áudio|som/.test(x)); o.falhas = [...SOM.falhas]; return o;
+    });
+    confere(s.vila == 'vila' && s.campo == 'campo' && s.base == 'base_brasa' && s.luta == 'combate_mortos' && s.chefe == 'chefe', 'música errada: ' + JSON.stringify(s)); confere(s.vozes <= 32, 'vozes demais: ' + s.vozes);
+    confere(/Som/.test(s.abas) && s.barras == 5 && s.salvo == .2 && s.mudo && !s.ruins.length && !s.falhas.length, 'aba Som: ' + JSON.stringify(s));
+  },
+
+  // Coop: cada um ouve o amigo, com posição, e o convidado ouve chefes e ataques que só o host decide
+  async somcoop({ pagina }) {
+    const h = await pagina(), g = await pagina(); for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; unlock(); SOM.liga(); }); }
+    await g.evaluate(() => { coStart('g', 'somk', coData('mago')); }); await h.evaluate(() => { coStart('h', 'somk', coData('guerreiro')); }); await g.waitForFunction(() => coAceito && Object.keys(coFig).length == 1, null, { timeout: 15000 });
+    await h.evaluate(() => { const c = cast; S.lvl = 60; mana = 999; c(0); }); await g.waitForFunction(() => SOM.cache.get('inimigos/golpes_chao')?.b && SOM.cache.get('classes/guerreiro/habilidade0')?.b && SOM.cache.get('classes/guerreiro/ataque')?.b, null, { timeout: 40000 });
+    await h.evaluate(() => { cds = cds.map(() => 0); mana = 999; cast(0); atkCd = 0; attack(); golpe({ k: 'circulo', x: 0, z: 0, r: 3, t: .7, d: 1 }); queue.unshift('ogro@1'); spawn(); enemies[0].m.position.set(2, 0, -2); enemies[0].hp = enemies[0].max = 1e6; });
+    await g.waitForFunction(() => { const l = SOM.log.map(x => x[1]); return l.includes('classes/guerreiro/habilidade0') && l.includes('classes/guerreiro/ataque') && l.includes('inimigos/golpes_chao'); }, null, { timeout: 15000 }).catch(async () => { throw new Error('convidado não ouviu o host: ' + await g.evaluate(() => JSON.stringify(SOM.log.slice(-20)))); });
+    await g.waitForFunction(() => enemies.length && SOM.cache.get('inimigos/monstros/ogro')?.b, null, { timeout: 20000 }); await h.evaluate(() => hit(enemies[0], 1e9));
+    await g.waitForFunction(() => SOM.log.some(x => x[1] == 'inimigos/monstros/ogro' && x[2] == 'morte'), null, { timeout: 8000 }).catch(() => { throw new Error('convidado não ouviu a morte do inimigo'); });
   },
 
   async celular({ pagina }) {

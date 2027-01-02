@@ -554,5 +554,6 @@ if __name__ == '__main__':
     M = json.load(open(arq)) if os.path.exists(arq) else {}
     M.setdefault('musicas', {}).update(r)
     M['musicas'] = {k: M['musicas'][k] for k in FAIXAS if k in M['musicas']}
-    json.dump(M, open(arq, 'w'), ensure_ascii=False, separators=(',', ':'))
+    from manifesto import fecha
+    fecha(M)
     print(', '.join(f"{n} {m['dur']:.0f} s" for n, m in r))

@@ -41,7 +41,24 @@ for (const f of ['manifest.json', 'manifest.webmanifest'])
   try { for (const i of JSON.parse(le(f)).icons) confere(fs.existsSync(path.join(raiz, i.src)), `${f}: falta ${i.src}`); }
   catch (e) { erros.push(`${f}: ${e.message}`); }
 
-// 6. Equipe de agentes
+// 6. Áudio: todo arquivo do manifesto existe, tem conteúdo e a versão certa; nada sobra na pasta
+try {
+  const M = JSON.parse(le('audio/manifesto.json')), tem = new Set(), A = 'audio';
+  const espera = { ...Object.fromEntries(Object.keys(M.efeitos).map(k => [k, k + '.mp3'])), ...Object.fromEntries(Object.entries(M.musicas).map(([k, m]) => [k, m.arq])) };
+  for (const k in espera) {
+    const f = path.join(raiz, A, espera[k]); tem.add(espera[k]);
+    if (!fs.existsSync(f)) { erros.push('áudio ausente: ' + espera[k]); continue; }
+    confere(crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 8) == M.versao[k], `áudio mudou sem atualizar o manifesto: ${espera[k]} (rode ferramentas/audio/manifesto.py)`);
+  }
+  for (const k in M.efeitos) for (const n in M.efeitos[k]) { const [i, d] = M.efeitos[k][n]; confere(i >= 0 && d > .05 && d < 60, `trecho inválido: ${k}/${n}`); }
+  const classes = [...new Set(Object.keys(M.efeitos).filter(k => k.startsWith('classes/')).map(k => k.split('/')[1]))];
+  confere(classes.length == 20, `áudio cobre ${classes.length} classes, e não 20`);
+  for (const c of classes) { confere(M.efeitos[`classes/${c}/ataque`], `sem som de ataque: ${c}`); for (let i = 0; i < 10; i++) { const h = M.efeitos[`classes/${c}/habilidade${i}`]; confere(h && ['p', 'a', 'f'].every(x => h[x]), `habilidade sem preparo, ativação ou fim: ${c} ${i}`); } }
+  const anda = d => { for (const e of fs.readdirSync(path.join(raiz, A, d), { withFileTypes: true })) { const f = d ? d + '/' + e.name : e.name; if (e.isDirectory()) anda(f); else if (/\.mp3$/.test(f)) confere(tem.has(f), 'áudio sem uso: ' + f); } };
+  anda('');
+} catch (e) { erros.push('audio/manifesto.json: ' + e.message); }
+
+// 7. Equipe de agentes
 const EQUIPE = ['game-director', 'gameplay-programmer', 'combat-designer', 'ai-engineer', 'animation-specialist', 'level-designer',
   'multiplayer-engineer', 'character-designer', 'technical-artist', 'performance-engineer', 'qa-tester'];
 for (const a of EQUIPE) {
