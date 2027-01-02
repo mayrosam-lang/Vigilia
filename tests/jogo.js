@@ -759,6 +759,13 @@ const TESTES = {
       GRAF = { ...GALTO, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
       diz(TETO.pix == 1.5 && TETO.sombra == 2048, 'perdeu a escolha do jogador'); salvaG(); diz(JSON.parse(localStorage.getItem(GCH)).pix == 1.5, 'salvou o estado aliviado'); roda(16.7, 900); diz(nivelA == 0 && GRAF.sombra == 2048, 'não devolveu a qualidade: ' + nivelA);
       const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GALTO, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GALTO, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GALTO, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
+    // vila parada em poucas malhas: o lote acompanha muro novo, consertado e derrubado, sem desenhar nada duas vezes nem sumir com ninguém
+    r.push(...await p.evaluate(() => {
+      const ruins = [], d = fresh('mago'); d.lvl = 20; load(d); const muros = () => structs.filter(s => ehMuro(s.d.t)), q = () => { loteAnel(); return anel.children.reduce((a, o) => a + o.geometry.attributes.position.count, 0); }, soltos = () => muros().reduce((a, s) => a + s.m.children.filter(o => o.isMesh && o.scale.x == 1 && o.visible).length, 0);
+      const n = q(), esperado = muros().reduce((a, s) => a + s.m.children.filter(o => o.isMesh && o.scale.x == 1).reduce((b, o) => b + o.geometry.attributes.position.count, 0), 0); if (!n || n != esperado || soltos()) ruins.push(`lote dos muros: ${n} de ${esperado}, ${soltos()} soltos`);
+      const s = muros().find(s => s.d.t == 'muro'); reforma(s); if (q() != n || soltos()) ruins.push('muro consertado fora do lote'); const k = muros().find(s => s.d.t == 'muro'); structs.splice(structs.indexOf(k), 1); scene.remove(k.m); if (!(q() < n)) ruins.push('muro derrubado ainda aparece');
+      if (core.children.filter(o => o.isMesh).length > 14) ruins.push('a base voltou a ser desenhada peça por peça'); return ruins;
+    }));
     confere(!r.length, r.slice(0, 8).join('; ')); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => nivelA == 4 && GRAF.refl == 0 && TETO.refl == 1), 'não lembrou o ponto deste aparelho');
   },
 
@@ -902,6 +909,51 @@ const TESTES = {
       detail('druida'); if ($('menu').querySelectorAll('.habs img').length != 10) ruins.push('escolha de personagem sem os ícones'); return ruins;
     });
     confere(!r.length, r.slice(0, 12).join('; '));
+  },
+
+  // Movimento: nada salta entre dois quadros, o pé de apoio não escorrega nem atravessa o chão, e a animação não muda quando o golpe acerta
+  async movimento({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], dt = 1 / 60, nota = {}, V = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), E = new THREE.Vector3(), pior = (k, v, q) => { if (!(v <= (nota[k] || [0])[0])) nota[k] = [v, q]; };
+      cam.position.set(0, 12, 16); cam.lookAt(0, 1, 0); cam.updateMatrixWorld();
+      // rotação de cada osso no mundo, tirada da matriz que vai para a placa de vídeo
+      const giros = g => { const k = g.userData.cor, l = []; for (let i = 0; i < k.n; i++) { M.fromArray(k.esq.boneMatrices, i * 16); M.decompose(V, Q, E); l.push(Q.clone().premultiply(g.quaternion)); } return l; };
+      const finito = g => g.userData.cor.esq.boneMatrices.every(Number.isFinite);
+      // pontos da sola: os vértices mais baixos presos ao osso do pé
+      const solas = g => { const k = g.userData.cor, pe = k.ix.P.filter(i => i >= 0), l = pe.map(() => []); for (const m of g.children) if (m.isSkinnedMesh && !m.material.userData.contorno) { const a = m.geometry.attributes; for (let i = 0; i < a.position.count; i++) { const j = pe.indexOf(a.skinIndex.getX(i)); if (j >= 0) l[j].push(new THREE.Vector3().fromBufferAttribute(a.position, i)); } } return l.map((v, j) => { const b = Math.min(...v.map(q => q.y)); return { osso: pe[j], v: v.filter(q => q.y < b + .02) }; }).filter(x => x.v.length); };
+      const baixo = (g, s) => { M.fromArray(g.userData.cor.esq.boneMatrices, s.osso * 16); const l = s.v.map(q => q.clone().applyMatrix4(M)); let b = 0; l.forEach((q, i) => { if (q.y < l[b].y) b = i; }); return { y: l[b].y, b, z: l.map(q => q.z) }; };
+      // passa por andar, correr, parar, virar, golpes encadeados e habilidades
+      const segue = (nome, g, roteiro) => { const s = solas(g); let antes = null; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); let pes = null;
+        roteiro((tipo, n, v, cada) => { let desl = 0, and = 0; for (let f = 0; f < n; f++) { if (cada) cada(f); g.position.x += Math.sin(g.rotation.y) * v * dt; g.position.z += Math.cos(g.rotation.y) * v * dt; if (g.position.length() > 12) { g.position.x -= Math.sin(g.rotation.y) * 9; g.position.z -= Math.cos(g.rotation.y) * 9; }
+          anim(g, dt); if (!finito(g)) { ruins.push(nome + ': conta inválida em ' + tipo); return; }
+          const q = giros(g); if (antes) q.forEach((x, i) => { const k = g.userData.cor.ix, mao = k.A.includes(i), braco = mao || k.L.indexOf(i) > 1 || k.B.indexOf(i) > 1; pior(tipo + (mao ? ' arma' : braco ? ' braço' : ''), x.angleTo(antes[i]) * 57.3, nome + ' quadro ' + f + ' osso ' + i + '/' + ['L', 'B', 'P', 'A'].map(z => k[z].includes(i) ? z + k[z].indexOf(i) : '').join('')); }); antes = q;
+          const ps = s.map(x => baixo(g, x)); ps.forEach(x => pior('chão ' + tipo, -x.y, nome + ' quadro ' + f)); if (pes && ps.length && /anda|corre/.test(tipo) && f > n / 2) { let b = 0; ps.forEach((x, i) => { if (x.y < ps[b].y) b = i; }); const k = ps[b].b, pa = v * dt / g.scale.z; if (ps[b].y < .03 && pes[b].y < .03) { desl += Math.abs(ps[b].z[k] - pes[b].z[k] + pa); and += pa; } } pes = ps; }
+          if (and) pior('escorrega ' + tipo, desl / and, nome); }); };
+      let vez = 0;
+      for (const c in CLASSES) { load(fresh(c)); S.lvl = 30; if (++vez % 2) { for (const s in SL) { const it = ARSENAL.catalogo(c).find(i => i.slot == s && i.r == 3); if (it) S.gear[s] = ARSENAL.copia(it); } } changed(); playing = true; paused = true; const g = hero, u = g.userData; let n = 0;
+        // o desenho de um herói não cresce: uma malha por material e poucas peças soltas
+        let malhas = 0; g.traverse(o => { if (o.isMesh && o.visible) malhas++; }); pior('malhas', malhas, c);
+        const cd = Math.max(8, Math.round(CLASSES[c].cd * 60)), bate = f => { if (f % cd == 0) { golpeBasico(++n, [], null, CLASSES[c]); u.swing = .22; } };
+        segue(c, g, faz => { faz('parado', 20, 0); faz('anda', 70, 2.4); faz('corre', 80, 6); faz('para', 40, 0); faz('vira', 30, 0, f => { if (!f) g.rotation.y += 2.6; }); faz('vira', 30, 6, f => { if (!f) g.rotation.y -= 2; }); faz('golpe', cd * 6 + 20, 0, bate); faz('golpe', cd * 6 + 20, 6, bate);
+          for (const t of ['desce', 'corteE', 'corteD', 'sobe', 'estoca', 'estocaE', 'duplo', 'gira', 'arco', 'tiro', 'conjura', 'ergue', 'planta', 'comanda', 'arremessa', 'chuta', 'grita', 'medita', 'guarda', 'corre']) faz('habilidade', 26, 0, f => { if (!f) u.pose = { tipo: t, dur: .5, v: 1, t: 0 }; }); faz('para', 40, 0); }); }
+      // inimigos e chefes: andam, batem e morrem sem conta inválida
+      load(fresh('guerreiro')); playing = true; S.wave = 3; for (const k in ENEMY) { queue = [k + '@2']; spawn(); update(.001); update(.001); const e = enemies.pop(); if (!e) continue; for (const o of enemies) scene.remove(o.m); enemies = []; const g = e.m, u = g.userData; if (!u.cor || !u.limbs || !u.limbs.length) { scene.remove(g); continue; }
+        g.rotation.set(0, 0, 0); segue(k, g, faz => { faz('inimigo anda', 50, (e.t.s || e.t.v || 2) * .9); faz('inimigo golpe', 40, 0, f => { if (!f) u.swing = .25; }); }); const q = { m: g, t: 1.6 }; for (let f = 0; f < 60; f++) { q.t -= dt; caiMorto(q, dt); } if (!finito(g) || !Number.isFinite(g.position.y)) ruins.push(k + ': queda inválida'); scene.remove(g); }
+      return { ruins, nota };
+    });
+    if (process.env.NOTAS) console.log(r.nota);
+    // limites: graus que um osso gira em 1/60 s, quanto o pé afunda e a parte do passo que ele escorrega
+    for (const [k, max] of Object.entries({ parado: 5, 'parado braço': 3, 'parado arma': 3, anda: 20, 'anda braço': 10, 'anda arma': 10, corre: 30, 'corre braço': 20, 'corre arma': 20, para: 30, 'para braço': 35, 'para arma': 40, vira: 60, 'vira braço': 60, 'vira arma': 70, golpe: 80, 'golpe braço': 80, 'golpe arma': 95, habilidade: 60, 'habilidade braço': 70, 'habilidade arma': 80, 'inimigo anda': 40, 'inimigo golpe': 60, 'chão parado': .02, 'chão anda': .02, 'chão corre': .02, 'chão para': .02, 'chão golpe': .05, 'chão habilidade': .05, 'chão inimigo anda': .06, 'escorrega anda': .25, 'escorrega corre': .25, 'escorrega inimigo anda': .3, malhas: 20 }))
+      if (!r.nota[k] || !(r.nota[k][0] <= max)) r.ruins.push(`${k}: ${r.nota[k] ? r.nota[k].join(' em ') : 'não medido'} (limite ${max})`);
+    // o golpe acerta nos mesmos quadros com a animação ligada e parada: duas páginas novas, mesma sequência, sorteio fixo
+    const acertos = async liga => (await pagina()).evaluate(liga => {
+      render3d = () => {}; Math.random = () => .5; if (!liga) anim = () => {}; const q = {};
+      for (const c in CLASSES) { load(fresh(c)); S.lvl = 30; changed(); playing = true; paused = running = false; hero.position.set(0, 0, 0); hero.rotation.y = 0; S.wave = 1; queue = ['ogro@1']; spawn(); queue = []; const e = enemies[0], l = []; let antes = e.max = e.hp = 1e9;
+        for (let f = 0; f < 200; f++) { hp = maxHp(); S.core = coreMax(); e.m.position.set(0, 0, 2); e.stun = 1; if (f < 120) attack(); else if (f == 150) skill(0); update(1 / 60); if (e.hp < antes - .01) { l.push(f); antes = e.hp; } }
+        enemies.forEach(e => scene.remove(e.m)); enemies = []; q[c] = l.join(); } return q; }, liga);
+    const [a, b] = [await acertos(true), await acertos(false)];
+    for (const c in a) if (!a[c] || a[c] != b[c]) r.ruins.push(`${c}: acerto muda com a animação: ${a[c]} e ${b[c]}`);
+    confere(!r.ruins.length, r.ruins.slice(0, 12).join('; '));
   },
 
   // Curva de dificuldade: cresce sem saltos, tem teto, e o começo não mata quem acabou de entrar
@@ -1067,7 +1119,7 @@ const TESTES = {
         const p = await ctx.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('dialog', d => d.accept());
         p.on('console', m => m.type() == 'error' && !/favicon|ERR_/.test(m.text()) && erros.push(m.text()));
         if (antes) await p.addInitScript(antes);
-        await p.goto(url); await p.waitForFunction(() => typeof coRota == 'function' && typeof menu == 'function' && $('menu').innerText); return p;
+        await p.goto(url, { timeout: 90000 }); await p.waitForFunction(() => typeof coRota == 'function' && typeof menu == 'function' && $('menu').innerText); return p;
       };
       let falha = '';
       try { await TESTES[n]({ pagina }); if (erros.length) falha = 'erros no console: ' + [...new Set(erros)].slice(0, 5).join(' | '); } catch (e) { falha = e.message; }

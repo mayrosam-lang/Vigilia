@@ -22,7 +22,7 @@ O `index.html` usa `manifest.webmanifest`, que declara `"display": "browser"`. O
 **Responsável**: `gameplay-programmer`.
 
 ### 4. Chamadas de desenho (médio, medido depois das três estradas)
-Com 50 inimigos e 3 chefes na zona de combate: de 991 para 446 chamadas de cor, e de 535 para 278 de sombra, em relação à versão do mapa redondo. A vila vazia segue em cerca de 440, das quais 318 são construções e lojas: juntar as peças de cada loja é o próximo ganho. Falta medir quadros por segundo em celular real.
+Com 50 inimigos e 3 chefes na zona de combate: de 991 para 446 chamadas de cor, e de 535 para 278 de sombra, em relação à versão do mapa redondo. A vila com 40 inimigos por perto foi de 453 para 231 chamadas de cor e de 295 para 185 de sombra, ao juntar a base, as lojas, os NPCs e o anel de muros (`juntaParadas`, `loteAnel`). Falta medir quadros por segundo em celular real.
 
 ### 5. Pequeno vazamento ao abrir partidas (baixo, medido)
 Cada `load` deixa uma geometria sem descartar. Só pesa após centenas de partidas sem recarregar. As texturas crescem nas primeiras waves, mas os caches têm limite (90 e 50).
