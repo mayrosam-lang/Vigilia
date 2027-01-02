@@ -493,13 +493,16 @@ QUEM = dict(
     c_m15_1='orc 1.7 raio', c_m15_2='serpente 1.7 fogo', c_m15_3='osso 1.7', c_s20='pedra 2.9 terra', c_l1='orc 2.5 sangue', c_m25_1='besta 1.9 terra', c_m25_2='diabrete 1.6 aco',
     c_m25_3='armadura 1.7 natureza', c_s30='osso 2.9 sombra', c_l3='morto 2.5 sombra', c_m35_1='humano 1.7 sangue', c_m35_2='maquina 1.7 fogo', c_m35_3='morto 1.8 gelo',
     c_b40_1='orc 2.1 sangue', c_b40_2='ave 2.2 fogo', c_b40_3='inseto 2. sombra', c_b45_1='besta 2.2 raio', c_b45_2='inseto 2. fogo', c_b45_3='alma 2.1 sombra',
-    c_s50a='pedra 2.8 fogo', c_s50b='humana 2.3 fogo', c_final='demonio 3. sombra', c_g1='orc 1.8 terra', c_g2='demonio 1.8 fogo', c_g3='morto 1.7 luz', c_g4='alma 1.7 aco')
+    c_s50a='pedra 2.8 fogo', c_s50b='humana 2.3 fogo', c_final='demonio 3. sombra', c_g1='orc 1.8 terra', c_g2='demonio 1.8 fogo', c_g3='morto 1.7 luz', c_g4='alma 1.7 aco',
+    n1a='orc 1.6 terra', n1b='goblin 1. vento', n1c='orc 1.5 aco', n1d='goblin 1.35 aco', n1e='humana 1.2 natureza', n2a='diabrete 1.3 fogo', n2b='humana 1.15 luz', n2c='demonio 1.5 fogo', n2d='diabrete 1.2 vento', n2e='demonio 1.45 raio',
+    n3a='alma 1.2 sombra', n3b='humana 1.3 luz', n3c='osso 1.4 terra', n3d='morto 1.7 veneno', n3e='alma 1.45 raio', n1a2='orc 1.1 terra', escudeiro='goblin 1.2 aco', estopim='diabrete .8 fogo', gosma='serpente 1.1 veneno', gosminha='serpente .8 veneno',
+    corneteiro='orc 1.15 vento', duende='goblin .85 luz', c_dragao='dragao 3. fogo')
 # marca de presença dos chefes: instrumento que se ouve junto do rugido
 MARCA = dict(
     c_m5_1=(60, 0, [43, 50]), c_m5_2=(111, 0, [70, 71]), c_m5_3=(14, 8, [41]), c_c10_1=(61, 0, [38, 45]), c_c10_2=(56, 0, [57, 64]), c_c10_3=(19, 0, [38, 45, 50]), c_m15_1=(116, 0, [36, 43]), c_m15_2=(111, 0, [57, 58]),
     c_m15_3=(13, 0, [60, 66]), c_s20=(58, 0, [26, 33]), c_l1=(60, 0, [36, 43, 48]), c_m25_1=(58, 0, [31, 37]), c_m25_2=(21, 0, [64, 70]), c_m25_3=(20, 0, [43, 49]), c_s30=(19, 0, [26, 38, 41]), c_l3=(52, 0, [43, 50, 55]),
     c_m35_1=(109, 0, [50, 57]), c_m35_2=(57, 0, [33, 39]), c_m35_3=(22, 0, [50, 53]), c_b40_1=(58, 0, [29, 30]), c_b40_2=(56, 0, [62, 68]), c_b40_3=(44, 20, [72, 73]), c_b45_1=(47, 0, [33, 38]), c_b45_2=(104, 0, [45, 46]),
-    c_b45_3=(14, 8, [36, 42]), c_s50a=(57, 0, [26, 32]), c_s50b=(111, 0, [57, 61]), c_final=(61, 0, [26, 33, 38, 41]), c_g1=(116, 0, [38]), c_g2=(56, 0, [55, 61]), c_g3=(19, 0, [43, 46]), c_g4=(92, 0, [55, 61]), chefe=(60, 0, [36, 43]), fortaleza=(58, 0, [24, 31]))
+    c_b45_3=(14, 8, [36, 42]), c_s50a=(57, 0, [26, 32]), c_s50b=(111, 0, [57, 61]), c_final=(61, 0, [26, 33, 38, 41]), c_g1=(116, 0, [38]), c_g2=(56, 0, [55, 61]), c_g3=(19, 0, [43, 46]), c_g4=(92, 0, [55, 61]), chefe=(60, 0, [36, 43]), fortaleza=(58, 0, [24, 31]), c_dragao=(58, 0, [26, 32, 38]))
 
 
 def pisada(tipo, T, n):
@@ -574,11 +577,12 @@ def golpes():
     o = {}
     E_ = dict(investida='vento', arremesso='terra', rajada='fogo', salto='terra', gancho='aco', marca='sombra', leque='aco', sombra='sombra', rastro='terra', dois_lados='aco', bumerangue='aco', quique='terra', pancada='terra', onda='vento', sopro='fogo',
               varredura='vento', meteoros='fogo', pocas='veneno', fendas='terra', espiral='arcano', aneis='vento', cruz='luz', cerco='sombra', setores='arcano', faixas='raio', muralha='terra', minas='fogo', redemoinho='vento', chama='sombra', couraca='aco',
-              bebe_vida='sangue', tres_terremotos='terra', cacada='sangue', colheita='sombra', eclipse='sombra', prisao_de_brasa='fogo', ponteiro='fogo', tres_coroas='arcano', fim_da_vigilia='sombra', mira='vento', cura_grupo='natureza', protege='aco', fumaca='sombra', morde='sangue')
+              bebe_vida='sangue', tres_terremotos='terra', cacada='sangue', colheita='sombra', eclipse='sombra', prisao_de_brasa='fogo', ponteiro='fogo', tres_coroas='arcano', fim_da_vigilia='sombra', mira='vento', cura_grupo='natureza', protege='aco', fumaca='sombra', morde='sangue',
+              arpao='aco', badalada='luz', martelo_do_rei='terra', furia_do_rei='sangue', valsa='sombra', noite_eterna='sombra', coroas_partidas='arcano', ultimo_rei='fogo')
     for j, h in enumerate(JOGO['hab']):
         e = E_[h]
         S.semente('golpe ' + h)
-        T = 1.9 if h in ('tres_terremotos', 'fim_da_vigilia', 'eclipse', 'tres_coroas', 'pancada', 'salto', 'colheita') else 1.2
+        T = 1.9 if h in ('tres_terremotos', 'fim_da_vigilia', 'eclipse', 'tres_coroas', 'pancada', 'salto', 'colheita', 'martelo_do_rei', 'furia_do_rei', 'noite_eterna', 'ultimo_rei') else 1.2
         o[h] = junta((0, el(e, 'carga', .65, 1, j), 1.), (0, cresce(N(47 if j % 2 else 44, 31 + j % 9, .7, 100, 0 if j % 2 else 50)[:n_(.7)]), .6)), -22
     return o
 
@@ -591,6 +595,23 @@ def golpes_chao():
             x = el(e, 'solta' if k == 'projetil' else 'impacto', 1, 1.4, j + v)
             o[f'{k}{v}'] = (x if k == 'projetil' else junta((0, x, 1.), (0, el('terra', 'impacto', 1, 1.5, j + v), .6))), -17 if k != 'projetil' else -22
     return o
+
+
+def eventos():
+    """Chegada dos mega chefes, acontecimentos de wave e golpes do dragão."""
+    asa = lambda n, d=.55: ate(F('asas', n, hz=1.6, f_x=.38), d, .2)
+    return {
+        'portao_treme': (junta(*[(i * .5, baque(.6, 88, 30, .06, .2, 3), .7 + .1 * i) for i in range(4)], *[(i * .5, ate(F('entulho', i, f0_x=.6, f1_x=.6), .5), .5) for i in range(4)], (.2, F('corrente', 2, f0_x=.5, f1_x=.5, d=1.4), .5), (1.5, F('rangido', 1, d=1.1), .5)), -17),
+        'corno': (eco(junta((0, N(60, [45], 1.6, 122, bend=[(0, -2), (.25, 0)]), 1.), (0, N(58, [33], 1.6, 112), .6), (.9, N(60, [52], .9, 124), .9)), 'campo', .35, 1.), -16),
+        'uivo': (eco(junta((0, F('uivo', 1, d=1.6, f0_x=.9), 1.), (.45, F('uivo', 4, d=1.5, f0_x=1.15), .7), (.9, F('uivo', 6, d=1.3, f0_x=1.02), .5)), 'campo', .4, 1.), -19),
+        'duende': (junta(*[(i * .07, modos(.5, 1900 + 330 * (i * 3 % 5), 'vidro', .09), .7) for i in range(6)], (.1, F('guincho', 3, d=.45, f0_x=1.5), .35)), -22),
+        'chuva': (eco(junta((0, F('chama', 2), .8), (.1, pb(ruido(2., -6), 160) * np.linspace(.2, 1, n_(2.)), .8), (.5, ate(F('explosao', 2, f1_x=.4), 1.2, .6), .7)), 'caverna', .3, .6), -19),
+        'asas1': (junta((0, asa(1), 1.), (.05, sopro(.5, 120, 420, 130, .7, .6), .9)), -21), 'asas2': (junta((0, asa(4), 1.), (.05, sopro(.55, 110, 380, 120, .7, .6), .9)), -21),
+        'pouso': (eco(junta((0, baque(1.1, 75, 24, .1, .35, 3), 1.), (0, ate(F('explosao', 5, f1_x=.5), 1.4, .7), .6), (.03, F('entulho', 4, d=1.5, f0_x=.6), .8), (.05, asa(2, .6), .5)), 'campo', .25, .6), -13),
+        'sopro': (junta((0, ate(el('fogo', 'solta', 1.3, 2, 3), 1.6, .5), 1.), (0, F('chama', 4), .9), (0, pb(ruido(1.5, -6), 200) * sino(1.5, .5), .8)), -16),
+        'rabada': (junta((0, F('golpe_ar', 4, d=.7, f_x=.42), 1.), (.22, baque(.5, 100, 34, .05, .12, 3), .9), (.22, ate(F('entulho', 1), .6), .6)), -17),
+        'dragao_ruge': (eco(junta((0, F('rugido', 7, d=2.3, f0_x=.42, co_x=.55), 1.), (.05, F('rugido', 3, d=2., f0_x=.66, co_x=.7), .6), (.1, F('guincho', 5, d=1.6, f0_x=.5), .35), (0, ate(el('fogo', 'corpo', 1.6, 1, 2), 1.8, .5), .25)), 'abismo', .3, 1.2), -13),
+    }
 
 
 # ============ combate geral ============
@@ -734,7 +755,7 @@ for c in JOGO['classes']:
 PASTA = dict(goblin='monstros', orc='monstros', humano='monstros', humana='monstros', armadura='monstros', maquina='monstros', pedra='monstros', besta='feras', dragao='feras', serpente='feras', inseto='feras', ave='feras', demonio='demonios', diabrete='demonios', morto='mortos', osso='mortos', alma='mortos')
 for k in JOGO['inimigos']:
     GRUPOS[f"inimigos/{'chefes' if k[:2] == 'c_' or k in ('chefe', 'fortaleza') else PASTA[QUEM[k].split()[0]]}/{k}"] = (inimigo, k)
-GRUPOS.update({'inimigos/golpes_aviso': (golpes,), 'inimigos/golpes_chao': (golpes_chao,), 'combate/geral': (combate,), 'combate/defesas': (armas_base,), 'combate/passos': (passos_heroi,), 'interface/geral': (interface,)})
+GRUPOS.update({'inimigos/golpes_aviso': (golpes,), 'inimigos/golpes_chao': (golpes_chao,), 'inimigos/eventos': (eventos,), 'combate/geral': (combate,), 'combate/defesas': (armas_base,), 'combate/passos': (passos_heroi,), 'interface/geral': (interface,)})
 for q in ('vila', 'campo', 'ferro', 'brasa', 'mortos', 'batalha'):
     GRUPOS[f'ambiente/{q}'] = (ambiente, q)
 

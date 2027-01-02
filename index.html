@@ -607,7 +607,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   if(e.av){const a=e.av,dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),q=a.v*dt,ax=p.x,az=p.z;if(d<=q||(a.t-=dt)<=0)e.av=null;if(d>.01){const m=Math.min(1,q/d);p.x+=dx*m;p.z+=dz*m;limita(p,ax,az);const o=naVila(p);if(o&&o!==naVila({x:ax,z:az})){p.x=ax;p.z=az;e.av=null}e.m.rotation.y=Math.atan2(dx,dz)}continue}
   if(e.stun>0||e.stag>.1||e.conj>0)continue;
   // foco: enxerga de longe e só desiste se o jogador fugir bastante ou morrer
-  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&(e.cac&&(e.foco||'zcv'.includes(lugar(p))||etapaLider())||alvo.d<(e.foco?ve*1.5:ve));
+  const ve=(t.chefe?22:t==ENEMY.lobo?16:Math.max(13,(t.range||0)+3))+2*evo,foca=alvo&&!e.marcha&&(e.cac&&(e.foco||'zcv'.includes(lugar(p))||etapaLider())||alvo.d<(e.foco?ve*1.5:ve));
   if(e.foco&&!foca)reta(e,p);e.foco=foca;
   const alto=2.2+t.s*.3,corpo=1+t.s*.35;let goal={x:0,z:0},reach=alto,target=null,marcha=1,estr=false;
   if(foca){goal=rumo(p,alvo);const direto=goal===alvo;reach=direto?t.range?Math.min(t.range,10):corpo:0;target=direto?'jog':null;
@@ -617,7 +617,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
     if(t.uni!='corpo'){e.rec=Math.min(1.5,(e.rec??1.5)+dt*.4);if(alvo.d<4.5&&e.rec>1.2)e.fug=true;if(e.fug&&((e.rec-=dt*1.4)<=0||alvo.d>7.5))e.fug=false;if(e.fug){goal={x:p.x+dx*4,z:p.z+dz*4};reach=0;target=null}}
     else if(t.caca&&alvo.d>3.5&&alvo.d<12&&lugar(p)=='z'){e.lado=e.lado||(Math.random()<.5?1:-1);goal={x:alvo.x+dz*e.lado*alvo.d*.6,z:alvo.z-dx*e.lado*alvo.d*.6};reach=.3;target=null}}}
   else if(e.posto){goal=e.posto;reach=1}
-  else if(e.cac&&!alvo){goal=p;reach=1}
+  else if(e.cac&&!alvo&&!e.marcha){goal=p;reach=1}
   else if(p.z<-22||e.w<e.via.length-1&&p.z<-19){const[bx,bz]=e.via[e.w],[ax,az]=e.via[e.w-1],l=Math.hypot(bx-ax,bz-az)||1,f=e.faixa||0;goal={x:bx-(bz-az)/l*f,z:bz+(bx-ax)/l*f};reach=0;estr=true;
    if(((p.x-bx)*(bx-ax)+(p.z-bz)*(bz-az))/l>-1.2){if(e.w<e.via.length-1)e.w++;else goal={x:f,z:-18}}if(p.z<-50&&Math.hypot(p.x,p.z+66)>10&&(!alvo||alvo.d>28))marcha=S.wave<6?2.6:1.8}
   else if(t.fly){reach=t.range}
@@ -627,7 +627,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
    if(t.range&&!target&&Math.hypot(p.x,p.z)<t.range){goal={x:0,z:0};reach=t.range}}
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,ax=p.x,az=p.z;e.m.rotation.y=Math.atan2(dx,dz);
   if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
-  else if((e.posto||e.cac)&&!foca);
+  else if((e.posto||e.cac)&&!foca&&!e.marcha);
   else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;if(t.uni)e.obra=target&&target.d?target:null;const eu=target=='jog'&&alvo.eu,outro=target=='jog'&&!alvo.eu;
    if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)danoObra(target,dmg,t.mag||t.orbe||t.fly?'ele':'fis');else if(!target)danoNucleo(dmg)})}
    else if(eu)hurtHero(dmg);else if(outro);else if(target){const cerco=t.siege||e.boss;danoObra(target,dmg*(cerco?2.5:1),cerco?'esp':'fis');debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd(target.d.t=='muro'?'pedra:stone':'madeira:stone',.8,p)}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){danoNucleo(dmg);debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone',1,p)}
@@ -3869,7 +3869,8 @@ let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const 
 const PROVA=window.PROVA={
  // luta final de cada base: a escolta sai primeiro, o mega chefe depois de `atraso` segundos (ou `folga` depois de a escolta cair)
  mega:{1:{vida:3.4,forca:1.35},3:{vida:3.4,forca:1.35},2:{vida:3.2,forca:1.3}},escolta:{vida:.85,forca:1},gigante:{vida:1.45,forca:1.15},
- atraso:22,folga:3,fases:[.7,.35],recarga:[.85,.7,.55],passo:[1.1,1.25,1.45],forcaFase:[1,1.1,1.22],cura:.05,
+ // paciência: segundos de duelo antes de o rei largar os heróis e marchar sobre a vila. Cada herói caído encurta a espera
+ atraso:22,folga:3,paciencia:{1:150,3:160,2:190},impaciente:12,passoMarcha:1.5,fases:[.7,.35],recarga:[.85,.7,.55],passo:[1.1,1.25,1.45],forcaFase:[1,1.1,1.22],cura:.04,
  // poder e nível recomendados antes de cada luta: [super wave, mega chefe]
  reco:{1:{nv:[20,24],poder:[640,900]},3:{nv:[34,38],poder:[1700,2200]},2:{nv:[47,52],poder:[3200,4200]}},
  // inimigos nomeados: quantos por wave, [a partir da wave, quantos]
@@ -3950,9 +3951,9 @@ let vezC=0;
  if(!t.mega){const luta=etapaLider();if(luta&&(vezC>0||enemies.some(x=>x.t.mega&&!x.dead&&x.conj>0)))return antes(e,null,dt);const c=e.conj;antes(e,alvo,dt);if(luta&&e.conj>0&&e.conj!==c)vezC=.9;return}
  if(!e.hc){e.l=t.hab.slice();e.hc=t.hab.map((h,i)=>1.2+i*1.7);e.gc=0;e.fs=0}
  const f=faseDe(e);if(f>e.fs){const novas=f>0&&e.fs<1?[...t.fase2]:[];if(f>1)novas.push(...t.fase3);e.fs=f;e.furia=f;e.l=[...novas,...e.l];e.hc=[...novas.map((h,i)=>.9+i*2.5),...e.hc];e.gc=Math.max(e.gc,1.3);e.stun=0}
- for(let i=0;i<e.hc.length;i++)e.hc[i]-=dt;e.gc-=dt;if(e.gc>0||e.av||!alvo||alvo.d>24)return;
+ for(let i=0;i<e.hc.length;i++)e.hc[i]-=dt;e.gc-=dt;if(e.marcha&&e.conj<=0&&e.bv!==0){e.bv=0;e.v=(e.v||1)*PROVA.passoMarcha}if(e.gc>0||e.av||!alvo||alvo.d>24)return;
  for(let i=0;i<e.l.length;i++)if(e.hc[i]<=0){const[n,rec,o]=e.l[i],c=e.conj;e.conj=.5;let usou;try{usou=HAB[n](e,{x:alvo.x,z:alvo.z,d:alvo.d},o||{})}catch(err){console.error(err)}
-  if(usou===false){e.conj=c;continue}if(window.SOM)SOM.aviso(n,e);e.hc[i]=rec*PROVA.recarga[f];e.gc=Math.max([1.6,1.25,.95][f],e.conj);e.m.userData.swing=.3;e.m.rotation.y=Math.atan2(alvo.x-pos(e).x,alvo.z-pos(e).z);return}}}
+  if(usou===false){e.conj=c;continue}if(window.SOM)SOM.aviso(n,e);e.hc[i]=rec*PROVA.recarga[f];e.gc=Math.max([1.6,1.25,.95][f],e.conj)+(e.marcha?3:0);e.m.userData.swing=.3;e.m.rotation.y=Math.atan2(alvo.x-pos(e).x,alvo.z-pos(e).z);return}}}
 // o portão treme, o rei sai
 let megaT=0,megaV=0,megaN=0;
 const cara=r=>CHEFES[MEGA[r]];
@@ -3964,9 +3965,11 @@ function entradaMega(e){const p=pos(e);e.w=Math.max(e.w,2);shake=Math.max(shake,
 // fases vistas por todos: cada aparelho lê a vida e anuncia a troca
 function vigiaMega(e){const f=faseDe(e);if(e.fv===undefined)e.fv=f;if(f<=e.fv)return;e.fv=f;const t=e.t,p=pos(e);e.furia=f;msg(`🔥 ${t.n}: “${t.falas[f-1]}”`,4.5);ring(p,7,0xff2a1a);ring(p,10,0xffd060);shake=Math.max(shake,.5);snd(':horn')}
 // quando um herói cai, o rei se alimenta: insistir sem evoluir não funciona
-let mortos={};
+let mortos={},pac=0,pacMax=1;
 function reiBebe(){const e=enemies.find(e=>e.t.mega&&!e.dead),v={};if(!e||!manda()){mortos={};return}v.eu=dead>0;for(const k in coFig)v[k]=!coFig[k].m.visible;
- for(const k in v)if(v[k]&&mortos[k]===false&&e.hp<e.max*.999){e.hp=Math.min(e.max,e.hp+e.max*PROVA.cura/(1+.5*coExtra()));fala(`💀 ${e.t.n} bebe a queda do herói e recupera vida!`,2.5);ring(pos(e),5,0x59e07a)}mortos=v}
+ for(const k in v)if(v[k]&&mortos[k]===false&&e.hp<e.max*.999){e.hp=Math.min(e.max,e.hp+e.max*PROVA.cura/(1+.5*coExtra()));pac=Math.max(.1,pac-PROVA.impaciente/(1+.5*coExtra()));fala(`💀 ${e.t.n} bebe a queda do herói, recupera vida e fica mais impaciente!`,2.5);ring(pos(e),5,0x59e07a)}mortos=v}
+// o relógio do rei: acabou a paciência, ele ignora as provocações e vai direto ao núcleo
+function marchaMega(dt){const e=enemies.find(e=>e.t.mega&&!e.dead);if(!e){pac=0;return}if(!pac)pac=pacMax=PROVA.paciencia[e.t.mega];if(e.marcha)return;pac-=dt;if(pac>.1)return;pac=.1;e.marcha=1;e.foco=false;reta(e,pos(e));fala(`⏳ ${e.t.n} perdeu a paciência: “Chega. Vou buscar essa vila.”`,4.5);snd(':horn')}
 // aura: uma malha só por chefe, cor e tamanho conforme a fase
 const AURA=new THREE.RingGeometry(.72,1,32).rotateX(-Math.PI/2);
 function auraDe(e,c,r){if(!e.aura){e.aura=new THREE.Mesh(AURA,new THREE.MeshBasicMaterial({transparent:true,opacity:.5,depthWrite:false,side:2}));scene.add(e.aura)}const t=performance.now();e.aura.material.color.set(c);e.aura.material.opacity=.3+.2*Math.sin(t*.006);e.aura.scale.setScalar(r*(1+.05*Math.sin(t*.004)));e.aura.position.set(pos(e).x,.12,pos(e).z);e.aura.visible=e.m.visible;auras.add(e)}
@@ -4081,12 +4084,12 @@ function rodaEvento(dt){if(!ev)return;ev.t-=dt;
  else if(ev.t<=0)ev=null;
  else if((ev.r-=dt)<=0){const c=PROVA.evento.chuva;ev.r=c.ritmo;const l=jogadores().filter(j=>!j.inv),j=l.length?l[Math.random()*l.length|0]:null;if(j&&j.z<-22){const x=j.x+rnd(Math.random()<.35?1:9),z=Math.min(-23,j.z+rnd(9)),r=2.1;golpe({k:'circulo',x,z,r,t:1.35,d:c.dano*(1+.05*(S.wave-1))*curvaD('forcaT'),c:0xff6a1a});depois(null,1.35,()=>{for(const o of near(new THREE.Vector3(x,0,z),r))if(!o.t.chefe&&!o.t.base)hit(o,o.max*.22)})}}}
 // placa do evento no alto da tela: nome e tempo, igual para host e convidado
-const TXT_EV={corno:['📯','Cale o corno'],duende:['💰','Pegue o Duende Dourado'],chuva:['☄️','Chuva de brasas'],dragao:['🐉','Dragão na batalha'],mega:['🚨','O mega chefe sai do portão']};
+const TXT_EV={corno:['📯','Cale o corno'],duende:['💰','Pegue o Duende Dourado'],chuva:['☄️','Chuva de brasas'],dragao:['🐉','Dragão na batalha'],mega:['🚨','O mega chefe sai do portão'],marcha:['⏳','']};
 const placa=document.createElement('div');placa.id='evento';placa.hidden=true;placa.innerHTML='<b></b><i><u></u></i>';const reco=document.createElement('div');reco.id='reco';reco.hidden=true;$('g').append(placa,reco);
 const css=document.createElement('style');css.textContent=`#evento{position:absolute;left:50%;transform:translateX(-50%);top:88px;pointer-events:none;z-index:4;text-align:center;color:#fff;font-size:13px;background:#1a1016cc;border:1px solid #e2b045;border-radius:12px;padding:4px 12px;max-width:60vw}#evento b{white-space:nowrap}#evento i{display:block;height:5px;border-radius:3px;background:#0008;margin-top:3px;overflow:hidden}#evento u{display:block;height:100%;background:#ff8a2a}
 #reco{position:absolute;right:6px;pointer-events:none;z-index:4;color:#fff;font-size:12px;line-height:1.35;background:#101420d8;border:1px solid #c9a860;border-radius:10px;padding:5px 9px;text-align:left;max-width:236px}#reco b.bom{color:#8dff9a}#reco b.meio{color:#ffd23f}#reco b.ruim{color:#ff7a6a}#g:has(#menu:not([hidden])) :is(#evento,#reco),#g:has(#inv:not([hidden])) :is(#evento,#reco){display:none}`;document.head.append(css);
-const evVisto=()=>manda()?running&&etapaLider()&&megaT>.02&&queue.length?{k:'mega',t:megaT,dur:PROVA.atraso}:ev:evU;
-function mostraEvento(){const v=running||coLuta?evVisto():null;if(!v||!TXT_EV[v.k]){if(!placa.hidden)placa.hidden=true;return}const[ic,n]=TXT_EV[v.k];let k=v.t/v.dur,t=`${ic} ${n}`;if(v.k=='corno'){const c=enemies.find(e=>e.t.dom=='corno'&&e.bits&16);k=c?(c.v2||0)/100:0;if(!c)t='📯 O Tocador de Corno está a caminho'}else if(v.k!='chuva')t+=` · ${Math.max(0,Math.ceil(v.t))} s`;if(v.k=='mega'){const l=etapaLider();if(l)t=`🚨 ${cara(l).n} sai em ${Math.ceil(v.t)} s`}
+const evVisto=()=>manda()?running&&etapaLider()&&megaT>.02&&queue.length?{k:'mega',t:megaT,dur:PROVA.atraso}:pac?{k:'marcha',t:pac,dur:pacMax}:ev:evU;
+function mostraEvento(){const v=running||coLuta?evVisto():null;if(!v||!TXT_EV[v.k]){if(!placa.hidden)placa.hidden=true;return}const[ic,n]=TXT_EV[v.k];let k=v.t/v.dur,t=`${ic} ${n}`;if(v.k=='corno'){const c=enemies.find(e=>e.t.dom=='corno'&&e.bits&16);k=c?(c.v2||0)/100:0;if(!c)t='📯 O Tocador de Corno está a caminho'}else if(v.k!='chuva')t+=` · ${Math.max(0,Math.ceil(v.t))} s`;if(v.k=='mega'){const l=etapaLider();if(l)t=`🚨 ${cara(l).n} sai em ${Math.ceil(v.t)} s`}if(v.k=='marcha'){const l=etapaLider();if(l)t=v.t>1?`⏳ ${cara(l).n} marcha sobre a vila em ${Math.ceil(v.t)} s`:`🔥 ${cara(l).n} marcha sobre a vila: defenda o núcleo!`}
  placa.hidden=false;txtH(placa.firstChild,t);placa.lastChild.firstChild.style.width=Math.round(100*Math.max(0,Math.min(1,k)))+'%'}
 
 // ================= poder do herói e o recomendado =================
@@ -4109,13 +4112,13 @@ window.xpDe=e=>{const x=PROVA.xp,t=e.t;return e.xpPago=Math.max(1,Math.round(t.x
 window.xpWave=w=>{const v=S.wave;S.wave=w;try{return Math.round(PROVA.xp.wave*w*pesoGeral()/(1+.15*(w-1))*(1+.02*w))}finally{S.wave=v}};
 
 // ================= quadro a quadro =================
-const limpaTudo=()=>{ev=evU=null;evT=0;evK='';megaT=0;atos=[];puxao=null;mortos={};limpaAuras(true);if(window.limpaDragao)limpaDragao()};
+const limpaTudo=()=>{ev=evU=null;evT=0;evK='';megaT=0;atos=[];puxao=null;mortos={};pac=0;limpaAuras(true);if(window.limpaDragao)limpaDragao()};
 {const antes=load;load=function(d){const g=d.evt&&typeof d.evt=='object'?d.evt:{};d.evt={n:Math.max(0,+g.n||0),d:Math.max(0,g.d===undefined?6:+g.d||0)};limpaTudo();antes(d)}}
 {const antes=menu;menu=function(){limpaTudo();placa.hidden=reco.hidden=true;antes()}}
 {const antes=fail;fail=function(){limpaTudo();antes()}}
 let luta=false;
 {const antes=update;update=function(dt){const w=S&&S.wave;
- if(manda()&&running){if(!luta){luta=true;megaT=0;ev=null;evK=sorteiaEvento(w);const[a,b]=PROVA.evento.hora;evT=a+Math.random()*(b-a)}esperaMega(dt)}else if(!running)luta=false;
+ if(manda()&&running){if(!luta){luta=true;megaT=0;ev=null;evK=sorteiaEvento(w);const[a,b]=PROVA.evento.hora;evT=a+Math.random()*(b-a)}esperaMega(dt);marchaMega(dt)}else if(!running)luta=false;
  vezC-=dt;antes(dt);if(!playing)return;movePuxao(dt);if(letras.length)moveLetras(dt);
  if(manda()){if(running){if(evK&&(evT-=dt)<=0){const k=evK;evK='';if(queue.length||enemies.length>3)como('ini',()=>comecaEvento(k))}como('ini',()=>rodaEvento(dt))}else ev=null;if(S.wave>w){S.evt.n++;S.evt.d++;ev=null}reiBebe()}
  else if(evU)evU.t-=dt;
@@ -4139,7 +4142,7 @@ function nomeadosFx(dt){const host=manda()&&(running||coLuta);fxT-=dt;const faz=
 
 // ================= coop =================
 // en: estados dos nomeados [id, bits, número]; eq: evento [tipo, falta, duração]; at: avisos; dg: dragão
-const EVK=['corno','duende','chuva','dragao','mega'],ultS=new Map();
+const EVK=['corno','duende','chuva','dragao','mega','marcha'],ultS=new Map();
 {const envia=window.coExtraPacote;window.coExtraPacote=me=>{envia(me);if(coRole!='h')return;const l=[];for(const e of enemies)if(e.t.dom&&!e.dead&&e.id&&(e.bits||e.v2))l.push([e.id,e.bits||0,Math.round(e.v2||0)]);if(l.length)me.en=l;
  const v=running&&evVisto();if(v)me.eq=[EVK.indexOf(v.k),+v.t.toFixed(1),v.dur];const n=performance.now();atos=atos.filter(a=>n-a.t<1500);if(atos.length)me.at=atos.slice(-10).map(a=>a.d);me.an=atoN;if(window.pacoteDragao){const d=pacoteDragao();if(d)me.dg=d}}}
 {const antes=coApply;coApply=function(h){antes(h);const m=new Map(Array.isArray(h.en)?h.en.filter(x=>Array.isArray(x)&&x.every(Number.isFinite)).map(x=>[x[0],x]):[]);
@@ -4202,13 +4205,13 @@ let d=null,sombra=null;
 function posa_(o,dt){const D=o.D,s=o.s,t=o.t,rel=o.rel+=dt,v=o.vel,y=o.e.alto,voa=li(y/3),K=1-Math.exp(-dt*9),A=(j,x,yy=0,z=0)=>{const r=j.rotation;r.x+=(x-r.x)*K;r.y+=(yy-r.y)*K;r.z+=(z-r.z)*K};
  // asas: no ar batem; no chão ficam dobradas; no rugido e na queda, abertas
  const abre=s==1?su(t/.4)*(1-su((t-1.3)/.4)):s==3?.35:s==6?1:s==5?.3:0,ab=Math.max(voa,abre),hz=s==6||s==0&&t>3.7?11:s==9?9:6.5,plana=s==8||s==0&&t<3.5&&Math.sin(rel*.9)>.3?.25:1,f=Math.sin(rel*hz),f2=Math.sin(rel*hz-.9);
- for(const[a,b,q]of D.asas){const z1=mis(-1.05,.12+f*.62*plana,ab),z2=mis(2.45,-.1+f2*.5*plana,ab),g=a.rotation,h=b.rotation,K2=Math.min(1,K*1.8);g.z+=(q*z1*(-1)*(-1)-g.z)*K2;g.y+=(q*mis(.95,0,ab)-g.y)*K2;g.x+=(mis(-.25,0,ab)-g.x)*K2;h.z+=(q*z2*.0-h.z)*K2;h.y+=(q*mis(1.9,f2*.18,ab)-h.y)*K2;h.x+=(0-h.x)*K2}
+ for(const[a,b,q]of D.asas){const z1=mis(.5,.12+f*.62*plana,ab),z2=mis(.0,-.1+f2*.5*plana,ab),g=a.rotation,h=b.rotation,K2=Math.min(1,K*1.8);g.z+=(q*z1-g.z)*K2;g.y+=(q*mis(1.05,0,ab)-g.y)*K2;g.x+=(mis(.1,0,ab)-g.x)*K2;h.z+=(q*z2-h.z)*K2;h.y+=(q*mis(.75,f2*.18,ab)-h.y)*K2;h.x+=(0-h.x)*K2}
  if(ab>.6&&f<-.97&&!o.bate){o.bate=1;tocaEvento('asas',{p:o.e.m.position,vol:.9,alc:26,min:.2})}else if(f>0)o.bate=0;
  // corpo: inclina no voo, abaixa para soprar e tomar impulso
- const resp=Math.sin(rel*1.7)*.04;D.corpo.position.y+=((s==6&&t<.45?1.9:s==3?2.35:s==5?2.3:2.55)+resp+(voa>.5?-f*.28:0)-D.corpo.position.y)*K;A(D.corpo,s==3?.06:s==6?-.35:s==8?.5:s==0&&t<3.6?.05:voa?-.1:s==1?-.12:0,s==4?Math.sin(t*4.2)*.9*li(t):0,0);
+ const resp=Math.sin(rel*1.7)*.04;D.corpo.position.y+=((s==6&&t<.45?1.9:s==3?2.35:s==5?2.3:2.55)+resp+(voa>.5?-f*.28:0)-D.corpo.position.y)*K;A(D.corpo,s==3?.06:s==6?-.35:s==8?.5:s==0?(t<3.9?.05:-.5*(1-su((t-5.3)/.5))):voa?-.1:s==1?-.12:0,s==4?Math.sin(t*4.2)*.9*li(t):0,0);
  // pescoço em S: ergue, mira e sopra
  const pr=o.mira||0,bafo=s==3?su((t-1.05)/.2)*(1-su((t-2.2)/.3)):0,puxa=s==3?su(t/.5)*(1-bafo):0,rug=s==1?su(t/.35)*(1-su((t-1.35)/.3)):0,ba=Math.sin(rel*1.1)*.06;
- const pc=voa>.5?[-.05,0,.05,.05]:s==5&&t>.9?[.1,.1,.05,-.1]:[-.62-.35*puxa-.25*rug+.55*bafo,-.28-.25*puxa+.2*bafo,.3+.1*puxa,.4+.25*puxa-.55*rug];
+ const pc=voa>.5?[-.05,0,.05,.05]:s==5&&t>.9?[.1,.1,.05,-.1]:[-.62-.35*puxa-.25*rug+.38*bafo,-.28-.25*puxa+.12*bafo,.3+.1*puxa,.4+.25*puxa-.55*rug];
  D.pesc.forEach((j,i)=>A(j,pc[i]+ba*(i%2?-1:1)-.05*v*Math.sin(rel*7+i),pr*.25+Math.sin(rel*.8+i*.5)*.05+(bafo?Math.sin(t*5)*.08:0),0));A(D.cab,(voa>.5?.05:.25)-.35*rug-.15*bafo+.2*puxa,pr*.2,0);const boca=Math.max(rug*.75,bafo*.7,puxa*.2,s==7?.35*Math.max(0,Math.sin(t*5.5)):0);D.mand.rotation.x+=(boca-D.mand.rotation.x)*Math.min(1,K*1.6);D.brasa.visible=boca>.12;
  // cauda: onda que desce; no golpe, chicoteia
  D.cauda.forEach((j,i)=>A(j,(voa>.5?.05:i<2?.14:-.06)+.03*Math.sin(rel*1.3-i),s==4?Math.sin(t*6.5-i*.35)*.62*li(t*2)*li((1.5-t)*3):Math.sin(rel*(voa>.5?2.2:1.5)-i*.65)*.16,0));
@@ -5648,7 +5651,7 @@ function limpaMem(){let soma=0;for(const o of G.values())soma+=o.tam;if(soma<=li
  const usa=new Set([mus&&mus.nome,amb&&amb.nome,'interface/geral','combate/geral','combate/passos']);
  for(const[n,o]of[...G].filter(([n,o])=>o.b&&!usa.has(n)&&!n.startsWith('classes/'+(S&&S.cls)+'/')).sort((a,b)=>a[1].t-b[1].t)){if(soma<=limite())break;if(performance.now()-o.t<6000)continue;G.delete(n);soma-=o.tam}}
 const daClasse=c=>{for(let i=0;i<10;i++)pega(`classes/${c}/habilidade${i}`)};
-function preparaPartida(){for(const n of['combate/geral','combate/passos'])pega(n);pega(`classes/${S.cls}/ataque`);daClasse(S.cls);for(const n of['inimigos/golpes_chao','inimigos/golpes_aviso','combate/defesas'])pega(n)}
+function preparaPartida(){for(const n of['combate/geral','combate/passos'])pega(n);pega(`classes/${S.cls}/ataque`);daClasse(S.cls);for(const n of['inimigos/golpes_chao','inimigos/golpes_aviso','inimigos/eventos','combate/defesas'])pega(n)}
 // ---------- tocar ----------
 // o: vol, p (posição no mundo), canal, pri (0 a 3), tom, alc (distância em que ainda está cheio), quando (atraso em segundos)
 const maxVozes=()=>low?16:32;
