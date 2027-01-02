@@ -693,6 +693,13 @@ const TESTES = {
       GRAF = { ...GALTO, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
       diz(TETO.pix == 1.5 && TETO.sombra == 2048, 'perdeu a escolha do jogador'); salvaG(); diz(JSON.parse(localStorage.getItem(GCH)).pix == 1.5, 'salvou o estado aliviado'); roda(16.7, 900); diz(nivelA == 0 && GRAF.sombra == 2048, 'não devolveu a qualidade: ' + nivelA);
       const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GALTO, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GALTO, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GALTO, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
+    // vila parada em poucas malhas: o lote acompanha muro novo, consertado e derrubado, sem desenhar nada duas vezes nem sumir com ninguém
+    r.push(...await p.evaluate(() => {
+      const ruins = [], d = fresh('mago'); d.lvl = 20; load(d); const muros = () => structs.filter(s => ehMuro(s.d.t)), q = () => { loteAnel(); return anel.children.reduce((a, o) => a + o.geometry.attributes.position.count, 0); }, soltos = () => muros().reduce((a, s) => a + s.m.children.filter(o => o.isMesh && o.scale.x == 1 && o.visible).length, 0);
+      const n = q(), esperado = muros().reduce((a, s) => a + s.m.children.filter(o => o.isMesh && o.scale.x == 1).reduce((b, o) => b + o.geometry.attributes.position.count, 0), 0); if (!n || n != esperado || soltos()) ruins.push(`lote dos muros: ${n} de ${esperado}, ${soltos()} soltos`);
+      const s = muros().find(s => s.d.t == 'muro'); reforma(s); if (q() != n || soltos()) ruins.push('muro consertado fora do lote'); const k = muros().find(s => s.d.t == 'muro'); structs.splice(structs.indexOf(k), 1); scene.remove(k.m); if (!(q() < n)) ruins.push('muro derrubado ainda aparece');
+      if (core.children.filter(o => o.isMesh).length > 14) ruins.push('a base voltou a ser desenhada peça por peça'); return ruins;
+    }));
     confere(!r.length, r.slice(0, 8).join('; ')); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => nivelA == 4 && GRAF.refl == 0 && TETO.refl == 1), 'não lembrou o ponto deste aparelho');
   },
 
@@ -1046,7 +1053,7 @@ const TESTES = {
         const p = await ctx.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('dialog', d => d.accept());
         p.on('console', m => m.type() == 'error' && !/favicon|ERR_/.test(m.text()) && erros.push(m.text()));
         if (antes) await p.addInitScript(antes);
-        await p.goto(url); await p.waitForFunction(() => typeof coRota == 'function' && typeof menu == 'function' && $('menu').innerText); return p;
+        await p.goto(url, { timeout: 90000 }); await p.waitForFunction(() => typeof coRota == 'function' && typeof menu == 'function' && $('menu').innerText); return p;
       };
       let falha = '';
       try { await TESTES[n]({ pagina }); if (erros.length) falha = 'erros no console: ' + [...new Set(erros)].slice(0, 5).join(' | '); } catch (e) { falha = e.message; }

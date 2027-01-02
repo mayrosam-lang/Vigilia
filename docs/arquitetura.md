@@ -90,6 +90,10 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - O Three.js r128 é antigo: use a API daquela versão (`outputEncoding`, não `outputColorSpace`; sem `CapsuleGeometry`).
 - Objetos temporários precisam de `geometry.dispose()` e `material.dispose()`. Geometrias e materiais compartilhados (`BOX`, `BALL`, `CYL`, `MAT[...]`) nunca podem ser descartados.
 
+## Construções em poucas malhas
+
+`juntaParadas(lista, grupo)` funde peças que não se mexem sozinhas, com a cor gravada nos vértices: usado na base e em cada loja. Os muros continuam um objeto por posição em `structs`, mas quem aparece é `anel`, uma malha por material; `loteAnel()` roda antes de cada quadro e refaz o lote quando `s.m.children[0]` de algum muro muda. Peça nova que se mexe não pode entrar nesses grupos.
+
 ## Opções gráficas
 
 O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfico). `GDEF` lista os valores de cada opção do motor, `GRAF` guarda o que vale agora e `aplicaG()` passa para o motor.
