@@ -3915,7 +3915,7 @@ function fereServo(a,d,mag){if(!(a.v>0)||!(d>0))return;d*=curvaD('heroi')*Math.m
  const p=a.m.position;a.v-=d;a.dor=0;debris(p,0xb8a890,2,2,1.1);if(a.v>0)return barraServo(a.m,a.v/a.vm);a.v=0;a.t=0;smoke(p,1.8,1,0xbdb4c8);pop(p,'glow','','#9b4dff',2.4,.35)}
 // golpes de área e projéteis: cada invocação sente uma vez (nas poças, a cada pulso). O projétil não para nela
 function fereServos(g,teste,pulso){for(const a of meusServos()){const p=a.m.position;if(!(a.v>0)||!pulso&&g.feridos.includes(a)||!teste(p.x,p.z))continue;if(!pulso)g.feridos.push(a);fereServo(a,g.d,g.mg)}}
-function vidaServo(a,dt){if(a.vm===undefined)nasceServo(a);a.dor+=dt;if(a.dor>4&&a.v<a.vm)a.v=Math.min(a.vm,a.v+a.vm*.06*dt);barraServo(a.m,a.v/a.vm)}
+function vidaServo(a,dt){if(a.vm===undefined)nasceServo(a);if(!(a.v>0)){a.t=0;return}a.dor+=dt;if(a.dor>4&&a.v<a.vm)a.v=Math.min(a.vm,a.v+a.vm*.06*dt);barraServo(a.m,a.v/a.vm)}
 // barra fina, só em quem está ferido. Materiais divididos por todas
 const BSV=[0x1c1016,0x6fd15a,0xffc21f,0xe8362a].map(color=>new THREE.SpriteMaterial({color,depthTest:false,transparent:true,opacity:.85}));
 function barraServo(m,k){let b=m.userData.bsv;if(!b||b[0].parent!==m){if(k>=1)return;b=m.userData.bsv=[0,1].map(i=>{const s=new THREE.Sprite(BSV[i]);s.position.y=2.55;s.renderOrder=5+i;m.add(s);return s})}
