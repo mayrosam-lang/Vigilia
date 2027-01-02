@@ -17,6 +17,7 @@ Endereço e chave: ACESTEP_API_URL (padrão http://127.0.0.1:8001) e ACESTEP_API
 import argparse
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -91,9 +92,13 @@ def gera(nome, semente=-1, passos=8, espera=7200):
 
 
 def defeitos(x, seg):
-    """Motivos para não usar a faixa."""
+    """Motivos para não usar a faixa. O silêncio das pontas não conta: prepara() o corta."""
+    v = np.flatnonzero(np.abs(x).max(1) > .004)
+    if not len(v):
+        return ['muda']
+    x = x[v[0]:v[-1] + 1]
     n, r = len(x) / SR, []
-    if n < seg * .8:
+    if n < seg * (.8 if seg > 30 else .4):
         r.append(f'curta demais ({n:.0f} s de {seg})')
     if not np.isfinite(x).all():
         r.append('valores inválidos')
@@ -131,6 +136,7 @@ if __name__ == '__main__':
     p.add_argument('--versoes', type=int, default=1, help='quantas sementes por faixa')
     p.add_argument('--semente', type=int, default=-1)
     p.add_argument('--passos', type=int, default=8, help='8 no modelo turbo')
+    p.add_argument('--guarda', help='pasta para guardar todas as versões geradas, em FLAC')
     a = p.parse_args()
     try:
         print('servidor:', chama('/health', tempo=15).decode()[:300])
@@ -146,6 +152,9 @@ if __name__ == '__main__':
                 x, s = gera(nome, a.semente + i if a.semente >= 0 else -1, a.passos)
                 d = defeitos(x, PEDIDOS[nome][4])
                 print(f'{nome} semente {s}: {time.time() - t:.0f} s', '; '.join(d) or 'ok', flush=True)
+                if a.guarda:
+                    os.makedirs(a.guarda, exist_ok=True)
+                    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', os.path.join(a.guarda, f'{nome}_{s}.flac')], input=x.astype('<f4').tobytes(), check=True)
                 if not d:
                     bons.append((abs(volume(x, True) + 16), i, x, s))
             if not bons:
