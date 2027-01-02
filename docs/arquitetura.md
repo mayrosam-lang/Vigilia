@@ -9,7 +9,6 @@ Referência comum de todos os agentes. Cita nomes de funções, não números de
 | `index.html` | O jogo inteiro: CSS, Three.js r128, PeerJS e o código (cerca de 300 KB do total de 1 MB) |
 | `sw.js` | Busca sempre a versão nova e guarda cópia para jogar sem internet |
 | `manifest.webmanifest` | Manifesto que o `index.html` usa |
-| `manifest.json` | Manifesto antigo, guardado em cache pelo `sw.js`, mas não referenciado pela página |
 | `tests/` | Verificação rápida, testes no navegador e fotografia dos recursos |
 
 ## A regra mais importante: camadas

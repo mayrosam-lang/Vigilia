@@ -37,7 +37,7 @@ for (const k of ["KEY='vigilia1'", "SLOTS='vigilia_saves'", "CHAVE='vigilia_conv
 
 // 5. App instalável
 try { new vm.Script(le('sw.js')); } catch (e) { erros.push('sw.js: ' + e.message); }
-for (const f of ['manifest.json', 'manifest.webmanifest'])
+for (const f of ['manifest.webmanifest'])
   try { for (const i of JSON.parse(le(f)).icons) confere(fs.existsSync(path.join(raiz, i.src)), `${f}: falta ${i.src}`); }
   catch (e) { erros.push(`${f}: ${e.message}`); }
 
