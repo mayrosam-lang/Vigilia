@@ -4667,7 +4667,7 @@ function move(g,dt){const u=g.userData,L=u.limbs,m=u.mov||(u.mov=new Mov(g,u)),p
  if(!m.bicho){K.gira(1,c[ti]+m.sp,c[ty],c[tr]);K.gira(2,c[ci]-c[ti]*.45+m.sp*.5,c[cy]-c[ty]*.55,-c[tr]*.6)}
  if(m.bracos){const dor=-m.sp,at=prende(vg*.02,-.25,.25);// a arma pesa: atrasa um pouco nas viradas
   K.gira(m.iD,c[dx]+dor*.9,c[dy],c[dz]+dor*.5);F[m.iD*3+2]=c[da];K.gira(m.iE,c[ex]+dor*.9,c[ey],c[ez]-dor*.5);F[m.iE*3+2]=c[ea];A[m.cD*3]=-Math.max(0,c[de]);A[m.cE*3]=-Math.max(0,c[ee]);
-  if(m.aD>=0){K.gira(m.aD,c[dp],c[dr]-at,0);if(m.arc){F[m.aD*3+1]=.66*sen(c[dp]);F[m.aD*3+2]=-.66*cos(c[dp])}}if(m.aE>=0)K.gira(m.aE,c[ep],c[er]-at,0)}
+  if(m.aD>=0){if(m.gr=='foi'){const i=sen(c[dp]),j=cos(c[dp]),y=c[dr]-at,k=sen(y),l=cos(y);/* o cabo gira em torno dele mesmo */K.gira(m.aD,Math.asin(i*l),Math.atan2(k,j*l),Math.atan2(i*k,j))}else K.gira(m.aD,c[dp],c[dr]-at,0);if(m.arc){F[m.aD*3+1]=.66*sen(c[dp]);F[m.aD*3+2]=-.66*cos(c[dp])}}if(m.aE>=0)K.gira(m.aE,c[ep],c[er]-at,0)}
  // capa: levanta com a velocidade, balança e chega atrasada
  if(u.cape){const al=m.cap0+prende(.05+vl*.065+ac*.006-(ar?vy*.05:0)+m.in*.2-c[ti]*.5,-.05,1.15)+sen(m.cl*(3+vl*1.1))*(.025+.012*vl);m.cv+=((al-m.cap)*70-m.cv*9)*dt;m.cap=prende(m.cap+m.cv*dt,m.cap0-.1,1.4);u.cape.rotation.set(m.cap,0,prende(-vg*.03,-.3,.3)+sen(m.cl*2.3)*.03)}
  if(u.wings){const ba=sen(m.cl*(voa?8.5:3)),fo=voa?.62:.2+.25*w,x=ba>0?ba:ba*.75;for(let i=0;i<u.wings.length;i++)u.wings[i].rotation.y=(i%2?-1:1)*(x*fo+(voa?0:.1));if(voa)Ry_+=-sen(m.cl*8.5-.6)*.05}
