@@ -823,7 +823,7 @@ art('bHeavy','Golpe forte','#ff7a2a','<path d="M32 4l6 15 15-8-6 16 13 6-15 6 6 
 // ===== atualização: balanceamento, talentos por classe, efeitos e seleção =====
 {
 // vida, dano, recarga, alcance
-const BAL={guerreiro:[230,23,.55,2.8],arqueiro:[140,17,.45,12],mago:[130,30,.8,10.5],assassino:[160,18,.38,3],swordmaster:[180,18,.4,3.1],necromante:[140,27,.7,11],fuzileiro:[140,8,.22,12],berserker:[200,20,.45,2.9],ceifador:[185,26,.6,3.4],ninja:[150,12,.26,2.6],ladino:[145,15,.4,11],engenheiro:[170,17,.45,11],paladino:[240,22,.6,2.8],druida:[170,24,.65,10],invocador:[145,25,.7,11],cavaleiro_sombrio:[225,24,.6,3],monge:[175,14,.32,6.5],elementalista:[125,27,.8,11],cavaleiro_arcano:[200,22,.55,3]};
+const BAL={guerreiro:[230,23,.55,2.8],arqueiro:[140,17,.45,12],mago:[130,30,.8,10.5],assassino:[160,18,.38,3],swordmaster:[180,18,.4,3.1],necromante:[140,27,.7,11],fuzileiro:[140,8,.22,12],berserker:[200,20,.45,2.9],ceifador:[185,26,.6,3.4],ninja:[150,12,.26,2.6],ladino:[145,15,.4,11],engenheiro:[170,17,.45,11],paladino:[240,22,.6,2.8],druida:[170,24,.65,10],invocador:[145,25,.7,11],cavaleiro_sombrio:[225,24,.6,3],monge:[185,14,.32,6.5],elementalista:[125,27,.8,11],cavaleiro_arcano:[200,22,.55,3]};
 for(const[k,[h,d,c,r]]of Object.entries(BAL))Object.assign(CLASSES[k],{hp:h,dmg:d,cd:c,range:r});
 Object.assign(SN,{area:'área das habilidades',mana:'energia máxima',mreg:'energia por segundo',inv:'força dos aliados',alc:'alcance'});
 // talentos de classe: nome,ícone,bônus por nível (o 4º é o ápice, nível único)
@@ -1393,7 +1393,7 @@ const DV={slash:[5,3.5],quake:[5,4],rain:[6,4],meteor:[5,5],shots:[14,3.5],storm
 for(const[k,l]of Object.entries(NOVAS))l.split(';').forEach((t,i)=>{const[n,ic,v]=t.split(',');SK[k].push(mkS(n,ic,i?16:11,i?8:3,v,...DV[v]))});
 SK.mago[8][4].roll=1;
 // Monge: o Dragão celeste leva o herói (sem mirar no chão) e o Vendaval de punhos é contínuo e gasta fôlego, a barra verde. Nele, k é a força total com a barra cheia
-Object.assign(SK.monge[7][4],{v:'slash',r:5.5,k:7,aim:false,dash:7});SK.monge[9][2]=2;Object.assign(SK.monge[9][4],{r:5.5,k:20,folego:1});
+Object.assign(SK.monge[7][4],{v:'slash',r:5.5,k:7,aim:false,dash:7});SK.monge[9][2]=2;Object.assign(SK.monge[9][4],{r:5.5,k:17,folego:1});
 for(const[i,id]of[[8,'bHeavy'],[9,'bBlock']]){const b=document.createElement('button');b.id='s'+i;b.className='sk';$('acts').append(b);$(id).hidden=true;let h=0,read=false;const end=()=>{clearTimeout(h);tip.hidden=true};
  b.onpointerdown=()=>{read=false;h=setTimeout(()=>{read=true;tip.innerHTML=explain(i);tip.hidden=false},350)};b.onpointerup=()=>{end();if(!read)skill(i)};b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault()}
 heavy=function(){};addEventListener('keydown',e=>{if(e.key=='9')skill(8);if(e.key=='0')skill(9)});
