@@ -4299,6 +4299,12 @@ function modeloDragao(){const raiz=new THREE.Group(),J=(x,y,z,pai)=>{const j=new
  // pernas: coxa e canela
  D.pernas=[];for(const[x,z,h,r]of[[1.02,1.35,1.28,.5],[-1.02,1.35,1.28,.5],[.9,-1.6,1.3,.66],[-.9,-1.6,1.3,.66]]){const a=J(x,-.05,z,c),b=J(0,-h,z>0?-.25:-.35,a);poe(peca([[OSSOG,entre(V3(0,.25,0),V3(0,-h,z>0?-.25:-.35),r),ESC2],[OVO,M(0,-.15,0,0,0,0,r*1.35,r*1.9,r*1.6),ESC]]),a);const p=[[OSSOG,entre(V3(0,.05,0),V3(0,-1.1,.3),r*.62),ESC2],[OVO,M(0,-1.1,.5,0,0,0,r*1.15,.4,r*1.6),ESC]];for(const t of[-1,0,1])p.push([CONE_,M(t*r*.4,-1.16,.5+r*.95,1.5,0,0,.16,.5,.16),OSSO_]);poe(peca(p),b);D.pernas.push([a,b])}
  raiz.traverse(o=>{if(o.isMesh)o.receiveShadow=false});return D}
+// jato do sopro: labaredas em cone, da boca (claro) à ponta (some). Duas malhas, sem sombra, iguais no modo leve
+const JATO=(()=>{const n=14,h=10,P=[],C=[],I=[];for(let i=0;i<=h;i++){const k=i/h,r=(.1+.9*Math.pow(k,.8))*(k>.7?Math.sqrt(Math.max(0,1-Math.pow((k-.7)/.3,2))):1);for(let j=0;j<=n;j++){const a=j/n*TAU,q=1+(j%2?.14:-.1)*k;P.push(Math.sin(a)*r*q,Math.cos(a)*r*q,k);const c=new THREE.Color(0xfff0b0).lerp(new THREE.Color(0xff7a18),li(k*1.9)).lerp(new THREE.Color(0xe8380c),li(k*1.7-.7)).multiplyScalar(j%2?1:.84);C.push(c.r,c.g,c.b);if(i<h&&j<n){const u=i*(n+1)+j;I.push(u,u+n+1,u+1,u+1,u+n+1,u+n+2)}}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return g})(),
+ JMAT=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}),JCOR=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide,fog:false});
+const boca_=V3(0,0,0);
+function jorra(o){const k=o.s==E.sopro?su((o.t-1.12)/.16)*(1-su((o.t-2.15)/.25)):0;if(!o.jato){if(!k)return;o.jato=[JCOR,JMAT].map(m=>{const j=new THREE.Mesh(JATO,m);j.frustumCulled=false;j.renderOrder=3;o.e.m.add(j);return j})}
+ if(k){o.D.cab.updateWorldMatrix(true,false);boca_.set(0,-.12,1.35);o.D.cab.localToWorld(boca_);o.e.m.worldToLocal(boca_)}o.jato.forEach((j,i)=>{j.visible=k>.02;if(!k)return;const f=Math.sin(o.rel*(31+9*i))*.07,l=(13.2-boca_.z)*(i?.86:1);j.position.copy(boca_);j.rotation.set(Math.atan2(boca_.y-.5,l),0,o.rel*(i?-5:3.5));const w=(i?1.5:2.5)*(1+f);j.scale.set(w*k,w*k*.62,l*k*(1+f*.5))})}
 // ---------- estados: [nome, duração]. Os mesmos no host e no convidado ----------
 const E={chega:0,ruge:1,chao:2,sopro:3,rabo:4,investe:5,sobe:6,ar:7,cai:8,vai:9},DUR=[5.6,1.7,1.3,2.5,1.5,1.9,1.3,3.4,1.7,4.5],ALTO=13,POUSO=6.5;
 const altura_=(s,t)=>s==0?mis(ALTO+4,0,su((t-3.9)/1.6))+(t<3.9?Math.sin(t*2)*.6:0):s==6?ALTO*su((t-.45)/.85):s==7?ALTO+Math.sin(t*2)*.5:s==8?ALTO*(1-su((t-1.05)/.55)):s==9?26*su((t-.4)/3.6):0;
@@ -4354,7 +4360,7 @@ window.dragaoIA=(e,dt)=>{if(!d||d.e!==e)veste_(e);const p=pos(e),forte=e.hp<e.ma
 // ---------- desenho, igual para todos ----------
 function desenha(dt){if(!d)return;const e=d.e,p=pos(e),host=!coGuest();if(!enemies.includes(e)||e.dead){if(sombra.parent)scene.remove(sombra);d=null;return}
  if(!host){d.t+=dt;e.alto=altura_(d.s,d.t);e.cj=true;if(d.ang!==undefined){const r=e.m.rotation,q=Math.atan2(Math.sin(d.ang-r.y),Math.cos(d.ang-r.y));r.y+=q*Math.min(1,dt*10)}}
- const v=Math.hypot(p.x-d.x,p.z-d.z)/Math.max(dt,.001);d.vel+=(Math.min(d.s==E.investe?9:5,e.alto>1?0:v)-d.vel)*Math.min(1,dt*8);d.x=p.x;d.z=p.z;const y0=d.ya||0;d.ya=e.alto;p.y=e.alto;e.m.rotation.x=0;e.m.rotation.z=0;posa_(d,dt);
+ const v=Math.hypot(p.x-d.x,p.z-d.z)/Math.max(dt,.001);d.vel+=(Math.min(d.s==E.investe?9:5,e.alto>1?0:v)-d.vel)*Math.min(1,dt*8);d.x=p.x;d.z=p.z;const y0=d.ya||0;d.ya=e.alto;p.y=e.alto;e.m.rotation.x=0;e.m.rotation.z=0;posa_(d,dt);jorra(d);
  // impacto do pouso: poeira e tremor uma vez
  if(y0>.25&&e.alto<=.25){shake=Math.max(shake,.55);como('ini',()=>{boom({x:p.x,z:p.z},6);for(let i=0;i<(low?4:12);i++)smoke({x:p.x+rnd(7),z:p.z+rnd(7)},2.6,.9,0xa89070)})}
  const k=e.alto/ALTO;sombra.position.set(p.x,.14,p.z);sombra.scale.set(mis(2.2,4.6,li(k)),1,mis(2.6,4.6,li(k)));sombra.material.opacity=e.alto>.5?mis(.42,.3,li(k)):.0;sombra.visible=e.alto>.5;
