@@ -3974,7 +3974,7 @@ const PROVA=window.PROVA={
  // poder e nível recomendados antes de cada luta: [super wave, mega chefe]
  reco:{1:{nv:[19,24],poder:[1500,2300]},3:{nv:[32,38],poder:[4700,7000]},2:{nv:[45,51],poder:[11500,17000]}},
  // inimigos nomeados: quantos por wave, [a partir da wave, quantos]
- nomeado:{quando:[[4,1],[12,2],[28,3]],vida:1,forca:1,cristais:3},
+ nomeado:{quando:[[4,1],[12,2],[28,3]],vida:.8,forca:1,cristais:3,cura:.02},
  // eventos: primeira wave, chance por wave, quanto sobe a cada wave sem evento, hora em que começam
  evento:{de:5,chance:.3,sobe:.15,hora:[10,18],corno:{tempo:11,grupo:[5,.22,14]},chuva:{dur:13,ritmo:.55,dano:13},duende:{dur:24}},
  dragao:{de:12,pausa:7,chance:.45,certo:13,fica:85,vida:1.5,forca:1},
@@ -4112,7 +4112,7 @@ for(const k of[...Object.keys(NOMEADOS),...Object.keys(NOVATOS),'c_dragao'])if(!
 POVOS[1].push(['escudeiro',10]);POVOS[2].push(['estopim',7]);POVOS[3].push(['gosma',11]);
 STUFF.gosma=STUFF.gosminha=[0x7fd06a,'hit'];
 const FILA_N=['n1a','n2a','n3a','n1b','n2b','n3b','n1c','n2c','n3c','n1d','n2d','n3d','n1e','n2e','n3e'];
-const nomeadosDaWave=window.nomeadosDaWave=(w,s)=>{if(s)return FILA_N.filter(k=>k[1]==s).slice(w%4,w%4+2).map(k=>k+'@'+s);let n=0;for(const[d,q]of PROVA.nomeado.quando)if(w>=d)n=q;return Array.from({length:n},(_,i)=>{const k=FILA_N[((w-4)*n+i)%15];return k+'@'+k[1]})};
+const nomeadosDaWave=window.nomeadosDaWave=(w,s)=>{if(s)return FILA_N.filter(k=>k[1]==s).slice(w%4,w%4+2).map(k=>k+'@'+s);let n=0;for(const[d,q]of PROVA.nomeado.quando)if(w>=d)n=q;if(w%5==0)n=Math.min(n,1);return Array.from({length:n},(_,i)=>{const k=FILA_N[((w-4)*n+i)%15];return k+'@'+k[1]})};
 // quem está perto: cópia leve, sem listas novas
 const maisPerto=p=>{let m=null,b=1e9;if(!dead){b=dist(hero.position,p);m={x:hero.position.x,z:hero.position.z,uid:coRoom?coUid:0,d:b}}for(const k in coFig){const f=coFig[k];if(!f.m.visible)continue;const d=dist(f.m.position,p);if(d<b){b=d;m={x:f.m.position.x,z:f.m.position.z,uid:f.q&&f.q.u,d}}}return m};
 const volta=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -4131,7 +4131,7 @@ const DOM={
  rastro(e,dt){const p=P0(e);if((e.rt=(e.rt||0)-dt)<=0&&e.foco){e.rt=.75;if(!e.rp||dist(e.rp,p)>1.1){e.rp={x:p.x,z:p.z};golpe({k:'poca',x:p.x,z:p.z,r:1.5,t:.7,dur:3.2,d:danoDe(e)*.35,c:0xff6a1a,m:0})}}},
  estandarte(e,dt){if((e.rt=(e.rt||0)-dt)>0)return;e.rt=.5;const p=P0(e);for(const o of enemies)if(o!==e&&!o.dead&&!o.t.chefe&&!o.t.base&&dist(P0(o),p)<8.5)o.bf=.8},
  some(e,dt){e.rt=(e.rt||0)+dt;e.vis=(e.vis||0)-dt;e.bits=e.rt%8.5>4&&!(e.vis>0)&&!(e.conj>0)?1:0},
- cura(e,dt){if((e.rt=(e.rt||1)-dt)>0)return;e.rt=1;const p=P0(e);for(const o of enemies)if(o!==e&&!o.dead&&!o.t.chefe&&!o.t.base&&o.hp<o.max&&dist(P0(o),p)<7.5)o.hp=Math.min(o.max,o.hp+o.max*.045)},
+ cura(e,dt){if((e.rt=(e.rt||1)-dt)>0)return;e.rt=1;const p=P0(e);for(const o of enemies)if(o!==e&&!o.dead&&!o.t.chefe&&!o.t.base&&o.hp<o.max&&dist(P0(o),p)<7.5)o.hp=Math.min(o.max,o.hp+o.max*PROVA.nomeado.cura)},
  levanta(e,dt){e.bits=e.imune>0?4:0;if(e.imune>0){e.imune-=dt;e.stun=.2;e.hp=Math.min(e.max*.5,e.hp+e.max*.5*dt/2.4)}},
  devora(e){e.v2=e.dev||0},
  explode(){},divide(){},puxa(){},cala(){},
