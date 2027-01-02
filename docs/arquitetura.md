@@ -9,7 +9,6 @@ Referência comum de todos os agentes. Cita nomes de funções, não números de
 | `index.html` | O jogo inteiro: CSS, Three.js r128, PeerJS e o código (cerca de 300 KB do total de 1 MB) |
 | `sw.js` | Busca sempre a versão nova e guarda cópia para jogar sem internet |
 | `manifest.webmanifest` | Manifesto que o `index.html` usa |
-| `manifest.json` | Manifesto antigo, guardado em cache pelo `sw.js`, mas não referenciado pela página |
 | `tests/` | Verificação rápida, testes no navegador e fotografia dos recursos |
 
 ## A regra mais importante: camadas
@@ -51,7 +50,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Caminhos | grade `GN` de 37x37, células de 2 m | `nav`, `nextCell` |
 | Construções | `BUILD`, `PARTE`, `PN`, `S.def` | `makeStruct`, `skin`, `towersAI`, `vila`, `expandir`, `reparaTudo` |
 | Quatro estruturas (Base, Comerciante, Ferreiro, Muralhas, 7 níveis cada) | `ERAS`, `VR`, `NOMES`, `CUSTO` | `montaBase`, `applyBase`, `juntaLojas`, `dados`, `evolui`, `pede` |
-| Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `torso` | `anim`, `mergeFig` |
+| Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `pose`, `cor` (ossos), `mov` (estado) | `anim`, `mergeFig`, `move`, `caiMorto` |
 | Visual | `MAT`, `STEEL`, `TX`, `ARCO` | `part`, `mesh`, `artTex`, `pop`, `ring`, `trail`, `burst`, `emit` |
 | Qualidade | `high`, `low`, `nivelG` (0 a 4), `fraco` | `render3d`, `degrau`, `coLeve`, `onScreen` |
 | Som | bloco `SOM` no fim do `index.html`, arquivos em `audio/`; `SFX` (sintetizado) é a reserva | `snd`, `SOM` |
@@ -93,10 +92,12 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 
 ## Opções gráficas
 
-Último bloco do `index.html`. `GOP` descreve cada opção (nome, explicação, valores); `GRAF` guarda as escolhas em uso; `aplicaG()` passa para o motor; `configG()` desenha a aba Gráfico.
+O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfico). `GDEF` lista os valores de cada opção do motor, `GRAF` guarda o que vale agora e `aplicaG()` passa para o motor.
 
-- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o estado em que o motor começa (`doMotor`, e `coLeve` no coop).
-- **Otimização automática**: `TETO` é a escolha do jogador e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS`, e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa. Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
+- **Ligada** (padrão): `TETO` é o melhor que o aparelho mostra e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS` (até três de uma vez se estiver muito lento), e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`; aparelho fraco que nunca jogou começa no 6. O último passo fixa 30 quadros. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa.
+- **Desligada**: `cheioG(0)`, tudo no máximo e sem ajuste.
+- Salva na hora em `vigilia_graficos` (`v:2`). Os salvamentos `v:1`, de quando havia vinte opções, são ignorados e a chave começa ligada. No coop com a chave ligada o teto é mais baixo (`coLeve`).
+- Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
 - `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
 - Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
 - Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
@@ -114,7 +115,14 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 - **`FORMAS`**: uma função por jeito de executar. A soma das frações recebidas por quem fica na área é 1: a força total é sempre a de `SK`. `cast` base só cobra recarga e energia e cuida de buff e invocação.
 - **`contexto(...)`**: `real` é falso para os amigos no coop. Aí a mesma forma só desenha, sem dano, cura ou movimento.
 - **`COMBO`**: ataque básico de cada classe. Passos com média 1 e um último golpe de 2,2 em volta. `golpeBasico` é chamado por `attack`.
-- **`POSE` / `posa(g, tipo, dur)`**: poses por cima da animação de andar.
+- **`POSE` / `posa(g, tipo, dur)`**: poses por cima da animação de andar. Bonecos unidos usam a tabela `P` do motor de movimento (abaixo); `POSE` segue valendo para os que não passaram por `mergeFig` (prévias do menu).
+
+### Movimento e superfície dos bonecos
+
+- **Ossos**: `mergeFig` junta as peças por material e cria `userData.cor` (classe `Corpo`): raiz, torso, cabeça, e em cada membro a parte de baixo (joelho, cotovelo), o pé e a mão. Os ângulos ficam em vetores (`cor.a`), não em `limbs[i].rotation`: girar `limbs` de um boneco já unido não faz nada. Peça solta (brilho, rosto, transparência) fica presa por `cor.segura(g, osso)`.
+- **Motor** (`move`, bloco próprio): passada pela velocidade real com o pé parado no chão, postura da arma (`GU`), quadros-chave do golpe (`P`, traduzidos por grupo de arma em `TRAD`) e molas de peso. Ao trocar de pose, a diferença some aos poucos. Só lê o jogo: dano e tempos não dependem dele.
+- **Pose nova**: uma linha em `P` (`[tempo, 'canal valor ...', curva]`, canais em `NOMES`) e o nome em `COMBO` ou `POSEF`. `window.MOVE` expõe as poses. O teste `movimento` cobra saltos, pés, contas inválidas e o quadro do acerto.
+- **Superfície**: `superficie` escolhe tecido, couro, metal, pelo, osso ou pele; `pelicula` aplica no material uma textura só de 128x128 (`SUPERF`). `DETALHE.value` vai a 0 quando `low`.
 - **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
 - **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
 - Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
@@ -142,3 +150,9 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 ## Menu inicial
 
 Último bloco do `index.html`. `menu` chama as camadas antigas (que limpam o estado) e depois `casaM()`. `detail(k)` e `coDetalhe(k)` abrem `escolheM(k, modo)`. `PALCO` põe heróis na cena 3D: monta um por quadro, só depois de a página carregar, e vira imagem parada em aparelho lento. `comHeroi(classe, equipamento, fn)` empresta `S` para consultar uma classe sem tocar na partida.
+
+- **Escolha de herói**: `escolheM` monta a ficha em `.rol` (rola) e o botão fora dela (`.ac`), para nunca cobrir texto. A fileira `.fita` passa por `rolaX`: o dedo usa a rolagem do navegador, o mouse arrasta ou gira a roda, e as setas só aparecem quando há mais heróis para aquele lado.
+- **Celular em pé**: o jogo é girado 90 graus (`R`), mas `touch-action` vale para a tela do aparelho, então `pan-x` e `pan-y` ficam trocados. A classe `vira` em `#g` libera as duas direções. Lista nova que rola precisa entrar nessa regra (perto de `vira`).
+- **Inventário**: estilos em `cssI`. Cada espaço tem `data-k`; `acendeInv([espaços])` faz brilhar onde o escolhido entra, e só quando `travaEquipar` deixa.
+- **Lojas**: fundo das fichas em `--ficha` e cores de raridade em `--r0` a `--r7` (`RTX`), com um conjunto para o tema claro e outro para o escuro. Não use cor fixa de texto nessas telas.
+- **Habilidades não escrevem o próprio nome na tela.** Ficam só as palavras de impacto e os avisos (sem energia, nível, escudo). O teste `telas` cobra isso.
