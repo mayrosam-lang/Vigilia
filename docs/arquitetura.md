@@ -50,7 +50,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 | Caminhos | grade `GN` de 37x37, células de 2 m | `nav`, `nextCell` |
 | Construções | `BUILD`, `PARTE`, `PN`, `S.def` | `makeStruct`, `skin`, `towersAI`, `vila`, `expandir`, `reparaTudo` |
 | Quatro estruturas (Base, Comerciante, Ferreiro, Muralhas, 7 níveis cada) | `ERAS`, `VR`, `NOMES`, `CUSTO` | `montaBase`, `applyBase`, `juntaLojas`, `dados`, `evolui`, `pede` |
-| Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `torso` | `anim`, `mergeFig` |
+| Animação | `userData.limbs` (pernas 0 e 1, braços 2 e 3), `swing`, `pose`, `cor` (ossos), `mov` (estado) | `anim`, `mergeFig`, `move`, `caiMorto` |
 | Visual | `MAT`, `STEEL`, `TX`, `ARCO` | `part`, `mesh`, `artTex`, `pop`, `ring`, `trail`, `burst`, `emit` |
 | Qualidade | `high`, `low`, `nivelG` (0 a 4), `fraco` | `render3d`, `degrau`, `coLeve`, `onScreen` |
 | Som | bloco `SOM` no fim do `index.html`, arquivos em `audio/`; `SFX` (sintetizado) é a reserva | `snd`, `SOM` |
@@ -125,7 +125,14 @@ O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfi
 - **`FORMAS`**: uma função por jeito de executar. A soma das frações recebidas por quem fica na área é 1: a força total é sempre a de `SK`. `cast` base só cobra recarga e energia e cuida de buff e invocação.
 - **`contexto(...)`**: `real` é falso para os amigos no coop. Aí a mesma forma só desenha, sem dano, cura ou movimento.
 - **`COMBO`**: ataque básico de cada classe. Passos com média 1 e um último golpe de 2,2 em volta. `golpeBasico` é chamado por `attack`.
-- **`POSE` / `posa(g, tipo, dur)`**: poses por cima da animação de andar.
+- **`POSE` / `posa(g, tipo, dur)`**: poses por cima da animação de andar. Bonecos unidos usam a tabela `P` do motor de movimento (abaixo); `POSE` segue valendo para os que não passaram por `mergeFig` (prévias do menu).
+
+### Movimento e superfície dos bonecos
+
+- **Ossos**: `mergeFig` junta as peças por material e cria `userData.cor` (classe `Corpo`): raiz, torso, cabeça, e em cada membro a parte de baixo (joelho, cotovelo), o pé e a mão. Os ângulos ficam em vetores (`cor.a`), não em `limbs[i].rotation`: girar `limbs` de um boneco já unido não faz nada. Peça solta (brilho, rosto, transparência) fica presa por `cor.segura(g, osso)`.
+- **Motor** (`move`, bloco próprio): passada pela velocidade real com o pé parado no chão, postura da arma (`GU`), quadros-chave do golpe (`P`, traduzidos por grupo de arma em `TRAD`) e molas de peso. Ao trocar de pose, a diferença some aos poucos. Só lê o jogo: dano e tempos não dependem dele.
+- **Pose nova**: uma linha em `P` (`[tempo, 'canal valor ...', curva]`, canais em `NOMES`) e o nome em `COMBO` ou `POSEF`. `window.MOVE` expõe as poses. O teste `movimento` cobra saltos, pés, contas inválidas e o quadro do acerto.
+- **Superfície**: `superficie` escolhe tecido, couro, metal, pelo, osso ou pele; `pelicula` aplica no material uma textura só de 128x128 (`SUPERF`). `DETALHE.value` vai a 0 quando `low`.
 - **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
 - **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
 - Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
