@@ -3751,7 +3751,7 @@ const danoDe=e=>e.t.dmg*forcaInim(e);
 // os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
 const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],forcaC:[.48,.095,6],heroi:[1,.06,3.75],nucleo:.07,
  // tropa comum: quantos por base, vida e força. sala: o que cada amigo a mais soma
- tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.35,.14],ritmo:[.35,.2],reforco:2},
+ tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08,.004],ritmo:[.35,.2],reforco:2},
  // um golpe só: o que passa desta parte da vida do herói dói menos (protege as classes frágeis nas waves altas, sem mudar nada para quem aguenta)
  golpe:[.45,.7],
  // invocações: vida em partes da vida do dono e quanto do golpe elas sentem
@@ -3764,7 +3764,8 @@ const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],for
 const pesoNucleo=()=>1/(1+DIF.nucleo*(S.wave-1));
 const curvaD=k=>Math.min(DIF[k][2],DIF[k][0]+DIF[k][1]*(S.wave-1));
 // no coop pesa mais com o primeiro amigo e menos com os outros: junto com o aumento de coSpawn, acompanha o dano do grupo
-const pesoSala=k=>{const n=coExtra(),[a,b]=DIF.sala[k];return n?1+a+b*(n-1):1};
+// o terceiro número do dano cresce com a wave (até a 60, até três amigos): nas waves altas a pressão dividida alivia demais as salas cheias
+const pesoSala=k=>{const n=coExtra(),[a,b,c=0]=DIF.sala[k];return n?1+a+b*(n-1)+c*Math.min(3,n)*Math.min(59,S.wave-1):1};
 const vidaUni=()=>curvaD('vida')*pesoSala('vida');
 // enfraquecido (runas de Veneno e Trevas): o host avisa os convidados em fracoH
 const fraqueza=e=>1-Math.max(e.fraco>0?e.fracoK:0,e.fracoH||0);
