@@ -41,7 +41,7 @@ const coHit=hit;hit=function(e,d){ /* antes */ coHit(e,d); /* depois */ };
 
 | Sistema | Dados | Funções |
 |---|---|---|
-| Classes (20) | `CLASSES`, `NEW`, `BAL`, `LORE`, `PAS` | `buildHero`, `figure`, `weapon`, `dress` |
+| Classes (19) | `CLASSES`, `NEW`, `BAL`, `LORE`, `PAS` | `buildHero`, `figure`, `weapon`, `dress` |
 | Habilidades (10 por classe) | `DEF`, `EXTRA`, `NOVAS`, `SK`, `MOTIVOS`, `TABELA` | `skill`, `cast`, `motivo`, `afeta`, `FORMAS` |
 | Dano | `BAL`, `KIT`, `EL`, `RG`, `SETS` | `power`, `B(atributo)`, `strike`, `hit`, `heavy`, `runaGolpe`, `hurtHero` |
 | Talentos e vantagens | `CT`, `CR`, `CR2`, `ASC`, `PERKS` | `talents`, `classTab` |
@@ -114,9 +114,9 @@ O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfi
 
 **Luta e volta**: procuram inimigos a até `INVOC.area` (12 m) do dono e se afastam até `INVOC.corda` (10,5 m); atrás de muro não vale (`retaT`, que também respeita a muralha das bases, `murada`). Sem alvo, voltam à vaga; `voltaServo` traz quem não chega mais perto em 3 s. `separaServos` desfaz a sobreposição que sobrar. A torreta não anda: com o dono a mais de 14 m e ninguém ao alcance, é montada de novo ao lado dele (`remonta`). Os clones do shinobi abrem para perto do inimigo (`postoClone`) e continuam batendo só quando o herói bate.
 
-`tropa(dt)` decide alvo e dano; `formacao()` dá a cada invocação uma vaga fixa em duas alas atrás do dono (grandes ao lado, corredor da câmera livre); `andaT()` move com aceleração, separação e desvio de obstáculos (`livreT`, `retaT`) e, sem caminho reto, segue as `migalhas` (passos do dono). Só reaparece ao lado do dono a mais de 24 m ou presa por 3 s. Os clones do shinobi usam o mesmo `andaT`. Limites: `raise` (10) e `maxTropa()` (2 a 6), iguais aos de antes.
+`tropa(dt)` decide alvo e dano; `formacao()` dá a cada invocação uma vaga fixa em duas alas atrás do dono (grandes ao lado, corredor da câmera livre); `andaT()` move com aceleração, separação e desvio de obstáculos (`livreT`, `retaT`) e, sem caminho reto, segue as `migalhas` (passos do dono). Só reaparece ao lado do dono a mais de 24 m ou presa por 3 s. Limites: `raise` (10) e `maxTropa()` (2 a 6), iguais aos de antes.
 
-**Clones** (ninja e shinobi): `cloneHeroi()` monta o próprio herói de novo (`heroiSolto`), com roupa, armas, runas e tamanho; `atualizaClone` refaz o clone quando `caraH()` muda. No coop, o campo `al` leva o tipo de cada invocação (`a.tp`): 0 servo, 1 gigante, 2 clone (o amigo usa o boneco do dono), 50 torreta e, nos demais, dezena = `ESPT`, unidade = gigante.
+**Clones** (ninja): `cloneHeroi()` monta o próprio herói de novo (`heroiSolto`), com roupa, armas, runas e tamanho; `atualizaClone` refaz o clone quando `caraH()` muda. No coop, o campo `al` leva o tipo de cada invocação (`a.tp`): 0 servo, 1 gigante, 2 clone (o amigo usa o boneco do dono), 50 torreta e, nos demais, dezena = `ESPT`, unidade = gigante.
 
 ## Combate e arte das habilidades (último bloco do `index.html`, dentro de uma função; acesso por `window.COMBATE`)
 
@@ -135,6 +135,8 @@ O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfi
 - **Superfície**: `superficie` escolhe tecido, couro, metal, pelo, osso ou pele; `pelicula` aplica no material uma textura só de 128x128 (`SUPERF`). `DETALHE.value` vai a 0 quando `low`.
 - **Fila**: habilidade tocada a menos de 0,5 s do fim da recarga sai assim que puder. **Escudo**: `daEscudo(valor, tempo)` segura o dano antes da vida.
 - **Arte**: `TRACO` tem um desenho por forma; `icone(cls,i)` e `splash(cls,i)` são feitos na hora e guardados. `categoria` define a cor da moldura. `ficha(cls,i)` calcula os números reais para a aba Habilidades e para `explain`.
+- **Monge** (seção "Monge" do mesmo bloco): `atk` é `chi`, alcance 6,5: quatro socos que voam (`socoChi`) e uma onda de palmas no 5º, que aciona a runa. **Vendaval de punhos** (`SK.monge[9]`, `folego:1`) é contínuo: dura enquanto o dedo ou a tecla 0 segurar e gasta `sta`, a barra verde, e não energia; `cost` devolve 0 e `k` é a força com a barra cheia. Param a rajada: soltar, barra vazia, toque cancelado, perder o foco, tela aberta, pausa, morte, esquiva e outra habilidade. No coop vai só `bl: 2` no pacote enquanto dura. **Dragão celeste** usa a forma `montadragao`: anda com `C.anda` (`limitaHeroi`), por isso respeita muro e mapa. As poses são `palmas`, `surfa` e `rajada`, na tabela `P` do motor de movimento.
+- **Shinobi, classe retirada**: `aposenta` (começo do arquivo) troca a classe do save para `ninja` e guarda o original na chave `vigilia_shinobi`; `converteShinobi` troca os itens pelos equivalentes e devolve os talentos. Vale para `vigilia_saves` e `vigilia_conv`.
 - Habilidade nova: linha em `SK`, forma em `TABELA` e, se a forma for nova, `FORMAS`, `TRACO`, `POSEF` e `TXT`. Os testes `combate` e `arte` cobram isso.
 
 ## Áudio

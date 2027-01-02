@@ -163,11 +163,11 @@
   "monge": {
    "n": "Monge",
    "c": 14250783,
-   "hp": 180,
-   "dmg": 13,
-   "range": 2.6,
-   "cd": 0.28,
-   "atk": "melee",
+   "hp": 185,
+   "dmg": 14,
+   "range": 6.5,
+   "cd": 0.32,
+   "atk": "chi",
    "sk": "Monge"
   },
   "elementalista": {
@@ -189,16 +189,6 @@
    "cd": 0.55,
    "atk": "melee",
    "sk": "Cavaleiro Arcano"
-  },
-  "shinobi": {
-   "n": "Shinobi",
-   "c": 15233050,
-   "hp": 165,
-   "dmg": 20,
-   "range": 12,
-   "cd": 0.4,
-   "atk": "orb",
-   "sk": "Jutsus"
   }
  },
  "habilidades": {
@@ -404,7 +394,7 @@
    "Onda de luz|14|15",
    "Dragão celeste|22|18",
    "Rajada de punhos|11|3",
-   "Chute giratório|16|8"
+   "Vendaval de punhos|2|8"
   ],
   "elementalista": [
    "Fogo|6|1",
@@ -429,18 +419,6 @@
    "Raio rúnico|22|18",
    "Corte estelar|11|3",
    "Cometa arcano|16|8"
-  ],
-  "shinobi": [
-   "Clone das sombras|10|1",
-   "Rasengan|6|2",
-   "Katon: bola de fogo|8|3",
-   "Substituição|7|4",
-   "Chidori|9|6",
-   "Rasen Shuriken|14|9",
-   "Multiclones|30|12",
-   "Bomba de chakra|34|15",
-   "Suiton: onda|11|3",
-   "Ninjutsu médico|16|8"
   ]
  },
  "inimigos": {
@@ -1426,7 +1404,6 @@
   "cavaleiro_sombrio": 734,
   "monge": 734,
   "elementalista": 734,
-  "cavaleiro_arcano": 734,
-  "shinobi": 734
+  "cavaleiro_arcano": 734
  }
 }
