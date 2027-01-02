@@ -1,6 +1,6 @@
 // Sempre tenta a versão nova do GitHub; só usa a cópia guardada se estiver sem internet.
 const CACHE = 'vigilia', SONS = 'vigilia-sons';
-const ARQUIVOS = ['./', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const ARQUIVOS = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));

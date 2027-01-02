@@ -18,7 +18,7 @@ Lentidão, queimadura, atordoamento e veneno aplicados por um convidado ficavam 
 **Responsável**: `gameplay-programmer`.
 
 ### 3. Manifesto impede a instalação como app (médio, visto no código)
-O `index.html` usa `manifest.webmanifest`, que declara `"display": "browser"`. O Chrome só oferece instalação com `fullscreen`, `standalone` ou `minimal-ui`. O `manifest.json`, com `fullscreen` e paisagem, não é usado. Pode ter sido intencional: confirmar antes de mudar.
+O `index.html` usa `manifest.webmanifest`, que declara `"display": "browser"`. O Chrome só oferece instalação com `fullscreen`, `standalone` ou `minimal-ui`. O antigo `manifest.json`, com `fullscreen` e paisagem, não era usado e saiu na limpeza. Pode ter sido intencional: confirmar antes de mudar.
 **Responsável**: `gameplay-programmer`.
 
 ### 4. Chamadas de desenho (médio, medido depois das três estradas)
