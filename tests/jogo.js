@@ -82,6 +82,102 @@ const TESTES = {
     confere(!r.length, r.slice(0, 12).join('; '));
   },
 
+  // Luta final de cada base: a escolta sai antes, o mega chefe vem depois, passa pelas três fases e marcha sobre a vila se a luta se arrasta
+  async bases({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = [], kits = new Set(); render3d = () => {}; towersAI = () => {};
+      const abre = r => { load(fresh('guerreiro')); S.base = 3; S.lvl = 20; S.wave = { 1: 20, 3: 40, 2: 60 }[r]; S.camp = { et: 'lid' + r, d: { 1: 1, ...(r != 1 ? { 3: 1 } : {}), ...(r == 2 ? { 2: 1 } : {}) }, evo: 0 }; ui(); };
+      for (const r of [1, 3, 2]) {
+        abre(r); const q = recomendado(); if (!q || !q.lider || !(q.nv > 0) || !(q.poder > 100) || $('reco').hidden || !/nível/.test($('reco').textContent)) ruins.push('base ' + r + ': sem recomendação');
+        if ($('desafio').hidden || $('start').hidden) ruins.push('base ' + r + ': falta um dos botões (desafio ou wave comum)');
+        const w = S.wave, mega = PROVA.MEGA[r], t = CHEFES[mega]; $('desafio').click(); const fila = [...queue].filter(k => k.startsWith('c_'));
+        if (fila.length < 5 || fila.at(-1) != `c_${mega}@${r}`) ruins.push('base ' + r + ': escolta errada ' + fila.join());
+        let escolta = 0, saiu = 0, golpes = new Set(), chefeT = 0; const antes = golpeLocal; golpeLocal = g => { if (!(g.t > 0) && g.k != 'anel' && g.k != 'projetil') ruins.push('golpe sem aviso: ' + g.k); for (const c of ['x', 'z', 'd']) if (!Number.isFinite(g[c])) ruins.push('golpe inválido'); golpes.add(g.k); antes(g); };
+        const passo = () => { S.core = coreMax(); hp = maxHp(); dead = 0; hero.position.set(0, 0, -50); update(.033); };
+        for (let i = 0; i < 2600 && !saiu; i++) { passo(); const c = enemies.filter(e => e.t.chefe && !e.t.mega); escolta = Math.max(escolta, c.length); if (enemies.some(e => e.t.mega)) saiu = i * .033; if (i > 300) for (const e of c) if (!e.dead) hit(e, 1e9); }
+        if (escolta < 2) ruins.push('base ' + r + ': a escolta não veio antes'); if (!(saiu > 8)) ruins.push('base ' + r + ': mega chefe saiu em ' + saiu + ' s');
+        const e = enemies.find(e => e.t.mega); if (!e) { golpeLocal = antes; continue; }
+        if (!(t.s >= 3.5) || !(e.max > 0)) ruins.push('base ' + r + ': mega chefe pequeno'); kits.add(JSON.stringify(t.hab));
+        for (const [v, f] of [[.6, 1], [.3, 2]]) { e.hp = e.max * v; for (let i = 0; i < 400; i++) { passo(); if (e.hp < e.max * v * .9) e.hp = e.max * v; } if (e.fv != f) ruins.push(`base ${r}: fase ${e.fv} com ${v} de vida`); }
+        if (golpes.size < 3) ruins.push('base ' + r + ': poucos golpes: ' + [...golpes].join());
+        // o herói cai: o rei recupera um pouco de vida e perde a paciência mais cedo
+        e.hp = e.max * .5; passo(); dead = 0; update(.033); dead = 9; const h0 = e.hp; update(.033); update(.033); if (!(e.hp > h0)) ruins.push('base ' + r + ': não bebe a queda do herói');
+        // acabou a paciência: larga os heróis, derruba o que estiver no caminho e chega ao núcleo, mesmo com a vila fechada
+        PROVA.paciencia[r] = 1; for (let i = 0; i < 200 * 30 && !e.marcha; i++) passo(); if (!e.marcha) ruins.push('base ' + r + ': nunca marcha');
+        let tocou = 0; for (let i = 0; i < 2400 && !tocou; i++) { passo(); S.core = coreMax() - 1; const c0 = S.core; update(.033); if (S.core < c0) tocou = i; } if (!tocou) ruins.push(`base ${r}: preso em ${e.m.position.x.toFixed()},${e.m.position.z.toFixed()}`);
+        // perder não cobra nada além do que já cobrava e a wave comum continua lá
+        S.core = 0; for (let i = 0; i < 5; i++) { update(.033); } golpeLocal = antes; if (running) ruins.push('a derrota não veio');
+      }
+      if (kits.size != 3) ruins.push('mega chefes com os mesmos golpes');
+      abre(1); $('desafio').click(); const w = S.wave; S.core = 0; update(.033); const s = JSON.parse(JSON.stringify(saves.find(x => x.id == S.id) || S)); if (s.wave < w || !/^lid1/.test((s.camp || {}).et || '')) ruins.push(`derrota mudou a campanha: wave ${s.wave}, ${(s.camp || {}).et}`);
+      return ruins;
+    });
+    confere(!r.length, [...new Set(r)].slice(0, 12).join('; '));
+  },
+
+  // Nomeados com dom próprio, experiência proporcional, eventos de wave e o dragão do começo ao fim
+  async eventos({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      const ruins = []; render3d = () => {}; towersAI = () => {};
+      const novo = (w = 14) => { load(fresh('guerreiro')); S.base = 3; S.wave = w; S.lvl = 12; running = true; queue = ['orc@1']; spawnT = 1e9; update(.033); queue = ['orc@1']; for (const e of enemies) scene.remove(e.m); enemies = []; };
+      const passo = (n, f) => { for (let i = 0; i < n; i++) { S.core = coreMax(); hp = maxHp(); dead = 0; spawnT = 1e9; if (f && f(i)) return true; update(.033); } };
+      const poe = (k, x = 3, z = -60) => { queue.unshift(k); spawn(); const e = enemies.at(-1); e.m.position.set(x, 0, z); e.w = e.via.length - 1; return e; };
+      // sorteio: nunca antes da hora, nem em wave de chefe ou desafio
+      novo(); for (let w = 1; w <= 200; w++) for (let k = 0; k < 20; k++) { S.evt = { n: 9, d: 99 }; const v = sorteiaEvento(w); if (v && (w < 5 || w % 5 == 0) || v == 'dragao' && w < PROVA.dragao.de) ruins.push(`evento ${v} na wave ${w}`); }
+      S.camp = { et: 'due1', d: { 1: 1 }, evo: 0 }; if (sorteiaEvento(21)) ruins.push('evento na luta final da base');
+      const velho = fresh('guerreiro'); delete velho.evt; load(velho); if (!S.evt || !Number.isFinite(S.evt.n + S.evt.d)) ruins.push('save antigo sem o campo de eventos');
+      // nomeados: todos diferentes, sem erro, e os dons funcionam
+      const N = Object.entries(NOMEADOS); if (N.length < 12 || new Set(N.map(([, t]) => t.n)).size != N.length || new Set(N.map(([, t]) => t.dom)).size != N.length || N.some(([, t]) => !t.titulo || !t.fala)) ruins.push('nomeados repetidos ou sem título, fala ou dom');
+      for (const k of [...N.map(x => x[0]), ...Object.keys(NOVATOS)]) { novo(); const e = poe(k + '@' + (/^n\d/.test(k) ? k[1] : 1)); let inv = 0; passo(420, i => { hero.position.set(0, 0, -62); if (!enemies.every(e => Number.isFinite(e.m.position.x + e.m.position.z + e.hp))) inv = 1; return inv; }); if (inv) ruins.push(k + ': conta inválida'); if (e.m.children.length < 1) ruins.push(k + ': sem visual'); }
+      const de = (k, f) => { novo(); hero.position.set(0, 0, -62); const e = poe(k); update(.033); f(e); };
+      de('n1a@1', e => { hit(e, 1e5); if (enemies.filter(x => x.t == ENEMY.n1a2).length != 2) ruins.push('Gruk não se dividiu'); });
+      de('n1c@1', e => { e.stun = 0; e.ang = e.m.rotation.y = Math.atan2(hero.position.x - 3, hero.position.z + 60); const a = e.hp; hit(e, 10); const f = a - e.hp; e.m.rotation.y += Math.PI; hit(e, 10); const c = a - f - e.hp; if (!(c > f * 3)) ruins.push(`Boldo: frente ${f}, costas ${c}`); });
+      de('n3c@3', e => { hit(e, e.hp + 1); if (e.dead) ruins.push('Osvaldo não se levantou'); passo(120); hit(e, 1e5); if (!e.dead) ruins.push('Osvaldo não morre na segunda vez'); });
+      de('n2b@2', e => { e.bits = 2; e.m.position.set(0, 0, -72); const a = e.hp; hit(e, 20); if (e.hp != a) ruins.push('Rubra não refletiu'); hero.position.set(0, 0, -70); hit(e, 20); if (e.hp == a) ruins.push('Rubra não apanha de perto'); });
+      de('n1b@1', e => { S.gold = 5000; passo(200, () => { hero.position.copy(e.m.position).x += 1; return e.ouro; }); if (!(S.gold < 5000)) ruins.push('Nix não roubou'); const g = S.gold; hit(e, 1e5); if (!(S.gold > g + (e.ouro || 1e9))) ruins.push('o ouro não voltou'); });
+      // experiência: wave mais alta rende mais; inimigo muito abaixo do nível rende menos, mas nunca zero
+      novo(10); const x = (w, l, k = 'orc@1') => { S.wave = w; S.lvl = l; return xpDe({ t: ENEMY[k.split('@')[0]] }); };
+      const a = x(10, 9), b = x(20, 16), c = x(40, 30), d = x(5, 60); if (!(a < b && b < c)) ruins.push(`xp não cresce: ${a}, ${b}, ${c}`); if (!(d >= 1 && d < x(5, 5))) ruins.push('xp de wave baixa não diminui');
+      if (!(x(20, 16, 'n1a') > x(20, 16) * 2 && x(20, 16, 'c_dragao') > x(20, 16, 'n1a') * 3)) ruins.push('nomeado e dragão não rendem mais'); for (let w = 1; w < 100; w++) if (!(xpWave(w) > 0)) ruins.push('xpWave ' + w);
+      // corno: interrompido não traz reforço; deixado em paz, traz
+      for (const cala of [1, 0]) { novo(); hero.position.set(0, 0, 0); if (!forcaEvento('corno')) ruins.push('corno não começou'); const q0 = queue.length; let tocou = 0; passo(1100, () => { const e = enemies.find(e => e.t.dom == 'corno'); hero.position.set(0, 0, -5); if (e && e.toca !== undefined) { tocou = 1; if (cala && e.toca < 6) { hit(e, 1e6); return true; } } return queue.length > q0 + 2; }); passo(5); if (!tocou || (queue.length > q0 + 2) != !cala) ruins.push(`corno ${cala ? 'calado' : 'livre'}: tocou ${tocou}, fila ${q0} para ${queue.length}`); }
+      novo(); forcaEvento('chuva'); let cai = 0; { const g = golpeLocal; golpeLocal = q => { cai++; if (!(q.t >= 1)) ruins.push('brasa sem aviso'); g(q); }; passo(300, () => { hero.position.set(0, 0, -60); }); golpeLocal = g; } if (cai < 8) ruins.push('choveu pouco: ' + cai);
+      novo(); forcaEvento('duende'); let D = enemies.find(e => e.t.dom == 'foge'); if (!D) ruins.push('duende não veio'); else { const g = S.gold, x = S.xp; passo(1000, () => { hero.position.set(0, 0, 0); return !eventoAtual(); }); if (enemies.includes(D) && !D.dead || S.xp != x) ruins.push('duende ficou ou pagou ao fugir'); }
+      // dragão: chega pelo ar, não apanha lá em cima, pousa no campo, usa todos os golpes com aviso e paga bem
+      novo(); hero.position.set(0, 0, -60); forcaEvento('dragao'); D = enemies.find(e => e.t.dragao); if (!D) return [...ruins, 'dragão não veio'];
+      { const a = D.hp; hit(D, 50); if (D.hp != a) ruins.push('dragão apanha no ar'); const g = golpeLocal, vistos = new Set(); golpeLocal = q => { if (q.k != 'projetil' && !(q.t >= .35)) ruins.push('golpe do dragão sem aviso: ' + q.k + ' ' + q.t); g(q); }; let fora = 0, max = 0;
+        passo(3600, i => { hero.position.set(i % 900 < 450 ? 0 : 9, 0, i % 700 < 350 ? -60 : -80); D.vida = Math.min(D.vida || 0, 40); const q = pacoteDragao(); if (!q) return true; vistos.add(q[1]); max = Math.max(max, D.alto); if (q[1] > 0 && (D.m.position.z > -24 || mapaDist(D.m.position.x, D.m.position.z) > 1)) { fora++; window.ondeFora = [q[1], D.m.position.x | 0, D.m.position.z | 0].join(); } if (i == 1800) D.hp = D.max * .4; }); golpeLocal = g;
+        if (fora) ruins.push('dragão fora do campo em ' + ondeFora); if (!(max > 10)) ruins.push('dragão não voou'); for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8]) if (!vistos.has(k)) ruins.push('dragão nunca fez ' + k);
+        passo(900, () => D.alto < .1); const x0 = S.xp, l0 = S.lvl; hit(D, 1e9); if (!D.dead || !(S.xp != x0 || S.lvl > l0)) ruins.push('dragão sem recompensa'); passo(150); if (eventoAtual()) ruins.push('evento do dragão não acabou'); }
+      // se ninguém o vence, vai embora sem pagar e a wave pode terminar
+      novo(); hero.position.set(0, 0, -60); forcaEvento('dragao'); D = enemies.find(e => e.t.dragao); { const x0 = S.xp, g0 = S.gold; D.vida = 84; passo(1500, () => D.dead); if (!D.dead || S.xp != x0 || S.gold != g0) ruins.push('dragão não foi embora ou pagou'); queue = []; passo(5); if (running) ruins.push('a wave não terminou sem o dragão'); }
+      return ruins;
+    });
+    confere(!r.length, [...new Set(r)].slice(0, 12).join('; '));
+  },
+
+  // Coop: o convidado vê escolta, mega chefe, fases, eventos e dragão, inclusive entrando no meio; o pacote continua pequeno
+  async eventoscoop({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, m, a = null, t = 25000) => p.waitForFunction(f, a, { timeout: t }).catch(() => { throw new Error(m); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; towersAI = () => {}; setInterval(() => { if (playing) { hp = maxHp(); dead = 0; } }, 30); }); }
+    await h.evaluate(() => { const d = coData('guerreiro'); d.wave = 14; d.lvl = 14; setInterval(() => { if (playing) S.core = 1000; }, 30); return coStart('h', 'evts', d); });
+    await h.evaluate(() => { $('start').click(); queue = ['orc@1', 'n3a@3', 'n1c@1']; spawnT = 0; }); await espera(h, () => enemies.length == 3, 'a wave não começou'); await h.evaluate(() => { queue = ['orc@1']; window.para = setInterval(() => { spawnT = 1e9; }, 20); });
+    // entra com o dragão já no ar
+    await h.evaluate(() => { hero.position.set(0, 0, -60); forcaEvento('dragao'); }); await g.evaluate(() => coStart('g', 'evts', coData('mago'))); await espera(g, () => coAceito && enemies.some(e => e.t.dragao && e.m.userData.dragao), 'quem entrou no meio não viu o dragão');
+    await espera(g, () => !$('evento').hidden && /Dragão/.test($('evento').textContent), 'a placa do evento não chegou'); await g.evaluate(() => { window.gk = 0; const a = golpeLocal; golpeLocal = x => { gk++; a(x); }; });
+    await espera(g, () => { const e = enemies.find(e => e.t.dragao); return e && e.alto < .5 && e.m.position.y < .5; }, 'o dragão não pousou para o convidado'); await espera(g, () => gk > 1, 'os golpes do dragão não chegaram');
+    const dif = await h.evaluate(() => pacoteDragao()), la = await g.evaluate(() => { const e = enemies.find(e => e.t.dragao); return [e.id, e.m.position.x, e.m.position.z, e.hp]; }); confere(dif && dif[0] == la[0], 'dragões diferentes');
+    await g.evaluate(() => { hero.position.set(0, 0, -50); window.x0 = S.xp + S.lvl * 1e6; }); await espera(g, () => { const e = enemies.find(e => e.t.dragao); if (!e) return true; if (e.alto < 1) hit(e, 1e6); return e.dead; }, 'o dano do convidado não derrubou o dragão'); await espera(h, () => !enemies.some(e => e.t.dragao && !e.dead), 'o dragão continua vivo no host'); await espera(g, () => S.xp + S.lvl * 1e6 > x0, 'o convidado não recebeu a experiência do dragão');
+    await h.evaluate(() => forcaEvento('corno')); await espera(g, () => /orno/.test($('evento').textContent) && enemies.some(e => e.t.dom == 'corno'), 'o corno não chegou ao convidado'); await espera(g, () => enemies.some(e => e.t.dom == 'corno' && e.bits & 16), 'o convidado não viu o corno soar', null, 30000); await g.evaluate(() => hit(enemies.find(e => e.t.dom == 'corno'), 1e6)); await espera(h, () => !eventoAtual(), 'o convidado não calou o corno');
+    await h.evaluate(() => forcaEvento('chuva')); await espera(g, () => /brasas/.test($('evento').textContent), 'a chuva não chegou');
+    // luta final: escolta, contagem, mega chefe e fases; pacote dentro do limite
+    await h.evaluate(() => { clearInterval(para); queue = []; spawnT = 0; for (const e of [...enemies]) hit(e, 1e9); }); await espera(h, () => !running, 'a wave não terminou'); await h.evaluate(() => { S.camp = { et: 'lid1', d: { 1: 1 }, evo: 0 }; S.wave = 20; PROVA.atraso = 9; ui(); $('desafio').click(); window.maxP = 0; const a = coExtraPacote; coExtraPacote = m => { a(m); maxP = Math.max(maxP, JSON.stringify(m).length); }; });
+    await espera(g, () => enemies.filter(e => e.t.chefe).length >= 2, 'a escolta não chegou ao convidado'); await espera(g, () => /sai em/.test($('evento').textContent), 'a contagem do mega chefe não chegou'); await espera(g, () => enemies.some(e => e.t.mega), 'o mega chefe não chegou ao convidado', null, 40000);
+    await h.evaluate(() => { const e = enemies.find(e => e.t.mega); e.hp = e.max * .3; }); await espera(g, () => { const e = enemies.find(e => e.t.mega); return e && e.fv == 2; }, 'a última fase não chegou ao convidado'); const m = await h.evaluate(() => maxP); confere(m > 0 && m < 9000, 'pacote de ' + m + ' caracteres');
+    // o host sai: o convidado não fica preso numa luta sem dono
+    await h.evaluate(() => menu()); await espera(g, () => !playing || coRole != 'g' || enemies.length == 0 || !$('menu').hidden, 'o convidado ficou preso sem o host', null, 40000);
+  },
+
   // Inimigos andam pela própria estrada, focam o jogador à vista e voltam ao caminho quando ele morre
   async estradas({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
@@ -154,7 +250,7 @@ const TESTES = {
     const p = await pagina(), r = await p.evaluate(() => {
       const ruins = []; let tAntes = 0; render3d = () => {}; load(fresh('guerreiro'));
       for (let w = 1; w <= 300; w++) { const q = plan(w), u = q.filter(k => /^u\d/.test(k)), t = q.filter(k => k.endsWith('@t')), c = q.filter(k => k.startsWith('c_')).map(k => CHEFES[k.slice(2).split('@')[0]]);
-        for (const b of [1, 2, 3]) { const l = new Set(u.filter(k => k.startsWith('u' + b) && k.endsWith('@' + b))); if (l.size != 6) ruins.push(`wave ${w}: ${l.size} da base ${b}`); } if (u.length != 18) ruins.push(`wave ${w}: ${u.length} com nome`); if (u.length + t.length + c.length != q.length || t.length < 3 || t.some(k => !ENEMY[k.split('@')[0]]) || t.length < tAntes || [1, 2, 3].some(b => t.filter(k => k.endsWith('@' + b + '@t')).length * 3 != t.length)) ruins.push(`wave ${w}: tropa errada (${t.length})`); tAntes = t.length;
+        for (const b of [1, 2, 3]) { const l = new Set(u.filter(k => k.startsWith('u' + b) && k.endsWith('@' + b))); if (l.size != 6) ruins.push(`wave ${w}: ${l.size} da base ${b}`); } if (u.length != 18) ruins.push(`wave ${w}: ${u.length} com nome`); const nm = q.filter(k => NOMEADOS[k.split('@')[0]]); if (nm.length != (w < 4 ? 0 : w < 12 ? 1 : w < 28 ? 2 : 3) || new Set(nm).size != nm.length) ruins.push(`wave ${w}: ${nm.length} nomeados`); if (u.length + t.length + c.length + nm.length != q.length || t.length < 3 || t.some(k => !ENEMY[k.split('@')[0]]) || t.length < tAntes || [1, 2, 3].some(b => t.filter(k => k.endsWith('@' + b + '@t')).length * 3 != t.length)) ruins.push(`wave ${w}: tropa errada (${t.length})`); tAntes = t.length;
         if (c.length != (w % 5 ? 0 : 3) || c.some(x => !x)) ruins.push(`wave ${w}: ${c.length} chefes`); if (w % 5 == 0 && c.some(x => (x.s >= 1.9) != (w % 10 == 0)) && w % 50 != 45) ruins.push(`wave ${w}: chefe do tipo errado`); }
       // waves altas continuam jogáveis depois da campanha, sem base viva: os inimigos descem até a vila
       load(fresh('guerreiro')); S.camp = { et: 'fim', d: { 1: 1, 2: 1, 3: 1 }, evo: 2 }; S.wave = 61; S.lvl = 60; store(); load(JSON.parse(JSON.stringify(saves.find(x => x.id == S.id)))); ui(); if ($('start').hidden || !$('desafio').hidden || S.camp.et) ruins.push('save zerado não continua'); towersAI = () => {};
@@ -212,7 +308,7 @@ const TESTES = {
     // wave normal com o líder liberado: os inimigos com nome e os golpes deles chegam, e a morte do convidado também espera 10 s
     await h.evaluate(() => { $('start').click(); queue = ['u1c@1', 'u2e@2']; }); await g.evaluate(() => { golpes = 0; solta = 0; }); await espera(g, () => running && enemies.some(e => e.t == ENEMY.u2e), 'inimigos com nome não chegaram ao convidado'); await h.evaluate(() => enemies.forEach(e => { e.m.position.set(2, 0, -58); e.w = e.via.length - 3; }));
     await espera(g, () => golpes > 0, 'golpes dos inimigos com nome não chegaram'); const morte = await g.evaluate(() => { morre = 1; dead = 0; hp = 0; update(.033); const d = dead; morre = 0; return d; }); confere(morte == 10, 'convidado renasce em ' + morte);
-    await h.evaluate(() => enemies.forEach(e => hit(e, 1e9))); await espera(g, () => !running && S.camp.et == 'lid1' && S.wave == 21, 'wave normal não terminou para o convidado'); if (await g.evaluate(() => { ui(); return !$('desafio').hidden; })) throw new Error('convidado vê o botão do desafio'); await h.evaluate(() => $('desafio').click());
+    await h.evaluate(() => enemies.forEach(e => hit(e, 1e9))); await espera(g, () => !running && S.camp.et == 'lid1' && S.wave == 21, 'wave normal não terminou para o convidado'); if (await g.evaluate(() => { ui(); return !$('desafio').hidden; })) throw new Error('convidado vê o botão do desafio'); await h.evaluate(() => { $('desafio').click(); queue = ['c_l1@1']; });
     await espera(g, () => enemies.some(e => e.t.chefe == 'l1'), 'líder não apareceu para o convidado'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9))); await espera(g, () => S.camp.et == '' && S.camp.evo == 1, 'convidado não recebeu a evolução');
     await h.evaluate(() => { S.wave = 61; S.camp.et = 'lid2'; S.camp.d = { 1: 1, 2: 1, 3: 1 }; $('desafio').click(); queue = ['c_final@2']; }); await espera(g, () => enemies.some(e => e.t.chefe == 'final'), 'chefe final não chegou'); await h.evaluate(() => enemies.forEach(e => hit(e, 1e9)));
     await espera(g, () => window.cenaFinalAberta, 'cena final não abriu no convidado'); await espera(h, () => window.cenaFinalAberta, 'cena final não abriu no host');
