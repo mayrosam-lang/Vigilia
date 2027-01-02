@@ -161,3 +161,17 @@ O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfi
 - **Inventário**: estilos em `cssI`. Cada espaço tem `data-k`; `acendeInv([espaços])` faz brilhar onde o escolhido entra, e só quando `travaEquipar` deixa.
 - **Lojas**: fundo das fichas em `--ficha` e cores de raridade em `--r0` a `--r7` (`RTX`), com um conjunto para o tema claro e outro para o escuro. Não use cor fixa de texto nessas telas.
 - **Habilidades não escrevem o próprio nome na tela.** Ficam só as palavras de impacto e os avisos (sem energia, nível, escudo). O teste `telas` cobra isso.
+
+## Mega chefes, nomeados, experiência e eventos
+
+Três blocos de script logo depois do núcleo (antes dos gráficos). **Todos os números ficam em `PROVA`**, no começo do primeiro bloco.
+
+- **Luta final da base** (`etapaLider()`): `plan` põe a escolta do povo (`ESCOLTA`: mini chefes, subchefes e comandantes) e o mega chefe (`MEGA`: `l1`, `l3`, `final`) por último. `esperaMega` segura a saída dele por `PROVA.atraso` segundos, ou menos se a escolta cair; `anunciaMega` treme o portão. `faseDe(e)` lê a vida (70% e 35%), então host e convidado chegam à mesma fase sem mensagem extra. `habilidades` tem uma camada com intervalos menores por fase.
+- **Paciência**: depois de `PROVA.paciencia` segundos (cada herói caído encurta, `impaciente`), `marchaMega` liga `e.marcha`: o rei ignora heróis e lentidão, derruba o que estiver no caminho e bate mais forte no núcleo (`forcaMarcha`). É isso que torna a luta impossível de arrastar sem evoluir.
+- **Recomendado**: `recomendado()` e `poderHeroi()` alimentam o painel `#reco`, perto do botão do desafio. Nunca impede a entrada.
+- **Nomeados**: `NOMEADOS` (15) e `NOVATOS` (tipos comuns com característica). Cada um tem um `dom`; a regra fica em `DOM[dom](e,dt)` (host), no `hit` (escudo, espelho, levantar) ou em `aoMorrer`. Aparência em `VKIT.N`. Para criar outro: entrada na tabela, `dom`, aparência e som.
+- **Experiência**: `xpDe(e)` e `xpWave(w)` são os únicos pontos que calculam. `pesoNivel` reduz o que rende lutar muito abaixo do próprio nível (piso de 30%). No coop o host calcula com a média de nível da equipe e manda o valor pronto.
+- **Eventos**: `sorteiaEvento(w)` escolhe no começo da wave, só no host; nunca antes da 5, em múltiplos de 5 nem em desafios; um por wave. `S.evt={n,d}` guarda waves sem evento e sem dragão (com padrão em `load`).
+- **Dragão** (`ENEMY.c_dragao`): modelo próprio, sem `limbs`, com cor nos vértices. `dragaoIA` é a máquina de estados (chega, ruge, chão, sopro, rabada, investida, sobe, no ar, cai, vai embora); `posa_` desenha a partir de estado e tempo. Acima de 3 m ninguém o atinge. Sai sozinho depois de `PROVA.dragao.fica`, sem prêmio (`some`).
+- **Pacote do coop**: `en` (estado dos nomeados), `eq` (evento e tempo), `at`/`an` (avisos numerados, lidos uma vez), `dg` (dragão). Quem entra no meio recebe o estado atual, não os avisos passados.
+- **Golpes com efeito no herói**: bits em `g.m`: 1 mágico, 2 puxa, 4 empurra, 8 cala. A esquiva anula todos.

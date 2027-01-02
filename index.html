@@ -4090,14 +4090,16 @@ const css=document.createElement('style');css.textContent=`#evento{position:abso
 #reco{position:absolute;right:6px;pointer-events:none;z-index:4;color:#fff;font-size:12px;line-height:1.35;background:#101420d8;border:1px solid #c9a860;border-radius:10px;padding:5px 9px;text-align:left;max-width:236px}#reco b.bom{color:#8dff9a}#reco b.meio{color:#ffd23f}#reco b.ruim{color:#ff7a6a}#g:has(#menu:not([hidden])) :is(#evento,#reco),#g:has(#inv:not([hidden])) :is(#evento,#reco){display:none}`;document.head.append(css);
 const evVisto=()=>manda()?running&&etapaLider()&&megaT>.02&&queue.length?{k:'mega',t:megaT,dur:PROVA.atraso}:pac?{k:'marcha',t:pac,dur:pacMax}:ev:evU;
 function mostraEvento(){const v=running||coLuta?evVisto():null;if(!v||!TXT_EV[v.k]){if(!placa.hidden)placa.hidden=true;return}const[ic,n]=TXT_EV[v.k];let k=v.t/v.dur,t=`${ic} ${n}`;if(v.k=='corno'){const c=enemies.find(e=>e.t.dom=='corno'&&e.bits&16);k=c?(c.v2||0)/100:0;if(!c)t='📯 O Tocador de Corno está a caminho'}else if(v.k!='chuva')t+=` · ${Math.max(0,Math.ceil(v.t))} s`;if(v.k=='mega'){const l=etapaLider();if(l)t=`🚨 ${cara(l).n} sai em ${Math.ceil(v.t)} s`}if(v.k=='marcha'){const l=etapaLider();if(l)t=v.t>1?`⏳ ${cara(l).n} marcha sobre a vila em ${Math.ceil(v.t)} s`:`🔥 ${cara(l).n} marcha sobre a vila: defenda o núcleo!`}
- placa.hidden=false;txtH(placa.firstChild,t);placa.lastChild.firstChild.style.width=Math.round(100*Math.max(0,Math.min(1,k)))+'%'}
+ placa.hidden=false;const y=(bb.hidden?83:bb.offsetTop+bb.offsetHeight+5)+'px';if(placa.style.top!=y)placa.style.top=y;txtH(placa.firstChild,t);placa.lastChild.firstChild.style.width=Math.round(100*Math.max(0,Math.min(1,k)))+'%'}
 
 // ================= poder do herói e o recomendado =================
 // 100 = herói de nível 1 sem equipamento. Junta dano por segundo e quanto apanha antes de cair
 const poderHeroi=window.poderHeroi=()=>{const c=CLASSES[S.cls],dps=power()*(1+B('as'))*(1+critC()*(critD()-1)),vida=maxHp()/(1-Math.min(.55,B('def')))/(1-Math.min(.4,B('rfis')));return Math.round(100*Math.sqrt(dps/(c.dmg*1.05)*vida/c.hp))};
 window.recomendado=()=>{const r=desafioLivre();if(!r)return null;const i=liderLivre()?1:0,q=PROVA.reco[r];return{r,lider:i,nv:q.nv[i],poder:q.poder[i]}};
 const mil=v=>v>=1000?(v/1000).toFixed(1).replace('.',',')+' mil':v;
-{const antes=ui;ui=function(){antes();mostraEvento();const b=$('desafio'),q=!b.hidden&&recomendado();reco.hidden=!q;if(!q)return;const p=poderHeroi(),k=p/q.poder,c=k>=1?'bom':k>=.75?'meio':'ruim',r=b.getBoundingClientRect(),g=$('g').getBoundingClientRect();
+{const antes=ui;ui=function(){antes();
+ // a barra de cima é a do mais importante: o mega chefe ou o dragão, não a escolta
+ const maior=enemies.find(e=>(e.t.mega||e.t.dragao)&&!e.dead);if(maior&&!bb.hidden)bb.firstChild.style.width=100*Math.max(0,maior.hp/maior.max)+'%';mostraEvento();const b=$('desafio'),q=!b.hidden&&recomendado();reco.hidden=!q;if(!q)return;const p=poderHeroi(),k=p/q.poder,c=k>=1?'bom':k>=.75?'meio':'ruim',r=b.getBoundingClientRect(),g=$('g').getBoundingClientRect();
  txtH(reco,`Recomendado: <b>nível ${q.nv}</b> · poder <b>${mil(q.poder)}</b><br>Você: nível ${S.lvl} · poder <b class="${c}">${mil(p)}</b><br>${k>=1?'Você está pronto':k>=.75?'Vai ser apertado: suba mais um pouco':'Ainda é cedo: suba de nível e melhore os itens nas waves'}`);
  const y=R?g.right-r.right+b.offsetWidth*0:0;let t=b.offsetTop,o=b.offsetParent;while(o&&o!==$('g')){t+=o.offsetTop;o=o.offsetParent}reco.style.top=t+b.offsetHeight+6+'px';reco.style.right=(()=>{let l=b.offsetLeft,o=b.offsetParent;while(o&&o!==$('g')){l+=o.offsetLeft;o=o.offsetParent}return Math.max(6,$('g').clientWidth-l-b.offsetWidth)+'px'})()}}
 
