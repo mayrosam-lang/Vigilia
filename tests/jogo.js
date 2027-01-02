@@ -696,6 +696,76 @@ const TESTES = {
     confere(!r.length, r.join('; '));
   },
 
+  // Vida das invocações: nascem com vida, atacam longe, apanham de golpe comum e de área, morrem, voltam, não se sobrepõem e não ficam presas
+  async servos({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = [], H = () => hero.position, tds = () => [...allies, ...coClones()], d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      const inicia = (c, nivel, w, x, z) => { enemies.forEach(e => scene.remove(e.m)); enemies = []; load(fresh(c)); S.lvl = nivel; S.wave = w; S.core = 1e9; towersAI = () => {}; running = true; queue = ['orc@2']; spawnT = 1e9; H().set(x, 0, z); hp = maxHp(); };
+      const conj = () => { SK[S.cls].forEach((k, i) => { if (/summon|clone/.test(k[4].v)) { mana = 999; cds[i] = 0; cast(i, H().clone()); } }); allies.forEach(a => a.t = 29); };
+      const poe = (k, x, z, vida = 1e9) => { queue.unshift(k + '@2@t'); spawn(); const e = enemies[enemies.length - 1]; e.m.position.set(x, 0, z); e.hp = e.max = vida; return e; };
+      const roda = (s, f) => { for (let t = 0; t < s; t += .033) { hp = maxHp(); dead = 0; S.core = 1e9; update(.033); if (f) f(); } };
+      for (const c of ['necromante', 'invocador', 'druida', 'ninja', 'shinobi', 'engenheiro']) {
+        // nascem com vida, menor que a do dono
+        inicia(c, 25, 20, 0, -60); conj(); roda(.5); const vivas = tds(); if (!vivas.length || vivas.some(a => !(a.v > 0) || a.v > a.vm || a.vm > maxHp() * 2.1)) ruins.push(c + ': nasceu sem vida'); if (new Set(vivas.map(a => a.sid)).size != vivas.length) ruins.push(c + ': letras repetidas'); if (vivas.some(a => (a.clone || coClones().includes(a)) && a.vm >= maxHp())) ruins.push(c + ': clone com vida de herói');
+        // atacam um inimigo a 10 m do dono (antes paravam em 6,5) e depois voltam
+        const e = poe('orc', 0, -70); let sofreu = false, longe = 0; if (c == 'shinobi') setTimeout; roda(4, () => { e.stun = 9; tds().forEach(a => { a.t = 20; longe = Math.max(longe, d2(a.m.position, H())); }); if (c == 'shinobi') { atkCd = 0; attack(); } sofreu = sofreu || e.hp < e.max; }); if (!sofreu) ruins.push(c + ': não atacou a 10 m'); if (longe > INVOC.corda + 1.5) ruins.push(`${c}: foi longe demais (${longe.toFixed(1)})`); if (c != 'engenheiro' && longe < 4.5) ruins.push(`${c}: não avançou (${longe.toFixed(1)})`);
+        hit(e, 1e12); roda(3, () => tds().forEach(a => a.t = 20)); const fora = tds().filter(a => !a.fixed && d2(a.m.position, H()) > 4.5); if (fora.length) ruins.push(`${c}: ${fora.length} não voltou depois da luta`);
+      }
+      // combate cheio: nem umas nas outras nem dentro do herói
+      for (const c of ['necromante', 'invocador', 'shinobi']) { inicia(c, 30, 20, 0, -60); conj(); const l = [0, 1, 2, 3, 4, 5].map(i => poe('orc', Math.sin(i) * 8, -60 + Math.cos(i) * 8)); let juntas = 0, pares = 0, noHeroi = 0, n = 0; roda(8, () => { l.forEach(e => { e.cd = 9; }); const m = tds().filter(a => !a.fixed); m.forEach((a, i) => { a.t = 20; a.v = a.vm; n++; if (d2(a.m.position, H()) < corpoT(a) * .8) noHeroi++; for (let j = 0; j < i; j++) { pares++; if (d2(a.m.position, m[j].m.position) < (corpoT(a) + corpoT(m[j])) * .6) juntas++; } }); }); if (juntas > pares * .02) ruins.push(`${c}: sobrepostas na luta ${juntas}/${pares}`); if (noHeroi > n * .02) ruins.push(`${c}: em cima do herói ${noHeroi}/${n}`); }
+      // apanham de inimigos comuns até morrer, sem segurar todos eles, e a barra só aparece em quem está ferido
+      inicia('necromante', 25, 9, 0, -60); conj(); roda(.5); if (allies.some(a => a.m.userData.bsv)) ruins.push('barra em quem está inteira'); { const l = [0, 1, 2, 3, 4, 5, 6, 7].map(i => poe('orc', Math.sin(i) * 3, -60 + Math.cos(i) * 3)), n0 = allies.length; let barra = 0, nelas = 0, tot = 0, t = 0; roda(40, () => { t += .033; allies.forEach(a => { a.t = 20; if (a.v < a.vm && a.m.userData.bsv && a.m.userData.bsv[0].visible) barra++; }); if (allies.length > 2) for (const e of l) if (e.foco && e.al) { tot++; if (e.al.dono) nelas++; } });
+        if (!barra) ruins.push('ferida sem barra'); if (allies.length >= n0) ruins.push('nenhuma morreu em 40 s cercada: ' + allies.map(a => (a.v / a.vm).toFixed(2))); if (!nelas) ruins.push('os inimigos ignoram as invocações'); if (nelas > tot * .7) ruins.push(`viraram escudo: ${nelas}/${tot}`); }
+      // golpes de área, poça e projétil também ferem; a que morre sai da cena
+      for (const g of [{ k: 'circulo', r: 6, t: .1 }, { k: 'cone', r: 9, l: 3, t: .1 }, { k: 'linha', r: 9, l: 9, t: .1, z: -64 }, { k: 'anel', r: 9, t: .1 }, { k: 'poca', r: 6, t: .1, dur: 1 }, { k: 'projetil', r: 12, l: 12, t: .1, z: -66 }]) { inicia('necromante', 25, 20, 0, -60); conj(); roda(1); const v = allies.map(a => a.v); for (const x of g.k == 'projetil' ? [-3, -2, -1, 1, 2, 3] : [0]) golpeLocal({ x, z: -60, a: 0, d: 50, c: 0xff0000, ...g }); roda(1.5); if (!allies.some((a, i) => a.v < v[i]) && allies.length == v.length) ruins.push(g.k + ' não feriu'); }
+      { inicia('invocador', 25, 20, 0, -60); conj(); roda(.5); const m = allies.map(a => a.m); golpeLocal({ k: 'circulo', x: 0, z: -60, r: 9, t: .1, d: 1e9, c: 0 }); roda(1); if (allies.length || m.some(x => x.parent)) ruins.push('morta continua em cena'); }
+      // não ficam presas: atrás do muro da vila, dentro de uma base fechada e do outro lado da muralha
+      for (const [x, z, ax, az, n] of [[0, 5, 6, -13.5, 'muro da vila'], [0, 5, -14, 3, 'lado de fora'], [MAPA.portoes[2].x, MAPA.portoes[2].z + 3, MAPA.bases[2].x, MAPA.bases[2].z, 'base fechada'], [MAPA.bases[1].x + 17, MAPA.bases[1].z, MAPA.bases[1].x + 10, MAPA.bases[1].z, 'muralha']]) { inicia('necromante', 25, 3, x, z); conj(); roda(.3); allies.forEach(a => a.m.position.set(ax, 0, az)); roda(6, () => allies.forEach(a => a.t = 20)); const f = allies.filter(a => d2(a.m.position, H()) > 4.8 || murada(H(), a.m.position)); if (f.length) ruins.push(`${n}: ${f.length} presa`); }
+      // torreta: dono longe e sem inimigo por perto, ela é montada de novo ao lado dele
+      inicia('engenheiro', 25, 5, 0, -50); conj(); roda(.3); H().set(0, 0, -80); roda(3, () => allies.forEach(a => a.t = 20)); if (allies.some(a => d2(a.m.position, H()) > 6)) ruins.push('torreta ficou para trás');
+      return ruins;
+    });
+    confere(!r.length, r.slice(0, 12).join('; '));
+  },
+
+  // Alvos: sozinho, sempre o herói. Em grupo, a pressão se divide, os papéis aparecem e ninguém troca de alvo a toda hora
+  async alvos({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(() => {
+      render3d = () => {}; const ruins = []; towersAI = () => {};
+      const arma = (grupo, n, papel) => { enemies.forEach(e => scene.remove(e.m)); enemies = []; load(fresh('guerreiro')); S.wave = 20; S.lvl = 25; running = true; queue = ['orc@2']; spawnT = 1e9; hero.position.set(0, 0, -62); coFig = {}; const gente = [[2.5, -60, 'paladino'], [-3, -54, 'arqueiro'], [3, -53, 'mago']].slice(0, grupo); gente.forEach(([x, z, c], i) => { const m = figure(0x888888, 1); m.position.set(x, 0, z); coFig['p' + i] = { m, x, z, a: 0, c, al: [], sig: '' }; });
+        for (let i = 0; i < n; i++) { queue.unshift((papel || ['orc', 'u1b', 'esqueleto', 'u2e', 'orc', 'u3a'][i % 6]) + '@2'); spawn(); const e = enemies[enemies.length - 1]; e.m.position.set((i - n / 2) * 1.1, 0, -74 - i % 3); e.hp = e.max = 1e9; } };
+      const mede = s => { const conta = {}, ant = new Map(); let trocas = 0; for (let t = 0; t < s; t += .033) { hp = maxHp(); dead = 0; S.core = 1e9; hero.position.set(0, 0, -62); vezU = 1; update(.033); for (const e of enemies) if (e.foco && e.al) { conta[e.al.k] = (conta[e.al.k] || 0) + 1; if (ant.has(e) && ant.get(e) != e.al.k) trocas++; ant.set(e, e.al.k); } } const tot = Object.values(conta).reduce((a, b) => a + b, 0) || 1; for (const k in conta) conta[k] /= tot; return { conta, trocas: trocas / enemies.length / s * 60 }; };
+      arma(0, 12); let m = mede(8); if (m.conta.eu !== 1) ruins.push('sozinho: mirou em outro alvo ' + JSON.stringify(m.conta));
+      arma(3, 18); m = mede(20); const c = m.conta, txt = JSON.stringify(c); for (const k of ['eu', 'p0', 'p1', 'p2']) if (!(c[k] > .1)) ruins.push('quase ninguém mira em ' + k + ': ' + txt); if (c.eu + c.p0 > .75) ruins.push('corpo a corpo sobrecarregado: ' + txt); if (c.p1 + c.p2 > .6) ruins.push('frágeis massacrados: ' + txt); if (m.trocas > 12) ruins.push(`trocam demais de alvo: ${m.trocas.toFixed(1)} por minuto`);
+      // quem morre deixa de ser alvo na hora
+      arma(3, 9); mede(3); coFig.p1.m.visible = false; update(.033); if (enemies.some(e => e.al && e.al.k == 'p1')) ruins.push('continua mirando em quem caiu');
+      for (const k in coFig) scene.remove(coFig[k].m); coFig = {}; return ruins;
+    });
+    confere(!r.length, r.join('; '));
+  },
+
+  // Invocações no coop: o amigo vê vida e lugar; o inimigo do host fere a invocação do convidado; só apanha quem é o alvo
+  async servoscoop({ pagina }) {
+    const h = await pagina(), g = await pagina(), espera = (p, f, t, a) => p.waitForFunction(f, a, { timeout: 15000 }).catch(() => { throw new Error(t); });
+    for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; towersAI = () => {}; }); }
+    await h.evaluate(() => coStart('h', 'servos', coData('guerreiro'))); await g.evaluate(() => coStart('g', 'servos', coData('necromante'))); await espera(g, () => coAceito && structs.length > 0, 'não entrou');
+    await g.evaluate(() => { S.lvl = 25; setInterval(() => { hp = maxHp(); dead = 0; hero.position.set(0, 0, -60); allies.forEach(a => a.t = 20); }, 30); mana = 999; cast(SK.necromante.findIndex(k => k[4].v == 'summon'), hero.position.clone()); });
+    await h.evaluate(() => { S.wave = 10; setInterval(() => { hp = maxHp(); dead = 0; S.core = 1e6; hero.position.set(0, 0, 8); }, 30); });
+    await espera(h, () => { const f = Object.values(coFig)[0]; return f && f.al.length >= 3 && f.al.every(x => x.userData.vd == 9 && x.userData.sid); }, 'o host não recebeu a vida das invocações');
+    const perto = await g.evaluate(() => allies.map(a => [a.sid, a.m.position.x, a.m.position.z])), v = await h.evaluate(l => { const f = Object.values(coFig)[0]; return l.every(([s, x, z]) => { const m = f.al.find(a => a.userData.sid == s); return m && Math.hypot(m.position.x - x, m.position.z - z) < 2.5; }); }, perto); confere(v, 'posição diferente na tela do amigo');
+    // o inimigo do host escolhe uma delas e ela perde vida no aparelho do dono
+    await h.evaluate(() => { running = true; queue = ['orc@2']; spawnT = 1e9; for (let i = 0; i < 6; i++) { queue.unshift('orc@2@t'); spawn(); const e = enemies[enemies.length - 1]; e.hp = e.max = 1e9; e.m.position.set(-3 + i * 1.2, 0, -66); } });
+    await espera(h, () => enemies.some(e => e.al && e.al.dono && e.al.dono.k != 'eu'), 'o host não mira nas invocações do convidado');
+    await espera(g, () => enemies.some(e => /^1[a-z]$/.test(e.tg)), 'o alvo não chegou ao convidado'); await espera(g, () => allies.some(a => a.v < a.vm), 'a invocação do convidado não apanhou');
+    await espera(h, () => Object.values(coFig)[0].al.some(x => x.userData.vd > 0 && x.userData.vd < 9 && x.userData.bsv && x.userData.bsv[0].visible), 'o amigo não vê a vida cair');
+    // golpe de área do host também
+    const n = await g.evaluate(() => { allies.forEach(a => a.v = a.vm); return allies.length; }); confere(n > 0, 'sobrou nenhuma'); await h.evaluate(() => { enemies.forEach(e => scene.remove(e.m)); enemies = []; golpe({ k: 'circulo', x: 0, z: -60, r: 9, t: .7, d: 1e7, c: 0xff0000 }); });
+    await espera(g, () => !allies.length, 'a área do host não feriu a invocação do convidado'); await espera(h, () => !Object.values(coFig)[0].al.length, 'a invocação morta continua na tela do amigo');
+    // só apanha quem é o alvo: inimigo encostado no convidado, mirando no host, não o fere; pacote sem o campo não trava
+    const r = await g.evaluate(() => { let n = 0; const a = hurtHero; hurtHero = d => { n++; }; const e = { id: 9999, t: ENEMY.orc, m: figure(0, 1), cd: 0, slow: 0, hp: 9, max: 9, tropa: 1 }; e.m.position.copy(hero.position); const l = enemies; enemies = [e]; const mede = tg => { e.tg = tg; e.cd = 0; n = 0; enemyAI(.03); return n; }, o = [mede('0.'), mede('1.'), mede(undefined), mede('1z')]; enemies = l; hurtHero = a; return o.join(); });
+    confere(r === '0,1,1,0', 'alvo do convidado errado: ' + r);
+  },
+
   // Clones: iguais ao herói no corpo, na roupa, nas armas e no tamanho, na tela de quem usa e na do amigo; as outras invocações chegam ao amigo com a cara certa
   async clones({ pagina }) {
     const h = await pagina(), g = await pagina(), espera = (p, f, a, t) => p.waitForFunction(f, a, { timeout: 20000 }).catch(() => { throw new Error(t); });

@@ -427,7 +427,7 @@ $('bTal').onclick=()=>playing&&talents();
 // ===== invocações: guarda ao redor do invocador e força ligada ao personagem =====
 // chão por onde uma invocação passa: dentro do mapa e fora de muros, torres e canhões (portão e armadilha deixam)
 function livreT(x,z){if(Math.abs(x)<36&&Math.abs(z)<36){const o=occ[cx(z)*GN+cx(x)];if(o&&o.hp>0&&o.d.t!='portao'&&o.d.t!='armadilha'&&Math.abs(x-o.d.x)<1.15&&Math.abs(z-o.d.z)<1.15)return false}return mapaDist(x,z)<=.3}
-function retaT(a,b){const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.6);for(let i=1;i<=n;i++)if(!livreT(a.x+dx*i/n,a.z+dz*i/n))return false;return true}
+function retaT(a,b){const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.6);for(let i=1;i<=n;i++)if(!livreT(a.x+dx*i/n,a.z+dz*i/n))return false;return!murada(a,b)}
 const corpoT=a=>a.m.scale.x>1.5?.95:.55,virar=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 // formação: meia-lua atrás do dono, que acompanha o olhar dele devagar; cada uma com a sua vaga
 let costas=null,migalhas=[];
@@ -436,14 +436,15 @@ function formacao(l,dt){const H=hero.position,ult=migalhas[migalhas.length-1];co
  const n=l.length;if(!n)return;
  // duas alas: as grandes ficam ao lado, as pequenas mais atrás; o corredor da câmera até o herói fica livre
  const grandes=l.filter(a=>corpoT(a)>.8).length,conta=[0,0],vagas=[];
- for(let i=0;i<n;i++){const lado_=i%2,g1=i<grandes,k=conta[lado_]++,usa=g1?1.75-k*.75:Math.max(.5,(grandes>lado_?1.75-.75*Math.ceil((grandes-lado_)/2)+.1:1.5)-(k-Math.ceil((grandes-lado_)/2))*.5),g=costas+Math.PI+(lado_?-1:1)*usa,sx=Math.sin(g),cz=Math.cos(g);let r=(g1?3:2.3)+(k>2?1:0);while(r>1.1&&!livreT(H.x+sx*r,H.z+cz*r))r-=.35;vagas.push([sx*r,cz*r])}
+ for(let i=0;i<n;i++){const lado_=i%2,g1=i<grandes,k=conta[lado_]++,usa=g1?1.75-k*.75:Math.max(.5,(grandes>lado_?1.75-.75*Math.ceil((grandes-lado_)/2)+.1:1.5)-(k-Math.ceil((grandes-lado_)/2))*.5),g=costas+Math.PI+(lado_?-1:1)*usa,sx=Math.sin(g),cz=Math.cos(g);let r=(g1?3:2.3)+(k>2?1:0);while(r>1.1&&!retaT(H,{x:H.x+sx*r,z:H.z+cz*r}))r-=.35;vagas.push([sx*r,cz*r])}
  // as vagas são distribuídas uma vez, pela mais próxima, e só mudam quando alguém entra ou sai: ninguém cruza o caminho de ninguém
  if(l.some(a=>a.vaga==null||a.vaga>=n||corpoT(a)>.8!=a.vaga<grandes)||new Set(l.map(a=>a.vaga)).size<n){const ls=new Set(vagas.keys());for(const a of l){let m=-1,bd=1e9;for(const i of ls){if(i<grandes!=corpoT(a)>.8)continue;const d=Math.hypot(H.x+vagas[i][0]-a.m.position.x,H.z+vagas[i][1]-a.m.position.z);if(d<bd){bd=d;m=i}}ls.delete(m);a.vaga=m}}
  for(const a of l)[a.sx,a.sz]=vagas[a.vaga]}
 // um passo até (x,z): acelera e freia aos poucos, abre espaço para as outras, contorna obstáculos e, sem caminho reto, refaz os passos do dono
 function andaT(a,x,z,dt,vel,olhar){const p=a.m.position,H=hero.position,longe=Math.hypot(p.x-H.x,p.z-H.z);
  if(longe>24||(a.preso||0)>3){smoke(p,1.5,1);p.set(H.x+(a.sx||0),0,H.z+(a.sz||0));a.vx=a.vz=a.preso=0;pop(p,'glow','','#9b4dff',3,.5);return}
- let gx=x,gz=z;if(!livreT(gx,gz)||!retaT(p,{x:gx,z:gz})){gx=H.x;gz=H.z;if(!retaT(p,H))for(let i=migalhas.length-1;i>=0;i--)if(retaT(p,migalhas[i])){gx=migalhas[i].x;gz=migalhas[i].z;break}}
+ let gx=x,gz=z;if((a.rv=(a.rv||0)-dt)<=0){a.rv=.12;a.desvio=null;if(!livreT(gx,gz)||!retaT(p,{x:gx,z:gz})){a.desvio=H;if(!retaT(p,H))for(let i=migalhas.length-1;i>=0;i--)if(retaT(p,migalhas[i])){a.desvio=migalhas[i];break}}}
+ if(a.desvio){gx=a.desvio.x;gz=a.desvio.z}
  let dx=gx-p.x,dz=gz-p.z;const d=Math.hypot(dx,dz);if(longe>7)vel*=1.35;
  let q=d>.12?Math.min(vel,d*5)/d:0;dx*=q;dz*=q;
  const r=corpoT(a),afasta=(o,m)=>{const ax=p.x-o.x,az=p.z-o.z,l=Math.hypot(ax,az);if(l<m){const f=(m-l)*7/(l||1);if(l<.01){dx+=Math.sin(a.sx||1)*2;dz+=Math.cos(a.sx||1)*2}else{dx+=ax*f;dz+=az*f}}};
@@ -457,6 +458,8 @@ function andaT(a,x,z,dt,vel,olhar){const p=a.m.position,H=hero.position,longe=Ma
 function surge(){const H=hero.position;let m=null,bn=-1;for(let i=0;i<14;i++){const g=i*2.4,r=1.7+i*.12,x=H.x+Math.sin(g)*r,z=H.z+Math.cos(g)*r;if(!livreT(x,z))continue;let n=9;for(const a of allies)n=Math.min(n,Math.hypot(a.m.position.x-x,a.m.position.z-z));if(n>bn+.01){bn=n;m={x,z}}}return m||{x:H.x,z:H.z}}
 const maxTropa=()=>Math.min(6,2+Math.floor(S.lvl/5));
 const bonusInv=()=>{const v=Math.max(0,B('inv'));return 1+.6*v/(v+1)};
+// INVOC: area = até onde procuram inimigos, contada do invocador; corda = até onde se afastam dele para lutar (ficam .5 m aquém da área)
+const INVOC={area:12,corda:10.5};
 function tropa(dt){
  while(allies.length>maxTropa())scene.remove(allies.shift().m);
  if(!allies.length)return;
@@ -464,23 +467,25 @@ function tropa(dt){
  const rank=SK[S.cls].reduce((s,k,i)=>s+(k[4].v=='summon'?T('m'+i):0),0);
  // dano por segundo do exército inteiro: de 36% a 70% do ataque básico, antes dos talentos
  const forca=Math.min(.7,.35+.012*S.lvl)/CLASSES[S.cls].cd*(1+.03*Math.min(rank,10))*bonusInv();
- const alvos=near(H,6.5),passo=6*(1+B('spd'))+3,moveis=allies.filter(a=>!a.fixed);formacao(moveis,dt);
- const focos=new Map();for(const a of moveis)if(a.foco){const o=a.foco;if(o.dead||!enemies.includes(o)||o.m.position.distanceTo(H)>8)a.foco=null;else focos.set(o,(focos.get(o)||0)+1)}
- allies=allies.filter(a=>{a.t=Math.min(a.t,30)-dt;a.cd-=dt;
+ const alvos=near(H,INVOC.area),passo=6*(1+B('spd'))+3,moveis=allies.filter(a=>!a.fixed);formacao(moveis,dt);
+ const focos=new Map();for(const a of moveis)if(a.foco){const o=a.foco;if(o.dead||!enemies.includes(o)||o.m.position.distanceTo(H)>INVOC.area+1.5)a.foco=null;else focos.set(o,(focos.get(o)||0)+1)}
+ allies=allies.filter(a=>{a.t=Math.min(a.t,30)-dt;a.cd-=dt;vidaServo(a,dt);
   const p=a.m.position,dano=power()*forca*.8*peso(a)/total;
-  if(a.fixed){const e=near(p,12)[0];if(e&&a.cd<=0){a.cd=.8;shot(p,e.m.position,0xffd23f);pop(e.m.position,'glow','','#ffd23f',1.4,.15);hit(e,dano)}}
+  if(a.fixed){const e=near(p,12)[0];if(e&&a.cd<=0){a.cd=.8;shot(p,e.m.position,0xffd23f);pop(e.m.position,'glow','','#ffd23f',1.4,.15);hit(e,dano)}remonta(a,e,dt)}
   else{
-   // alvo: o mais perto, mas sem todas correrem para o mesmo; quem já escolheu só troca se aparecer outro bem melhor
-   let e=null,bn=1e9;for(const o of alvos){if(o.dead)continue;const n=o.m.position.distanceTo(p)+(a.foco===o?-1.5:1.6*(focos.get(o)||0));if(n<bn){bn=n;e=o}}
-   if(e!==a.foco){if(a.foco)focos.set(a.foco,(focos.get(a.foco)||1)-1);if(e)focos.set(e,(focos.get(e)||0)+1);a.foco=e}
-   if(e){const q=e.m.position,alcance=1.2+e.t.s*.4,bd=q.distanceTo(p);let x=p.x,z=p.z;
+   // alvo: o mais perto, mas sem todas correrem para o mesmo; quem já escolheu só troca se aparecer outro bem melhor. Atrás de muro não vale
+   if((a.esc=(a.esc||0)-dt)<=0||a.foco&&a.foco.dead){a.esc=.2+Math.random()*.1;const l=[];for(const o of alvos)if(!o.dead)l.push([o.m.position.distanceTo(p)+.3*o.m.position.distanceTo(H)+(a.foco===o?-1.5:1.6*(focos.get(o)||0)),o]);l.sort((x,y)=>x[0]-y[0]);
+    let e=null;for(let i=0;i<l.length&&i<4;i++){const q=l[i][1].m.position;if(l[i][1].t.raio||retaT(p,q)||retaT(H,q)){e=l[i][1];break}}
+    if(e!==a.foco){if(a.foco)focos.set(a.foco,(focos.get(a.foco)||1)-1);if(e)focos.set(e,(focos.get(e)||0)+1);a.foco=e}}
+   const e=a.foco;
+   if(e){const q=e.m.position,alcance=e.t.raio?e.t.raio+1:1.2+e.t.s*.4,bd=q.distanceTo(p);let x=p.x,z=p.z;a.volta=0;
     if(bd>alcance*.9){const k=alcance*.8/(bd||1);x=q.x+(p.x-q.x)*k;z=q.z+(p.z-q.z)*k}
-    // o destino nunca passa de 5 m do invocador
-    const lx=x-H.x,lz=z-H.z,l=Math.hypot(lx,lz);if(l>5){x=H.x+lx/l*5;z=H.z+lz/l*5}
+    // o destino nunca passa da corda do invocador
+    const lx=x-H.x,lz=z-H.z,l=Math.hypot(lx,lz),c=INVOC.corda;if(l>c){x=H.x+lx/l*c;z=H.z+lz/l*c}
     andaT(a,x,z,dt,passo,bd<alcance+1?Math.atan2(q.x-p.x,q.z-p.z):null);
     if(q.distanceTo(p)<=alcance&&a.cd<=0){a.cd=.8;a.m.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);a.m.userData.swing=.25;pop(q,'slash','','#b06bff',2.4,.15);hit(e,dano)}}
-   else andaT(a,H.x+a.sx,H.z+a.sz,dt,passo,hero.rotation.y)}
-  anim(a.m,dt);if(a.t<=0)scene.remove(a.m);return a.t>0})}
+   else{voltaServo(a,dt);andaT(a,H.x+a.sx,H.z+a.sz,dt,passo,hero.rotation.y)}}
+  anim(a.m,dt);if(a.t<=0)scene.remove(a.m);return a.t>0});separaServos(allies,dt)}
 const up1=update;update=function(dt){up1(dt);if(!playing)return;buffT-=dt;tropa(dt)};
 const load2=load;load=function(d){d.base=d.base||1;d.cab=d.cab||1;d.forj=d.forj||1;d.runes=d.runes||{};S=d;for(const k of ['forca','crit','critdmg','sangue','vigor','roubo','agil','recarga','guarda','folego','area','energia'])delete(S.tal||{})[k];allies.forEach(a=>scene.remove(a.m));allies=[];migalhas=[];costas=null;buffT=0;load2(d);cds=[0,0,0,0,0,0];applyBase()};
 // instanciamento + materiais PBR
@@ -581,7 +586,7 @@ function nextCell(p){const x=cx(p.x),z=cx(p.z);let best=null,bd=dist[z*GN+x];for
 // ===== inteligência dos inimigos =====
 // dano mágico atravessa metade da defesa e o bloqueio segura menos
 let magico=false;function fere(d,m){if(!(d>0))return;magico=!!m;try{hurtHero(d)}finally{magico=false}}
-function hurtHero(d){if(dodge<=0&&!dead){d*=1-B(magico?'rele':'rfis');const df=Math.min(.55,B('def'))*(magico?.5:1);hp-=d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0));debris(hero.position,0xc8382a,3,3,1.3);snd(block&&sta>0?'bloqueio:stone':'heroi_dor:hit')}}
+function hurtHero(d){if(dodge<=0&&!dead){d*=1-B(magico?'rele':'rfis');const df=Math.min(.55,B('def'))*(magico?.5:1);hp-=amacia(d*(1-df-(block&&sta>0?(magico?.4:.7)*(1-df):0)));debris(hero.position,0xc8382a,3,3,1.3);snd(block&&sta>0?'bloqueio:stone':'heroi_dor:hit')}}
 // quem vê um jogador vai atrás dele; sem alvo, segue a própria faixa da estrada até a vila
 const lugar=p=>{if(p.z>-20.5)return'v';if(p.z>-41&&Math.abs(p.x)<9.1)return'c';for(let i=1;i<4;i++){const b=MAPA.bases[i];if(Math.hypot(p.x-b.x,p.z-b.z)<b.r)return i}return'z'};
 function rumo(p,g){const a=lugar(p),b=lugar(g);if(a==b&&a!='z')return g;
@@ -594,7 +599,7 @@ function rumo(p,g){const a=lugar(p),b=lugar(g);if(a==b&&a!='z')return g;
   if(d<.5){const q=MAPA.portoes[i];x=q.nz;z=-q.nx;d=1}return{x:c.x+x/d*(c.r+3),z:c.z+z/d*(c.r+3)}}return g}
 function naVila(p){return Math.abs(p.x)<36&&Math.abs(p.z)<36?occ[cx(p.z)*GN+cx(p.x)]:null}
 function reta(e,p){let m=1,bd=1e9;for(let i=1;i<e.via.length;i++){const[ax,az]=e.via[i-1],[bx,bz]=e.via[i],dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(p.x-ax-dx*k,p.z-az-dz*k);if(d<bd){bd=d;m=i}}e.w=m}
-function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S.camp?S.camp.evo:0;
+function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S.camp?S.camp.evo:0,sv=pressao(jog);
  for(const e of enemies){if(e.dead)continue;const t=e.t,p=e.m.position;if(t.base){defendeBase(e,dt,jog);continue}
   if(e.v===undefined){e.v=.9+Math.random()*.2;e.sp=Math.random()*9;e.abil=4+Math.random()*4;e.stag=0;e.rush=0}if(!e.via){e.rota=e.rota||2;e.via=estrada(e.rota,e.rota);reta(e,p);e.faixa=0}
   e.cd-=dt;e.slow-=dt;e.pulse-=dt;e.fila=(e.fila||0)-dt;e.stag-=dt;e.abil-=dt;e.rush-=dt;e.stun=(e.stun||0)-dt;e.esc=(e.esc||0)-dt;e.conj=(e.conj||0)-dt;e.sp+=dt*6;
@@ -603,7 +608,7 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   const k=e.hp/e.max,dmg=t.dmg*forcaInim(e);e.m.scale.setScalar(t.s*(e.tam||1)*(e.pulse>0?1.08:1));
   e.m.rotation.x=e.stag>0?-e.stag*1.6:e.rush>0?.35:t.sp>2.5?.14:0;e.m.rotation.z=k<.3?Math.sin(e.sp)*.09:0;
   if(k<.35&&Math.random()<dt*3)smoke(p,.7,1.2*t.s,0x7a2a22);
-  const alvo=t.caca?presa(jog,p):jogadorPerto(jog,p);if(e.stun<=0){if(t.chefe)habilidades(e,alvo,dt);else if(t.uni)habilUnico(e,alvo,dt)}
+  const alvo=escolheAlvo(e,jog,sv,p,dt);if(e.stun<=0){if(t.chefe)habilidades(e,alvo,dt);else if(t.uni)habilUnico(e,alvo,dt)}
   if(e.av){const a=e.av,dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz),q=a.v*dt,ax=p.x,az=p.z;if(d<=q||(a.t-=dt)<=0)e.av=null;if(d>.01){const m=Math.min(1,q/d);p.x+=dx*m;p.z+=dz*m;limita(p,ax,az);const o=naVila(p);if(o&&o!==naVila({x:ax,z:az})){p.x=ax;p.z=az;e.av=null}e.m.rotation.y=Math.atan2(dx,dz)}continue}
   if(e.stun>0||e.stag>.1||e.conj>0)continue;
   // foco: enxerga de longe e só desiste se o jogador fugir bastante ou morrer
@@ -628,9 +633,9 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,ax=p.x,az=p.z;e.m.rotation.y=Math.atan2(dx,dz);
   if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
   else if((e.posto||e.cac)&&!foca);
-  else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;if(t.uni)e.obra=target&&target.d?target:null;const eu=target=='jog'&&alvo.eu,outro=target=='jog'&&!alvo.eu;
-   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)danoObra(target,dmg,t.mag||t.orbe||t.fly?'ele':'fis');else if(!target)danoNucleo(dmg)})}
-   else if(eu)hurtHero(dmg);else if(outro);else if(target){const cerco=t.siege||e.boss;danoObra(target,dmg*(cerco?2.5:1),cerco?'esp':'fis');debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd(target.d.t=='muro'?'pedra:stone':'madeira:stone',.8,p)}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){danoNucleo(dmg);debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone',1,p)}
+  else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;if(t.uni)e.obra=target&&target.d?target:null;const eu=target=='jog'&&alvo.eu,servo=target=='jog'&&alvo.inv,outro=target=='jog'&&!alvo.eu;
+   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(servo&&servo.v>0&&servo.m.position.distanceTo(to.clone().setY(0))<1.6)fereServo(servo,dmg,t.mag);if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)danoObra(target,dmg,t.mag||t.orbe||t.fly?'ele':'fis');else if(!target)danoNucleo(dmg)})}
+   else if(eu)hurtHero(dmg);else if(servo)fereServo(servo,dmg,t.mag);else if(outro);else if(target){const cerco=t.siege||e.boss;danoObra(target,dmg*(cerco?2.5:1),cerco?'esp':'fis');debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd(target.d.t=='muro'?'pedra:stone':'madeira:stone',.8,p)}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){danoNucleo(dmg);debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone',1,p)}
    if(t.heal)enemies.forEach(o=>{if(!o.dead&&!o.boss&&!o.t.base&&o.m.position.distanceTo(p)<6){o.hp=Math.min(o.max,o.hp+o.max*.05);pop(o.m.position,'glow','','#3ccf7a',1.6,.4)}})}
   // ninguém anda em cima de ninguém
   for(const o of enemies){if(o===e||o.dead||o.t.base)continue;const ox=p.x-o.m.position.x,oz=p.z-o.m.position.z,r=(t.s+o.t.s)*.42,q=ox*ox+oz*oz;if(q<r*r&&q>1e-4){if(ox*dx+oz*dz<0&&o.t.s>t.s*.7)e.fila=.25;const l=Math.sqrt(q),f=(r-l)/l*Math.min(1,dt*8)*(o.t.s>t.s?.8:.35);p.x+=ox*f;p.z+=oz*f}}
@@ -1308,12 +1313,12 @@ const alvoDe=(p,r)=>near(p,r).sort((a,b)=>a.m.position.distanceTo(p)-b.m.positio
 function imita(mult){for(const c of clones){const e=alvoDe(c.m.position,13);if(!e)continue;c.m.rotation.y=Math.atan2(e.m.position.x-c.m.position.x,e.m.position.z-c.m.position.z);c.m.userData.swing=.22;
  launch(orb(0x4ac8ff,mult>1?.7:.35),V(c.m.position,1.3),()=>V(e.m.position,1),.2,'#6ad8ff',()=>hit(e,power()*.25*Math.min(mult,3)*bonusInv()))}}
 const caS=cast;cast=function(i,at){const[n,,cd,,o]=SK[S.cls][i],before=cds[i];
- if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));clones.forEach(c=>c.t=20);for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<Math.min(3,1+Math.floor(S.lvl/8));k++){const g=cloneHeroi();smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
+ if(o.v=='clone'){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));clones.forEach(c=>{c.t=20;c.v=c.vm});for(let k=0;k<o.r+Math.floor(T('m'+i)/3)&&clones.length<Math.min(3,1+Math.floor(S.lvl/8));k++){const g=cloneHeroi();smoke(g.position,3,1,0xdddddd);clones.push({m:g,t:20})}msg(n,.9);return}
  if(o.roll){if(mana<cost(i))return;mana-=cost(i);cds[i]=cd*(1-Math.min(.6,B('cdr')));const p=at||hero.position,a=Math.atan2(p.x-hero.position.x,p.z-hero.position.z),g=new THREE.Group();part(BALL2,0x6a2e1a,2.6,2.6,2.6,0,0,0,g);part(BALL2,0xff7a1a,1.6,1.6,1.6,.7,.5,.4,g,0);g.position.set(p.x,14,p.z);scene.add(g);rolls.push({g,dx:Math.sin(a),dz:Math.cos(a),d:0,k:o.k*(1+.15*T('m'+i)),hit:new Set(),fx:0});hero.rotation.y=a;msg(n,.9);return}
  caS(i,at);if(cds[i]!==before&&!['buff','heal','summon'].includes(o.v))imita(o.k)};
 const atS=attack;attack=function(){const was=atkCd;atS();if(was<=0&&atkCd>0&&clones.length)imita(1)};
 const upS=update;update=function(dt){upS(dt);if(!playing)return;block=false;
- clones=clones.filter((c,i)=>{c.t-=dt;const a=hero.rotation.y+Math.PI+(i-(clones.length-1)/2)*.8,p=c.m.position;c.sx=Math.sin(a)*2.2;c.sz=Math.cos(a)*2.2;andaT(c,hero.position.x+c.sx,hero.position.z+c.sz,dt,6*(1+B('spd'))+4,c.m.userData.swing>0?c.m.rotation.y:hero.rotation.y);for(const o of clones)if(o!==c){const q=o.m.position,ex=p.x-q.x,ez=p.z-q.z,l=Math.hypot(ex,ez)||.01;if(l<1.1){p.x+=ex/l*(1.1-l)*.3;p.z+=ez/l*(1.1-l)*.3}}anim(c.m,dt);if(c.t>0&&!dead)return true;smoke(p,2,1,0xdddddd);scene.remove(c.m);return false});
+ clones=clones.filter((c,i)=>{c.t-=dt;const a=hero.rotation.y+Math.PI+(i-(clones.length-1)/2)*.8,p=c.m.position;c.sx=Math.sin(a)*2.2;c.sz=Math.cos(a)*2.2;vidaServo(c,dt);const pc=postoClone(c,dt);andaT(c,pc.x,pc.z,dt,6*(1+B('spd'))+4,c.m.userData.swing>0?c.m.rotation.y:hero.rotation.y);anim(c.m,dt);if(c.t>0&&!dead)return true;smoke(p,2,1,0xdddddd);scene.remove(c.m);return false});separaServos(clones,dt);
  rolls=rolls.filter(r=>{const p=r.g.position;if(p.y>1.3){p.y-=dt*24;if(p.y<=1.3){p.y=1.3;boom(p,4)}return true}const s=9*dt;r.d+=s;p.x+=r.dx*s;p.z+=r.dz*s;r.g.rotation.x+=dt*7;r.g.rotation.y=Math.atan2(r.dx,r.dz);
   near(new THREE.Vector3(p.x,0,p.z),2.2).forEach(e=>{if(!r.hit.has(e)){r.hit.add(e);e.burn=4;strike(e,r.k,'BOOM!','#ff6a1a')}});if((r.fx-=dt)<=0){r.fx=.08;smoke(p,2.2,.6);pop(p,'glow','','#ff6a1a',2.8,.3,1)}if(r.d<18)return true;boom(p,4);scene.remove(r.g);return false});
  for(const n of npcs)n()};
@@ -1659,9 +1664,11 @@ const coSpawn=spawn;spawn=function(){coSpawn();const e=enemies[enemies.length-1]
 const coExtra=()=>S&&S.coop?coPeers:0;
 const coPlan=plan;plan=function(w){const q=coPlan(w),base=q.filter(k=>k!='chefe'),n=Math.round(base.length*.25*coExtra());for(let i=0;i<n;i++)q.splice(Math.floor((i+1)*q.length/(n+1)),0,base[i%base.length]);return q};
 const coHurt=hurtHero;hurtHero=function(d){coHurt(d*(1+.08*coExtra()))};
-const coAI=enemyAI;enemyAI=function(dt){if(!coGuest())return coAI(dt);if(dead)return;const P=hero.position;for(const e of enemies){const t=e.t,p=e.m.position,d=Math.hypot(p.x-P.x,p.z-P.z);e.cd-=dt;if(t.base||e.cj||e.cd>0)continue;const dmg=t.dmg*forcaInim(e);
- if(d<1.6+t.s*.5){e.cd=1.2;e.m.userData.swing=.25;hurtHero(dmg)}
- else if(t.range&&d<Math.min(t.range,10)+1){e.cd=1.8;let perto=true;for(const k in coFig){const f=coFig[k].m;if(f.visible&&f.position.distanceTo(p)<d)perto=false}if(!perto)continue;e.m.userData.swing=.25;const to=V(P,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),V(p,1.6),()=>to,d/18,'#ff6a1a',()=>{if(playing&&P.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)})}}};
+const coAI=enemyAI;enemyAI=function(dt){if(!coGuest())return coAI(dt);const P=hero.position;for(const e of enemies){const t=e.t,p=e.m.position;e.cd-=dt;if(t.base||e.cj||e.cd>0)continue;
+ // e.tg vem do host (coApply): em quem este inimigo mira. Sem ele (host antigo) vale a distância, como antes
+ const m=miraEmMim(e);if(!m||dead&&!m.m)continue;const T=m.m?m:null,Q=T?T.m.position:P,d=Math.hypot(p.x-Q.x,p.z-Q.z),dmg=t.dmg*forcaInim(e);
+ if(d<1.6+t.s*.5){e.cd=1.2;e.m.userData.swing=.25;if(T)fereServo(T,dmg,t.mag);else hurtHero(dmg)}
+ else if(t.range&&d<Math.min(t.range,10)+1){e.cd=1.8;let perto=true;if(e.tg===undefined)for(const k in coFig){const f=coFig[k].m;if(f.visible&&f.position.distanceTo(p)<d)perto=false}if(!perto)continue;e.m.userData.swing=.25;const to=V(Q,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),V(p,1.6),()=>to,d/18,'#ff6a1a',()=>{if(playing&&(!T||T.v>0)&&Q.distanceTo(to.clone().setY(0))<1.6)T?fereServo(T,dmg,t.mag):fere(dmg,t.mag)})}}};
 const coTw=towersAI;towersAI=function(dt){if(!coGuest())coTw(dt)};
 let coLuta=false;const coUp=update;update=function(dt){if(coGuest()){const r=coLuta=running;running=false;queue=[];coUp(dt);running=r;coLuta=false}else{const w=S.wave;coUp(dt);if(playing&&S.wave>w){const v=premioWave(w);store();msg(`Vitória! +${waveGold(w)} de ouro`+(v?` · +${v} 💎`:''),3)}}};
 // sincronização
@@ -1670,7 +1677,7 @@ function coApply(h){const t=performance.now();coLast=t;const nb=h.b!=S.base;S.ba
  const ids=new Set();for(const reg of h.e?h.e.split(';'):[]){const[id,k,x,z,v,max]=reg.split('.').map(n=>parseInt(n,36));ids.add(id);let e=enemies.find(o=>o.id==id);if(!e){const ty=ENEMY[coK[k]];e={id,t:ty,m:figure(ty.c,ty.s),cd:0,slow:0,boss:ty==ENEMY.chefe};e.m.position.set(x/10,0,z/10);enemies.push(e)}
   const p=e.m.position,dx=x/10-p.x,dz=z/10-p.z;if(Math.hypot(dx,dz)>.05)e.m.rotation.y=Math.atan2(dx,dz);e.tx=x/10;e.tz=z/10;if(Math.hypot(dx,dz)>6){p.x=e.tx;p.z=e.tz}e.hp=v;e.max=max}
  enemies=enemies.filter(e=>{if(ids.has(e.id))return true;e.dead=true;scene.remove(e.m);delete coPend[e.id];S.gold+=e.t.g;S.xp+=Math.round(e.t.xp*(1+.15*(S.wave-1)));while(S.xp>=need()){S.xp-=need();S.lvl++;hp=maxHp();buildHero()}return false})}
-setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++coTick,r:coRole,c:S.cls,x:+hero.position.x.toFixed(1),z:+hero.position.z.toFixed(1),a:+hero.rotation.y.toFixed(2),n:S.lvl,k:dead>0?1:0,w:0,g:coVisual(),ev:coEv.filter(e=>performance.now()-e[5]<2500).map(e=>e.slice(0,5)),bl:block?1:0,al:[...allies.map(a=>[coR(a.m.position.x),coR(a.m.position.z),a.tp||(a.m.scale.x>1.5?1:0)]),...(window.coClones?coClones():[]).map(c=>[coR(c.m.position.x),coR(c.m.position.z),2])].join(';')};
+setInterval(()=>{if(!coRoom||!playing)return;paused=false;const me={u:coUid,t:++coTick,r:coRole,c:S.cls,x:+hero.position.x.toFixed(1),z:+hero.position.z.toFixed(1),a:+hero.rotation.y.toFixed(2),n:S.lvl,k:dead>0?1:0,w:0,g:coVisual(),ev:coEv.filter(e=>performance.now()-e[5]<2500).map(e=>e.slice(0,5)),bl:block?1:0,al:[...allies.map(a=>[coR(a.m.position.x),coR(a.m.position.z),a.tp||(a.m.scale.x>1.5?1:0),codServo(a)]),...(window.coClones?coClones():[]).map(c=>[coR(c.m.position.x),coR(c.m.position.z),2,codServo(c)])].join(';')};
  const others=coRoom.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.r&&CLASSES[p.presence.c]&&coVivo(p)),seen=new Set();
  if(coRole=='h'){const g=others.filter(p=>p.presence.r=='g').map(p=>p.peer);coAceitos=coAceitos.filter(i=>g.includes(i));// cada classe só pode ser usada por um jogador da sala
   const por=Object.fromEntries(others.map(p=>[p.peer,p.presence])),usadas=new Set([S.cls,...coAceitos.map(i=>por[i].c)]),recusados=[];
@@ -1724,8 +1731,8 @@ function coEventos(f,q){const l=Array.isArray(q.ev)?q.ev:[];const topo=l.length?
 // clone do amigo: o boneco dele, sem a placa de nome
 function cloneAmigo(f){const g=coBoneco(f.q);for(const o of[...g.children])if(o.isSprite){g.remove(o);if(o.material.map)o.material.map.dispose();o.material.dispose()}sombraLeve(g);return g}
 function coTropa(f,lista){const l=typeof lista=='string'&&lista?lista.split(';').slice(0,15):[];f.al=f.al||[];
- while(f.al.length>l.length)scene.remove(f.al.pop());
- l.forEach((s,j)=>{const[x,z,t]=s.split(',').map(Number);let g=f.al[j];if(!g||g.userData.tipo!==t||t==2&&g.userData.sig!==f.sig){if(g)scene.remove(g);g=t==2?cloneAmigo(f):t>=50?turret():t>=10?figure(ESPT[(t/10|0)-1],t%10?1.9:.9):figure(t==1?0x6d8a5a:0xd8d4c0,t==1?1.9:.9);mergeFig(g);g.userData.tipo=t;g.userData.sig=f.sig;g.position.set(x,0,z);scene.add(g);f.al[j]=g}g.userData.dx=x;g.userData.dz=z})}
+ ordenaServos(f,l);while(f.al.length>l.length)scene.remove(f.al.pop());
+ l.forEach((s,j)=>{const[x,z,t]=s.split(',').map(Number);let g=f.al[j];if(!g||g.userData.tipo!==t||t==2&&g.userData.sig!==f.sig){if(g)scene.remove(g);g=t==2?cloneAmigo(f):t>=50?turret():t>=10?figure(ESPT[(t/10|0)-1],t%10?1.9:.9):figure(t==1?0x6d8a5a:0xd8d4c0,t==1?1.9:.9);mergeFig(g);g.userData.tipo=t;g.userData.sig=f.sig;g.position.set(x,0,z);scene.add(g);f.al[j]=g}g.userData.dx=x;g.userData.dz=z;leServo(g,s.split(',')[3])})}
 function coTira(f){scene.remove(f.m);(f.al||[]).forEach(g=>scene.remove(g));f.al=[]}
 menu();coRota();
 </script><script>
@@ -2370,7 +2377,7 @@ function dentro(a,x,z){const dx=x-a.x,dz=z-a.z,n=Math.hypot(dx,dz);if(a.k==1){if
  if(a.k==2){const f=dx*a.sen+dz*a.cos,s=dx*a.cos-dz*a.sen;return f>=0&&f<=a.r&&Math.abs(s)<=a.l/2}return n<=a.r}
 // distância até o trecho que o projétil andou neste quadro
 function perto(a,de,ate,x,z){const dx=x-a.x,dz=z-a.z,f=Math.max(de,Math.min(ate,dx*a.sen+dz*a.cos));return Math.hypot(dx-a.sen*f,dz-a.cos*f)<=1}
-function fereConstrucoes(a,teste){if(coGuest())return;let n=0;for(const s of structs){if(s.hp<=0||a.feridos.includes(s)||!teste(s.m.position.x,s.m.position.z))continue;a.feridos.push(s);danoObra(s,a.d*1.5,'esp');if(n++<2)debris(s.m.position,0x8d877b,4,4,1)}}
+function fereConstrucoes(a,teste){fereServos(a,teste);if(coGuest())return;let n=0;for(const s of structs){if(s.hp<=0||a.feridos.includes(s)||!teste(s.m.position.x,s.m.position.z))continue;a.feridos.push(s);danoObra(s,a.d*1.5,'esp');if(n++<2)debris(s.m.position,0x8d877b,4,4,1)}}
 function faisca(a,x,z,n,vy){const c=a.u.c.value;for(let i=0;i<n;i++)emit(x+rnd(.8),.3,z+rnd(.8),rnd(3),vy*(.5+Math.random()*.7),rnd(3),.5+Math.random()*.35,c.r,c.g,c.b)}
 function impacto(a){a.fase=2;a.ini=a.idade;a.u.fase.value=2;a.u.p.value=0;if(!naTela(a,45))return;
  const n=low?5:12;for(let i=0;i<n;i++){let an=a.a,f=Math.sqrt(Math.random())*a.r,l=0;if(a.k==1)an+=rnd(2*a.l);else if(a.k==2){f=(i+.5)/n*a.r;l=rnd(a.l)}else an=Math.random()*TAU;
@@ -2390,7 +2397,7 @@ window.atualizaGolpes=function(dt){if(!(dt>0)||!hero)return;
     fereConstrucoes(a,(x,z)=>Math.hypot(x-a.x,z-a.z)<=Math.min(a.r,ate+.6));
     if((a.rastro-=dt)<=0&&naTela(a,45)){a.rastro=low?.12:.06;for(let j=0;j<(low?3:7);j++){const q=Math.random()*TAU;faisca(a,a.x+Math.sin(q)*ate,a.z+Math.cos(q)*ate,1,2.5)}}
     if(vivo*10>=a.r){a.fase=3}}
-   else if(a.k==4){while(a.pulso*.5<Math.min(a.dur-1e-6,vivo+1e-6)){a.pulso++;if(!dead&&dentro(a,h.x,h.z))fere(a.d,a.mg)}
+   else if(a.k==4){while(a.pulso*.5<Math.min(a.dur-1e-6,vivo+1e-6)){a.pulso++;fereServos(a,(x,z)=>dentro(a,x,z),1);if(!dead&&dentro(a,h.x,h.z))fere(a.d,a.mg)}
     u.some.value=Math.min(1,(a.dur-vivo)/.3);if((a.rastro-=dt)<=0&&naTela(a,35)){a.rastro=low?.4:.15;const q=Math.random()*TAU,f=Math.sqrt(Math.random())*a.r;faisca(a,a.x+Math.sin(q)*f,a.z+Math.cos(q)*f,1,2)}
     if(vivo>=a.dur)a.fase=3}
    else{const de=a.raio,ate=Math.min(a.r,vivo*a.l);a.raio=ate;u.p.value=ate/a.r;a.bola.position.set(a.x+a.sen*ate,1.1,a.z+a.cos*ate);
@@ -2764,7 +2771,7 @@ const cor=(e,o)=>o.c||e.t.c||0xff4422,T7=t=>Math.max(.7,t),foge=(r,t)=>T7(t||.45
 // dispara um golpe: k=tipo, q=origem, f=força (x dano do chefe); aviso nunca menor que 0,7 s
 const G=(e,o,k,q,f,g)=>golpe({k,x:r2(q.x),z:r2(q.z),a:0,r:3,l:0,c:cor(e,o),dur:0,m:e.t.mag?1:0,...g,t:r2(T7(g.t||0)),d:r2(danoDe(e)*f),...(g.a!==undefined?{a:r2(g.a)}:{})});
 const todos=a=>{if(a.st)return[a];const l=jogadores();return l.length?l:[a]};
-const perto=(e,a)=>{const p=pos(e);if(a.st)return{x:a.x,z:a.z,d:Math.hypot(a.x-p.x,a.z-p.z)};let m=null,b=1e9;for(const j of jogadores()){const d=Math.hypot(j.x-p.x,j.z-p.z);if(d<b){b=d;m=j}}return m?{x:m.x,z:m.z,d:b}:{x:a.x,z:a.z,d:Math.hypot(a.x-p.x,a.z-p.z)}};
+const perto=(e,a)=>{const p=pos(e),f=a.st?a:emFoco(e);if(f)return{x:f.x,z:f.z,d:Math.hypot(f.x-p.x,f.z-p.z)};let m=null,b=1e9;for(const j of jogadores()){const d=Math.hypot(j.x-p.x,j.z-p.z);if(d<b){b=d;m=j}}return m?{x:m.x,z:m.z,d:b}:{x:a.x,z:a.z,d:Math.hypot(a.x-p.x,a.z-p.z)}};
 const conj=(e,t)=>{e.conj=Math.max(e.conj||0,t)};
 const corre=(e,q,t)=>avanca(e,r2(q.x),r2(q.z),r2(Math.min(40,Math.max(6,Math.hypot(q.x-pos(e).x,q.z-pos(e).z)/t))));
 // alc = distância em que faz sentido usar; longe demais (ou sem motivo para usar) devolve false e a recarga pode ficar guardada
@@ -3306,7 +3313,11 @@ const danoDe=e=>e.t.dmg*forcaInim(e);
 // os 18 são poucos e espertos: começam leves e engrossam até valer a multidão das waves antigas. Chefes começam contidos na wave 5 e crescem com a campanha
 const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],forcaC:[.48,.095,6],heroi:[1,.056,3.5],nucleo:.07,
  // tropa comum: quantos por base, vida e força. sala: o que cada amigo a mais soma
- tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2}};
+ tropa:[1,.42,16],vidaT:[.5,.08,6],forcaT:[.5,.088,5.7],sala:{tropa:.35,mais:1,vida:[.8,.15],dano:[.2,.08],ritmo:[.35,.2],reforco:2},
+ // um golpe só: o que passa desta parte da vida do herói dói menos (protege as classes frágeis nas waves altas, sem mudar nada para quem aguenta)
+ golpe:[1,1],
+ // invocações: vida em partes da vida do dono e quanto do golpe elas sentem
+ inv:{dano:.35,pequena:.4,enxame:.3,grande:1,clone:.3,torreta:.6}};
 // heroi: peso a mais só nos golpes contra o jogador; o núcleo não sente
 {const antes=hurtHero;hurtHero=function(d){antes(d*curvaD('heroi'))}}
 // o núcleo cresce devagar: sem este alívio, meia dúzia de inimigos soltos o derrubaria em segundos nas waves altas
@@ -3322,7 +3333,7 @@ let agenda=[];
 function depois(e,seg,fn){agenda.push({t:seg,e,fn})}
 function avanca(e,x,z,vel){e.av={x,z,v:vel,t:1.6}}
 function invoca(e,tipo,n){for(let i=0;i<n&&enemies.length<50;i++){queue.unshift(tipo+'@'+(e.rota||2));spawn();const a=enemies[enemies.length-1],g=i*6.283/n;a.m.position.set(e.m.position.x+Math.cos(g)*3,0,e.m.position.z+Math.sin(g)*3);limita(a.m.position,e.m.position.x,e.m.position.z);a.cac=e.cac;a.w=e.w;a.via=e.via}}
-function jogadores(){const l=[];if(!dead)l.push({x:hero.position.x,z:hero.position.z,eu:1,longe:CLASSES[S.cls].atk!='melee'});for(const k in coFig){const f=coFig[k];if(f.m.visible)l.push({x:f.m.position.x,z:f.m.position.z,longe:(CLASSES[f.c]||{}).atk!='melee'})}return l}
+function jogadores(){const l=[];if(!dead)l.push(fichaJog('eu',hero.position,S.cls));for(const k in coFig){const f=coFig[k];if(f.m.visible)l.push(fichaJog(k,f.m.position,f.c))}return l}
 function jogadorPerto(l,p){let m=null,bd=1e9;for(const j of l){const d=Math.hypot(j.x-p.x,j.z-p.z);if(d<bd){bd=d;m=j}}if(m)m.d=bd;return m}
 // caçador: entre os que estão à vista, prefere quem luta de longe
 function presa(l,p){let m=null,bd=1e9;for(const j of l){j.d=Math.hypot(j.x-p.x,j.z-p.z);const v=j.longe&&j.d<16?j.d*.6:j.d;if(v<bd){bd=v;m=j}}return m}
@@ -3423,6 +3434,85 @@ let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const 
  if(Array.isArray(h.gp))for(const g of h.gp){if(!Array.isArray(g)||!(g[0]>gVisto)||!g.every(Number.isFinite)||!GK[g[1]])continue;gVisto=g[0];if(!document.hidden)golpeLocal({k:GK[g[1]],x:g[2],z:g[3],a:g[4],r:Math.min(40,g[5]),l:g[6],t:Math.min(6,g[7]),d:g[8],c:g[9],dur:Math.min(12,g[10]),m:g[11]})}}}
 // a cena final cobre a tela: não desenha o 3D por baixo
 {const antes=render3d;render3d=function(...a){if(!window.cenaFinalAberta)return antes(...a)}}
+</script>
+<script>
+// ===== quem mira em quem e a vida das invocações =====
+// Cada aparelho calcula a vida das próprias invocações, como já faz com a do herói. O host escolhe o alvo de cada inimigo e avisa os convidados em 'tg'
+// (dois caracteres por inimigo, na ordem de 'e': dono e invocação). A vida vai no campo 'al': um algarismo de 1 a 9 e a letra que identifica a invocação.
+// ---------- golpe no herói: teto suave ----------
+const amacia=q=>{const[k,f]=DIF.golpe,l=maxHp()*k;return q>l?l+(q-l)*f:q};
+// ---------- alvos ----------
+let quadroA=0,focados=0;const JOGS=new Map(),SERVOS=[];
+// a mesma ficha por jogador do começo ao fim: o inimigo guarda a referência em e.al. st = quadro em que o alvo ainda existia
+function fichaJog(k,p,cls){let j=JOGS.get(k);if(!j)JOGS.set(k,j={k,c:0,ci:0,d:0,st:-1});if(p){j.x=p.x;j.z=p.z;j.eu=k=='eu'?1:0;j.longe=cls!='monge'&&(CLASSES[cls]||{}).atk!='melee'}return j}
+function fichaServo(o,p,dono,meu,sid,g){const a=o.ficha||(o.ficha={c:0,d:0});a.x=p.x;a.z=p.z;a.dono=dono;a.inv=meu;a.sid=sid;a.g=g;a.st=quadroA;a.c=0;SERVOS.push(a)}
+const meusServos=function*(){yield*allies;yield*coClones()};
+// quantos inimigos já lutam com cada um: serve para dividir a pressão. Uma passada só por quadro
+function pressao(jog){quadroA++;SERVOS.length=0;focados=0;for(const j of JOGS.values())j.c=j.ci=0;for(const j of jog)j.st=quadroA;
+ const eu=fichaJog('eu');for(const a of meusServos()){if(a.vm===undefined)nasceServo(a);if(a.v>0&&a.t>0)fichaServo(a,a.m.position,eu,a,a.sid,a.m.scale.x>1.5||a.fixed)}
+ for(const k in coFig)for(const g of coFig[k].al||[])if(g.userData.sid&&g.userData.vd>0)fichaServo(g.userData,g.position,fichaJog(k),null,g.userData.sid,g.scale.x>1.5||g.userData.tipo==50);
+ for(const e of enemies){const a=e.al;if(e.dead||!e.foco||!a||a.st!==quadroA)continue;focados++;a.c++;if(a.dono)a.dono.ci++}
+ return SERVOS}
+// papéis: os caçadores, os atiradores com nome e um em cada três da tropa preferem quem luta de longe; chefes revezam a cada 9 s
+const querLonge=e=>{const t=e.t;return t.caca||t.uni=='tiro'||(t.chefe?((e.id||0)+Math.floor(performance.now()/9000))%2==1:!t.uni&&e.id%3==0)};
+const emFoco=e=>e.al&&e.al.st===quadroA?e.al:null;
+function escolheAlvo(e,jog,sv,p,dt){
+ if(jog.length<2&&!sv.length)return e.al=jogadorPerto(jog,p);
+ let a=emFoco(e);if((e.tt=(e.tt||0)-dt)>0&&a){a.d=Math.hypot(a.x-p.x,a.z-p.z);return a}
+ // decide de novo duas ou três vezes por segundo, e quem já escolheu só larga o alvo por outro bem melhor
+ e.tt=.35+Math.random()*.25;const varios=jog.length>1,longe=varios&&querLonge(e),tiro=e.t.uni&&e.t.uni!='corpo';let m=null,bv=1e9,peso=0;for(const j of jog)peso+=j.longe?.8:1;
+ for(const j of jog){const d=Math.hypot(j.x-p.x,j.z-p.z);let v=longe&&j.longe&&d<18?d*.5:d;
+  // a parte de cada um: quem está abaixo dela atrai, quem está acima afasta. Os de longe ficam com uma parte um pouco menor
+  if(varios&&d<18)v+=Math.max(-5,Math.min(7,(j.c-(a===j&&e.foco?1:0)-focados*(j.longe?.8:1)/peso)*2));
+  if(varios&&tiro&&d<3)v-=6;if(j===a)v-=3;if(v<bv){bv=v;m=j}}
+ // invocação: alvo de verdade, mas com vagas contadas. Nunca segura a maior parte de quem ataca o dono
+ for(const s of sv){const d=Math.hypot(s.x-p.x,s.z-p.z);if(d>11)continue;if(s!==a&&(s.c>=(s.g?4:2)||s.dono.ci>=2+.7*s.dono.c))continue;const v=d+(e.t.chefe?4:1.5)-(s===a?2:0);if(v<bv){bv=v;m=s}}
+ if(m!==a&&e.foco){if(a){a.c--;if(a.dono)a.dono.ci--}if(m){m.c++;if(m.dono)m.dono.ci++}}
+ if(m)m.d=Math.hypot(m.x-p.x,m.z-p.z);return e.al=m}
+// ---------- vida ----------
+const LETRAS='abcdefghijklmnopqrstuvwxyz';
+function nasceServo(a){const i=DIF.inv,clone=a.clone||coClones().includes(a),rank=SK[S.cls].reduce((s,k,j)=>s+(/summon|clone/.test(k[4].v)?T('m'+j):0),0);
+ a.vm=a.v=maxHp()*(a.fixed?i.torreta:clone?i.clone:a.m.scale.x>1.5?i.grande:a.tp==40?i.enxame:i.pequena)*(1+.03*Math.min(rank,10))*bonusInv();a.dor=9;
+ const uso=new Set();for(const o of meusServos())uso.add(o.sid);a.sid=[...LETRAS].find(l=>!uso.has(l))||'z'}
+// sente o golpe com a defesa do dono e os mesmos pesos do golpe no herói, mas só uma parte dele
+function fereServo(a,d,mag){if(!(a.v>0)||!(d>0))return;d*=curvaD('heroi')*Math.min(2.2,1.2+.03*(S.wave-1))*(1+.08*coExtra())*(1-B(mag?'rele':'rfis'))*(1-Math.min(.55,B('def'))*(mag?.5:1))*DIF.inv.dano;
+ const p=a.m.position;a.v-=d;a.dor=0;debris(p,0xb8a890,2,2,1.1);if(a.v>0)return barraServo(a.m,a.v/a.vm);a.v=0;a.t=0;smoke(p,1.8,1,0xbdb4c8);pop(p,'glow','','#9b4dff',2.4,.35)}
+// golpes de área e projéteis: cada invocação sente uma vez (nas poças, a cada pulso). O projétil não para nela
+function fereServos(g,teste,pulso){for(const a of meusServos()){const p=a.m.position;if(!(a.v>0)||!pulso&&g.feridos.includes(a)||!teste(p.x,p.z))continue;if(!pulso)g.feridos.push(a);fereServo(a,g.d,g.mg)}}
+function vidaServo(a,dt){if(a.vm===undefined)nasceServo(a);a.dor+=dt;if(a.dor>4&&a.v<a.vm)a.v=Math.min(a.vm,a.v+a.vm*.06*dt);barraServo(a.m,a.v/a.vm)}
+// barra fina, só em quem está ferido. Materiais divididos por todas
+const BSV=[0x1c1016,0x6fd15a,0xffc21f,0xe8362a].map(color=>new THREE.SpriteMaterial({color,depthTest:false,transparent:true,opacity:.85}));
+function barraServo(m,k){let b=m.userData.bsv;if(!b||b[0].parent!==m){if(k>=1)return;b=m.userData.bsv=[0,1].map(i=>{const s=new THREE.Sprite(BSV[i]);s.position.y=2.55;s.renderOrder=5+i;m.add(s);return s})}
+ const v=k<1&&k>0;b[0].visible=b[1].visible=v;if(!v||b.k===k)return;b.k=k;const w=.85/m.scale.x,h=.09/m.scale.x;b[0].scale.set(w*1.06,h*1.5,1);b[1].scale.set(w*k,h,1);b[1].center.set(.5/k,.5);b[1].material=BSV[k>.6?1:k>.3?2:3]}
+// ---------- voltar para o dono, sem ficar presa e sem empilhar ----------
+// a muralha redonda das bases também fecha o caminho, menos pelo portão liberado
+function murada(a,b){for(let i=1;i<4;i++){const c=MAPA.bases[i],r=c.r,ax=a.x-c.x,az=a.z-c.z,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,bx=b.x-c.x,bz=b.z-c.z,A=ax*ax+az*az<r*r,B_=bx*bx+bz*bz<r*r,perto=(x,z)=>{const k=Math.max(0,Math.min(1,-(x*dx+z*dz)/l));return Math.hypot(x+dx*k,z+dz*k)};
+  if(A!=B_){const q=MAPA.portoes[i];if(!acessoBase(i)||perto(a.x-q.x,a.z-q.z)>2.4)return true}else if(!A&&perto(ax,az)<r+.5)return true}return false}
+// chamada de volta: se em 3 s não chegar mais perto da vaga, reaparece ao lado do dono
+function voltaServo(a,dt){const d=Math.hypot(a.m.position.x-hero.position.x-(a.sx||0),a.m.position.z-hero.position.z-(a.sz||0));if(d<2.5&&!a.desvio||!a.volta||d<a.longeV-.5){a.volta=.001;a.longeV=d}else if((a.volta+=dt)>3){a.volta=0;a.preso=9}}
+// torreta não anda: sem inimigo ao alcance e com o dono longe, ela se recolhe e é montada de novo ao lado dele
+function remonta(a,e,dt){const d=a.m.position.distanceTo(hero.position);a.volta=d>14&&!e||d>26?(a.volta||0)+dt:0;if(a.volta<1.2||dead)return;a.volta=0;const q=surge();smoke(a.m.position,1.6,.6);a.m.position.set(q.x,0,q.z);pop(a.m.position,'glow','','#ffd23f',2.4,.4);snd('construir:stone',.5,a.m.position)}
+// clones do shinobi: abrem para perto do inimigo na mesma área e voltam à vaga. Continuam batendo só quando o herói bate
+function postoClone(c,dt){const H=hero.position,p=c.m.position;if((c.esc=(c.esc||0)-dt)<=0||c.foco&&c.foco.dead){c.esc=.3;c.foco=null;let bd=1e9;for(const e of near(H,INVOC.area)){const d=e.m.position.distanceTo(p)+(coClones().some(o=>o!==c&&o.foco===e)?4:0);if(d<bd&&retaT(H,e.m.position)){bd=d;c.foco=e}}}
+ const e=c.foco;if(!e){voltaServo(c,dt);return{x:H.x+c.sx,z:H.z+c.sz}}c.volta=0;const q=e.m.position,d=Math.hypot(p.x-q.x,p.z-q.z)||1,k=(2.6+e.t.s*.4)/d;let x=d>3.6+e.t.s*.4?q.x+(p.x-q.x)*k:p.x,z=d>3.6+e.t.s*.4?q.z+(p.z-q.z)*k:p.z;
+ const l=Math.hypot(x-H.x,z-H.z),m=INVOC.corda-2.5;if(l>m){x=H.x+(x-H.x)/l*m;z=H.z+(z-H.z)/l*m}return{x,z}}
+// separação final: desfaz devagar o que sobrou de sobreposição entre elas e com o herói, sem empurrar para dentro de parede
+function separaServos(l,dt){const f=Math.min(1,dt*12),H=hero.position,move=(a,x,z)=>{const p=a.m.position;if(a.fixed||!livreT(p.x+x,p.z+z))return;const ax=p.x,az=p.z;p.x+=x;p.z+=z;limitaHeroi(p,ax,az)};
+ for(let i=0;i<l.length;i++){const a=l[i],p=a.m.position,r=corpoT(a);for(let j=0;j<i;j++){const b=l[j],q=b.m.position,m=(r+corpoT(b))*.95;let x=p.x-q.x,z=p.z-q.z,d=Math.hypot(x,z);if(d>=m)continue;if(d<.01){x=Math.cos(i*2.4);z=Math.sin(i*2.4);d=1}const k=(m-Math.min(d,m))/d*f*(a.fixed||b.fixed?1:.5);move(a,x*k,z*k);move(b,-x*k,-z*k)}
+  let x=p.x-H.x,z=p.z-H.z,d=Math.hypot(x,z);const m=r+.45;if(d<m&&!dead){if(d<.01){x=a.sx||1;z=a.sz||0;d=Math.hypot(x,z)||1}const k=(m-Math.min(d,m))/d*f;move(a,x*k,z*k)}}}
+// ---------- coop ----------
+const codServo=a=>a.vm===undefined?'':Math.max(1,Math.min(9,Math.ceil(9*a.v/a.vm)))+a.sid;
+function leServo(g,c){const u=g.userData,ok=/^[1-9][a-z]$/.test(c||'');u.vd=ok?+c[0]:0;u.sid=ok?c[1]:'';barraServo(g,ok?u.vd/9:1)}
+// quando uma some, as outras continuam com o próprio boneco em vez de cada uma virar a seguinte
+function ordenaServos(f,l){if(f.al.length<2)return;const novo=[],sobra=f.al.slice();l.forEach((s,j)=>{const c=s.split(',')[3],i=c?sobra.findIndex(g=>g&&g.userData.sid===c[1]):-1;if(i>=0){novo[j]=sobra[i];sobra[i]=null}});
+ const resto=sobra.filter(Boolean);for(let j=0;j<l.length;j++)if(!novo[j]&&resto.length)novo[j]=resto.shift();f.al=novo.filter(Boolean).concat(resto)}
+// convidado: devolve o herói (true), a invocação atacada ou null se o alvo é outro
+function miraEmMim(e){if(e.tg===undefined)return true;if(!coEu||e.tg[0]!==coEu)return null;if(e.tg[1]=='.')return true;for(const a of meusServos())if(a.sid===e.tg[1]&&a.v>0)return a;return null}
+let coEu='';
+{const a=window.coExtraPacote;window.coExtraPacote=me=>{a(me);if(coRole!='h')return;const ix=k=>k=='eu'?'0':String(coAceitos.indexOf(k)+1);
+ me.tg=enemies.filter(e=>!e.dead&&e.id).slice(0,50).map(e=>{const a=e.foco&&emFoco(e);return!a?'..':a.dono?ix(a.dono.k)+a.sid:ix(a.k)+'.'}).join('')}}
+{const a=coApply;coApply=function(h){a(h);const i=String(h.ok||'').split(',').indexOf(coUid);coEu=i<0?'':String(i+1);if(typeof h.tg!='string'||typeof h.e!='string'){for(const e of enemies)e.tg=undefined;return}
+ const m=new Map(enemies.map(e=>[e.id,e]));h.e.split(';').forEach((s,j)=>{const e=m.get(parseInt(s,36));if(e)e.tg=h.tg.substr(j*2,2)||'..'})}}
 </script>
 <script>
 // ===== gráficos: escolhas de cada jogador, só deste aparelho. Mudam apenas o desenho, nunca o dano, a área ou o coop =====
@@ -3965,8 +4055,8 @@ const ELN={fogo:'Fogo',gelo:'Gelo',raio:'Raio',veneno:'Veneno',sombra:'Sombra',l
 const TXT={giro:q=>`Gira com a arma ${q.v||2} vez${(q.v||2)>1?'es':''} e corta todos em volta`,corte:q=>`Desfere ${q.v||1} corte${(q.v||1)>1?'s':''} em arco à sua frente`,racha:()=>'Bate de cima para baixo e racha o chão à sua frente',investida:()=>'Avança e atropela quem estiver no caminho, com um golpe final na chegada',salto:()=>'Salta e esmaga todos no ponto onde cai',aneis:()=>'Ondas de impacto se espalham pelo chão, do centro para fora',onda:()=>'Lança uma onda que atravessa os inimigos pela frente',estocadas:q=>`Dispara ${q.v||6} estocadas rápidas à sua frente`,leque:()=>'Arremessa projéteis abertos em leque, um por inimigo',salva:()=>'Dispara uma rajada em sequência, dividida entre os alvos',perfura:()=>'Um tiro em linha que atravessa: dano cheio no alvo e 25% em quem estiver no caminho',guiado:()=>'Projéteis giram à sua volta e depois perseguem os inimigos',ricochete:()=>'O projétil salta de um inimigo para outro e volta',bumerangue:()=>'A arma vai e volta, ferindo na ida e na volta',orbe:()=>'Uma esfera de lâminas avança ferindo e explode no alvo',lob:q=>q.tipo=='frag'?'Arremesso em arco que explode e solta fragmentos':q.tipo=='queima'?'Arremesso em arco que explode e deixa o chão em chamas':'Arremesso em arco que explode ao cair',bola:()=>'Projétil que voa reto e explode no alvo',missil:()=>'Sobe ao céu, trava no alvo e cai explodindo',meteoro:()=>'Marca o chão e derruba um impacto enorme do céu',meteoros:q=>`${q.v||6} impactos seguidos caem espalhados pela área`,chuva:q=>`${q.v||4} ondas de projéteis caem do céu na área`,circulos:()=>'Cai em três anéis, do centro para fora',bombardeio:()=>'Um avião cruza a área soltando bombas em linha',morteiro:q=>`${q.v||3} disparos altos caem um após o outro`,pilar:q=>q.lanca?'Lanças brotam do chão sob cada inimigo':'Uma coluna de luz cai sobre cada inimigo',laminas:()=>'Espadas cravam no chão em círculo e depois explodem',espada:q=>q.martelo?'Um martelo gigante desce do céu':'Uma espada gigante desce do céu',fenda:()=>'Abre uma fenda que corre pelo chão até o alvo',espinhos:()=>'Espinhos brotam do chão em ondas',zona:()=>'Atinge a área e deixa o chão ferindo aos poucos',mina:q=>q.dentes?'Arma uma armadilha que fecha quando alguém pisa':'Planta uma mina que explode quando alguém chega perto',gruda:()=>'Crava no alvo e explode logo depois',vortice:()=>'Suga os inimigos para o centro e implode',correntes:()=>'Correntes puxam os inimigos e os prendem por um instante',prisao:()=>'Prende os inimigos numa jaula que fere ao fechar e ao quebrar',nova:()=>'Explosão que se abre em todas as direções',implode:()=>'A energia se junta numa cúpula e explode de uma vez',cadeia:()=>'O raio salta de inimigo em inimigo',tempestade:()=>'Nuvens se formam e raios caem sobre cada inimigo',feixe:q=>q.puxa?'Feixes puxam os inimigos até você enquanto ferem':'Canaliza um feixe contínuo à sua frente',campo:()=>'Um campo em volta de você fere em pulsos enquanto você anda',orbita:()=>'Armas giram em volta de você e cortam quem chegar perto',milcortes:q=>q.soco?'Uma sequência de socos rápidos demais para ver':`${q.v||8} golpes rápidos em todos em volta`,saltita:()=>'Pula de inimigo em inimigo, com um corte em cada um',execucao:q=>q.orbe?'Concentra energia na palma e acerta um único alvo em cheio':'Aparece atrás do alvo e dá um golpe certeiro',recua:q=>q.tronco?'Deixa um tronco no lugar e recua. O tronco explode':'Salta para trás disparando em quem estava perto',sopro:()=>'Jato contínuo em cone à sua frente',grito:()=>'O som empurra e fere todos em volta',marca:()=>'Marca os inimigos da área. As marcas estouram em seguida',dragao:()=>'Um dragão serpenteia até o alvo, ferindo no caminho',tornado:()=>'Um tornado avança e fica girando na área',drenar:()=>'Suga a vida dos inimigos em volta'};
 function ficha(cls,i){const[nome,ic,cd,lv,o]=SK[cls][i],f=forma(cls,i),t=T('m'+i),m=1+.15*t,M=motivo(nome),el=elDe(nome,cls),r=o.r*(1+B('area'))+(o.r?Math.min(3,.15*t):0),R=T('recarga'),L=[];let desc;const pc=v=>Math.round(100*v);
  if(o.v=='buff'){const b=BT[tipoBuff(nome)];desc=`Fortalece você: ${b[1].toLowerCase()} +${pc(b[2])}%`;L.push(['Duração',`${+(o.k+t*.5).toFixed(1)} s`]);if(/urso/i.test(nome))desc+=' e cura 30% da vida';if(/saque/i.test(nome))desc+=' e rende ouro'}
- else if(o.v=='clone')desc='Cria clones que imitam seus ataques com 25% do dano, por 20 s';
- else if(o.v=='summon'){desc=f.q.ceu?'Cai do céu para lutar ao seu lado':'Surge do chão para lutar ao seu lado';L.push(['Quantidade',Math.min(o.r+Math.floor(t/3),maxTropa())+' (limite '+maxTropa()+')'])}
+ else if(o.v=='clone'){desc='Cria clones que imitam seus ataques com 25% do dano, por 20 s';L.push(['Vida de cada clone',`${pc(DIF.inv.clone)}% da sua`])}
+ else if(o.v=='summon'){desc=f.q.ceu?'Cai do céu para lutar ao seu lado':'Surge do chão para lutar ao seu lado';L.push(['Quantidade',Math.min(o.r+Math.floor(t/3),maxTropa())+' (limite '+maxTropa()+')'],['Vida de cada',`${pc(DIF.inv[/torreta/i.test(nome)?'torreta':/clone/i.test(nome)?'clone':/enxame/i.test(nome)?'enxame':o.k>=3?'grande':'pequena'])}% da sua`])}
  else if(o.v=='heal'&&!o.r){const v=Math.min(1,o.k+.05*t);desc=f.f=='escudo'?`Cura ${pc(v*.4)}% da vida e cria um escudo de ${pc(v*.6)}% da vida por 8 s`:f.f=='curaja'||f.f=='colosso'?`Cura ${pc(v)}% da vida na hora`:f.f=='kit'?`Deixa no chão um ${f.q.engrenagem?'reparador':'kit'} que cura ${pc(v)}% da vida em 3 pulsos`:`Cura ${pc(v)}% da vida aos poucos`;desc+=' e conserta o núcleo'}
  else{desc=o.roll?'O meteoro cai e segue rolando, queimando tudo no caminho':TXT[f.f](f.q);L.push(['Dano',Math.round(power()*(o.v=='heal'?3:o.k*m))+(o.n>1&&/shots|storm/.test(o.v)?` em até ${o.n} alvos`:'')]);if(o.v=='heal')desc+=` e cura ${pc(Math.min(1,o.k+.05*t))}% da sua`}
  if(r&&!/summon|clone/.test(o.v))L.push([/shots|storm/.test(o.v)?'Alcance':'Área',r.toFixed(1).replace('.0','')+' m']);if(o.aim)L.push(['Alcance','16 m, mira sozinha no maior grupo']);
