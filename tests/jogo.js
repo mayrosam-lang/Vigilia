@@ -603,6 +603,72 @@ const TESTES = {
     confere(!r.length, r.slice(0, 8).join('; '));
   },
 
+  // Telas do celular: fileira de heróis arrasta em pé, deitada e com o mouse; inventário sem sobreposição e com o espaço certo brilhando; lojas legíveis; nenhuma habilidade escreve o nome
+  async telas({ pagina }) {
+    const p = await pagina(null, { hasTouch: true, isMobile: true, colorScheme: 'dark', userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile', viewport: { width: 393, height: 672 } }), cdp = await p.context().newCDPSession(p);
+    const toque = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] });
+    // arrasta de verdade, "d" pontos ao longo da tela do jogo (x do jogo = y do aparelho quando está em pé)
+    const arrasta = async (sel, dx, dy) => {
+      const o = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, pe: innerHeight > innerWidth }; }, sel), [a, b] = o.pe ? [-dy, dx] : [dx, dy], x = o.x - a / 2, y = o.y - b / 2;
+      await toque('touchStart', x, y); for (let i = 1; i <= 10; i++) { await toque('touchMove', x + a * i / 10, y + b * i / 10); await p.waitForTimeout(12); } await toque('touchEnd'); await p.waitForTimeout(250);
+    };
+    const visiveis = () => p.evaluate(() => { const f = document.querySelector('.fita'), l = f.scrollLeft, w = f.clientWidth; return [...f.children].filter(b => !b.hidden && b.offsetLeft >= l - 1 && b.offsetLeft + b.offsetWidth <= l + w + 1).map(b => b.textContent); });
+    const fita = () => p.evaluate(() => { const f = document.querySelector('.fita'); return { l: f.scrollLeft, h: heroiM, n: [...f.children].filter(b => !b.hidden).length, seta: [...document.querySelectorAll('.seta')].map(b => !b.hidden) }; });
+    for (const [w, h] of [[393, 672], [390, 844], [844, 390], [667, 375]]) {
+      const onde = `${w}x${h}: `; await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { render3d = () => {}; filtroM = 'Todos'; detail('guerreiro'); }); await p.waitForTimeout(120);
+      for (const aba of ['Todos', 'Físicos', 'Mágicos', 'De perto', 'De longe']) {
+        await p.evaluate(a => [...document.querySelectorAll('.filt button')].find(b => b.textContent == a).click(), aba); await p.waitForTimeout(60);
+        const a = await fita(), vistos = new Set(await visiveis()); if (aba == 'Todos') confere(a.n == 20 && !a.seta[0] && a.seta[1], onde + 'a seta não avisa que há mais heróis');
+        for (let i = 0; i < 8 && vistos.size < a.n; i++) { await arrasta('.fita', -260, 0); for (const n of await visiveis()) vistos.add(n); }
+        const b = await fita(); confere(vistos.size == a.n, `${onde}em ${aba} só deu para ver ${vistos.size} de ${a.n} heróis arrastando`); confere(b.h == a.h, onde + 'arrastar escolheu ' + b.h); if (aba == 'Todos') confere(b.l > 50 && b.seta[0] && !b.seta[1], onde + 'setas no fim da fileira');
+      }
+      await p.evaluate(() => [...document.querySelectorAll('.filt button')][0].click()); await arrasta('.fita', -200, 0); await p.waitForTimeout(300);
+      const t = await p.evaluate(() => { const f = document.querySelector('.fita').getBoundingClientRect(), cx = f.x + f.width / 2, cy = f.y + f.height / 2, b = document.elementFromPoint(cx, cy).closest('.ht') || [...document.querySelectorAll('.ht')].find(b => b.offsetLeft > document.querySelector('.fita').scrollLeft + 60), r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, n: b.textContent }; });
+      await toque('touchStart', t.x, t.y); await toque('touchEnd'); await p.waitForFunction(n => CLASSES[heroiM].n == n, t.n, { timeout: 4000 }).catch(() => { throw new Error(onde + 'o toque simples não escolheu ' + t.n); });
+      const s = await p.evaluate(() => { const q = x => document.querySelector(x), ro = q('.rol'), ac = q('.ac button'); ro.scrollTop = 1e4; const r = q('.rol').getBoundingClientRect(), a = ac.getBoundingClientRect(); return { cobre: !(r.right <= a.left + 1 || a.right <= r.left + 1 || r.bottom <= a.top + 1 || a.bottom <= r.top + 1), corta: [...document.querySelectorAll('.ht span')].filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2).map(x => x.textContent), sai: [...document.querySelectorAll('.filt button')].filter(b => b.offsetLeft + b.offsetWidth > b.parentNode.offsetLeft + b.parentNode.clientWidth + 2).length }; });
+      confere(!s.cobre, onde + 'o botão de jogar cobre a ficha'); confere(!s.corta.length, onde + 'nome cortado: ' + s.corta); confere(!s.sai, onde + 'abas cortadas');
+    }
+    // inventário: nada se sobrepõe nem sai do lugar, e brilha o espaço onde o item entra
+    await p.evaluate(() => { load(fresh('arqueiro')); window.atualiza = update; update = () => {}; playing = true; $('menu').hidden = true; S.lvl = 22; S.gold = 1e6; const c = ARSENAL.catalogo('arqueiro'), pega = (s, r) => ARSENAL.copia(c.find(i => i.slot == s && i.r == r)); for (const s of ['arma', 'elmo', 'anel']) S.gear[s] = pega(s, 1); for (const r of [0, 2, 6]) for (const s in SL) S.bag.push(pega(s, r)); S.bag.push(ARSENAL.copia(ARSENAL.catalogo('mago').find(i => i.slot == 'elmo' && !i.r))); S.rn = { fogo: 2 }; S.runaG = { chamas: 1 }; S.mat.ferro = 9; });
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [393, 672], [390, 844], [1366, 768]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(80);
+      const r = await p.evaluate(() => {
+        const ruins = [], diz = (ok, t) => ok || ruins.push(t), q = s => [...inv.querySelectorAll(s)], ret = e => e.getBoundingClientRect(), cruza = (a, b) => { a = ret(a); b = ret(b); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }, dentro = (a, b) => { a = ret(a); b = ret(b); return a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; };
+        cat = '∞'; pick = null; bagPanel(); const esq = q('.esq')[0], pecas = [...q('.esq .slot'), ...q('.palco'), ...q('.num'), ...q('.dir'), ...q('.fic'), ...inv.querySelectorAll(':scope>.row')];
+        diz(q('.esq .slot').length == 17, 'espaços: ' + q('.esq .slot').length); for (let i = 0; i < pecas.length; i++) { if (esq.contains(pecas[i])) diz(dentro(pecas[i], esq), 'sai da coluna: ' + pecas[i].textContent); for (let j = i + 1; j < pecas.length; j++) diz(!cruza(pecas[i], pecas[j]), `"${pecas[i].title || pecas[i].className}" sobre "${pecas[j].title || pecas[j].className}"`); }
+        for (const b of q('.abas button, .rod button, .rod span')) diz(dentro(b, q('.dir')[0]) && b.scrollWidth <= b.clientWidth + 1 || b.tagName == 'SPAN', 'aba cortada: ' + b.textContent); for (const s of q('.esq .slot span, .num div span')) diz(s.scrollWidth <= s.clientWidth + 1, 'texto cortado: ' + s.textContent);
+        const t = q('.num')[0].textContent; for (const x of ['Elfo Arqueiro', 'nível 22', 'Vida', 'Dano', 'Crítico', 'Defesa']) diz(t.includes(x), 'faltou ' + x);
+        const brilho = () => q('.slot.alvo').map(b => b.dataset.k).join(), toca = it => q('.gr .cel').find(b => b.querySelector('img').alt == nm(it)).click(), um = (s, ok) => S.bag.find(i => i.slot == s && !travaEquipar(i) == ok); diz(!brilho(), 'brilha sem escolher nada');
+        for (const s in SL) { toca(um(s, true)); diz(brilho() == (s == 'anel' || s == 'brinco' ? `${s},${s}2` : s), `${s} acendeu ${brilho()}`); } toca(um('anel', false)); diz(!brilho(), 'item de nível alto acendeu ' + brilho()); toca(S.bag.find(i => i.cls == 'mago')); diz(!brilho(), 'item de outra classe acendeu');
+        toca(um('botas', true)); diz(q('.fic .ac button').every(b => dentro(b, q('.fic')[0])), 'botões da ficha fora'); q('.slot').find(b => b.dataset.k == 'arma').click(); diz(!brilho(), 'item já vestido acendeu'); toca(um('botas', true)); q('button').find(b => b.textContent == 'Vender vários').click(); diz(!brilho(), 'brilha durante a venda');
+        cat = '🔮'; bagPanel(); diz(brilho() == 'arma', 'runa elemental acendeu ' + brilho()); q('.gr .cel')[1].click(); diz(brilho() == 'runa', 'runa do golpe acendeu ' + brilho()); cat = '∞'; sale = false; pick = null; bagPanel(); return [...new Set(ruins)];
+      });
+      confere(!r.length, `inventário em ${w}x${h}: ` + r.slice(0, 8).join('; '));
+      if (w < 1000) { await arrasta('.gr', 0, -100); const y = await p.evaluate(() => [inv.querySelector('.gr').scrollTop, pick && nm(pick)]); confere(y[0] > 20 && !y[1], `a mochila não rola com o dedo em ${w}x${h}`); }
+    }
+    // lojas: nome e raridade com contraste de leitura (4,5) no tema escuro e no claro
+    for (const tema of ['dark', 'light']) {
+      await p.emulateMedia({ colorScheme: tema }); const r = await p.evaluate(() => {
+        const ruins = [], cor = c => c.match(/[\d.]+/g).map(Number), lum = c => { const [r, g, b] = cor(c).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, raz = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+        S.base = S.cab = S.forj = 7; for (const [n, abas] of [['Loja', 3], ['Comerciante', 2], ['Forja', 5]]) for (let i = 0; i < abas; i++) { ljAba[n] = i; shop({ n }); const f = inv.querySelector('.fx') || inv.querySelector('.est'), fundo = getComputedStyle(f).backgroundColor; if ((cor(fundo)[3] ?? 1) < 1) ruins.push(n + i + ': ficha transparente');
+          for (const e of [f, ...f.querySelectorAll('b, small, h4, p, i, .tb span, .etop span')]) if (!e.closest('button, .pips, .esp') && e.textContent.trim()) { const k = raz(getComputedStyle(e).color, fundo); if (k < 4.5) ruins.push(`${n} ${i}: "${e.textContent.slice(0, 20)}" ${k.toFixed(1)}`); } }
+        const f = document.createElement('div'); inv.append(f); for (let r = 0; r < 8; r++) { f.innerHTML = rnome(r, 1); const d = document.createElement('div'); d.style.background = 'var(--ficha)'; inv.append(d); const k = raz(getComputedStyle(f.firstChild).color, getComputedStyle(d).backgroundColor); if (k < 4.5) ruins.push(RN[r] + ' ' + k.toFixed(1)); } return ruins; });
+      confere(!r.length, `contraste no tema ${tema}: ` + r.slice(0, 8).join('; '));
+    }
+    // nome da habilidade: nem no aviso, nem escrito sobre o herói ou o amigo; as palavras de impacto continuam
+    const n = await p.evaluate(() => {
+      const ruins = [], mostrou = [], m0 = msg, a0 = artTex, lim = t => String(t).toLowerCase(); inv.hidden = true; update = atualiza; towersAI = enemyAI = () => {}; msg = (t, s) => { mostrou.push(t); m0(t, s); }; artTex = (tipo, t, c) => { if (t) mostrou.push(t); return a0(tipo, t, c); }; let critico = 0;
+      try { for (const cls in CLASSES) { load(fresh(cls)); S.lvl = 60; playing = true; running = true; queue = ['orc', 'orc']; while (queue.length) spawn(); enemies.forEach((e, i) => { e.m.position.set(i, 0, 3); e.hp = e.max = 1e9; }); hero.position.set(0, 0, 0);
+        SK[cls].forEach((h, i) => { mostrou.length = 0; cds = cds.map(() => 0); mana = 1e4; paused = false; cast(i, new THREE.Vector3(0, 0, 3)); if (!(cds[i] > 0)) ruins.push(`${cls} ${h[0]} não saiu`); coDesenha({ c: cls, m: hero }, 'c', i, 0, 3); for (let k = 0; k < 8; k++) { hp = maxHp(); update(.05); } critico += mostrou.filter(t => /^CRÍTICO/.test(t)).length;
+          const ruim = mostrou.find(t => SK[cls].some(x => lim(t).includes(lim(x[0])))); if (ruim) ruins.push(`${cls}: ${ruim}`); }); } } finally { msg = m0; artTex = a0; }
+      if (!critico) ruins.push('as palavras de impacto sumiram'); return ruins; });
+    confere(!n.length, 'nome da habilidade na tela: ' + n.slice(0, 8).join('; '));
+    // computador: o mouse arrasta sem escolher, e o clique escolhe
+    const c = await pagina(null, { viewport: { width: 1366, height: 768 } }); await c.evaluate(() => { render3d = () => {}; detail('guerreiro'); }); await c.waitForTimeout(150);
+    const b = await c.locator('.fita').boundingBox(), y = b.y + b.height / 2; await c.mouse.move(b.x + 900, y); await c.mouse.down(); await c.mouse.move(b.x + 300, y, { steps: 8 }); await c.mouse.up(); await c.waitForTimeout(60);
+    const k = await c.evaluate(() => [document.querySelector('.fita').scrollLeft, heroiM]); confere(k[0] > 100 && k[1] == 'guerreiro', 'arrastar com o mouse: ' + k); await c.mouse.click(b.x + 600, y); confere(await c.evaluate(() => heroiM != 'guerreiro'), 'o clique do mouse não escolheu'); await c.mouse.wheel(0, -2000); await c.waitForTimeout(60); confere(await c.evaluate(() => document.querySelector('.fita').scrollLeft == 0), 'a roda do mouse não rolou');
+  },
+
   // Menu inicial, salvamentos, escolha de herói e entrada do coop, antes e depois de jogar
   async menu({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {

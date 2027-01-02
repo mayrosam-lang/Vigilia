@@ -142,3 +142,9 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 ## Menu inicial
 
 Último bloco do `index.html`. `menu` chama as camadas antigas (que limpam o estado) e depois `casaM()`. `detail(k)` e `coDetalhe(k)` abrem `escolheM(k, modo)`. `PALCO` põe heróis na cena 3D: monta um por quadro, só depois de a página carregar, e vira imagem parada em aparelho lento. `comHeroi(classe, equipamento, fn)` empresta `S` para consultar uma classe sem tocar na partida.
+
+- **Escolha de herói**: `escolheM` monta a ficha em `.rol` (rola) e o botão fora dela (`.ac`), para nunca cobrir texto. A fileira `.fita` passa por `rolaX`: o dedo usa a rolagem do navegador, o mouse arrasta ou gira a roda, e as setas só aparecem quando há mais heróis para aquele lado.
+- **Celular em pé**: o jogo é girado 90 graus (`R`), mas `touch-action` vale para a tela do aparelho, então `pan-x` e `pan-y` ficam trocados. A classe `vira` em `#g` libera as duas direções. Lista nova que rola precisa entrar nessa regra (perto de `vira`).
+- **Inventário**: estilos em `cssI`. Cada espaço tem `data-k`; `acendeInv([espaços])` faz brilhar onde o escolhido entra, e só quando `travaEquipar` deixa.
+- **Lojas**: fundo das fichas em `--ficha` e cores de raridade em `--r0` a `--r7` (`RTX`), com um conjunto para o tema claro e outro para o escuro. Não use cor fixa de texto nessas telas.
+- **Habilidades não escrevem o próprio nome na tela.** Ficam só as palavras de impacto e os avisos (sem energia, nível, escudo). O teste `telas` cobra isso.
