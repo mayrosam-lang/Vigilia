@@ -326,7 +326,7 @@ const TESTES = {
     // save de Shinobi (classe aposentada) abre como Ninja, uma vez só, sem perder nada; o original fica guardado
     const velho = { cls: 'shinobi', id: 77, lvl: 34, xp: 77, gold: 4321, wave: 41, core: 900, base: 3, cab: 2, forj: 2, rar3: 1, rar4: 1, vila: 1, est7: 1, mat: { ferro: 9 }, def: { muro: 2 }, b: [{ t: 'muro', x: 4, z: 4, l: 1 }], eq: {}, up: {}, runes: {}, perks: [], rn: { fogo: 3 }, tal: { m0: 3, c0: 1, r0_0: 2, duplo: 1 }, asc: 1, ascCls: 'shinobi',
       gear: { arma: { id: 'shinobi_a03', name: 'Pergaminho de Chamas III', slot: 'arma', cls: 'shinobi', r: 2, req: 3, nv: 8, price: 1330, up: 4, col: 16734746, st: { mag: .385, fire: .9, critd: .078 }, el: 0, og: 'i|orc|7' }, amuleto: { id: 'u_fenix', uid: 'fenix', name: 'Fênix', slot: 'amuleto', cls: 'shinobi', r: 7, req: 8, nv: 20, up: 3, st: { mag: .3, int: .2 } } },
-      bag: [{ id: 'shinobi_elmo4', name: 'Capuz da Vila Secreta IV', slot: 'elmo', cls: 'shinobi', r: 3, req: 4, nv: 13, price: 1570, up: 2, col: 11824127, st: { hp: .252, mag: .088, int: .048, mreg: .48 } }, { name: 'Pergaminho Velho', slot: 'arma', r: 1, up: 1, cls: 'shinobi', st: { mag: .1, hp: .05 } }] };
+      bag: [{ id: 'shinobi_elmo4', name: 'Capuz da Vila Secreta IV', slot: 'elmo', cls: 'shinobi', r: 3, req: 4, nv: 13, price: 1570, up: 2, col: 11824127, st: { hp: .252, mag: .088, int: .048, mreg: .48 } }, { id: 'shinobi_L5luvas3', ln: 5, name: 'x', slot: 'luvas', cls: 'shinobi', r: 2, req: 3, nv: 8, price: 9, up: 3, st: { mag: .1 } }, { name: 'Pergaminho Velho', slot: 'arma', r: 1, up: 1, cls: 'shinobi', st: { mag: .1, hp: .05 } }] };
     const q = await pagina(`if (!sessionStorage.feito) { sessionStorage.feito = 1; const v = ${JSON.stringify(velho)}; localStorage.setItem('vigilia_saves', JSON.stringify([v, { ...v, id: 78, coop: 1, gold: 5 }, { cls: 'mago', id: 79, lvl: 3, xp: 0, gold: 9, wave: 2, b: [] }])); localStorage.setItem('vigilia_conv', JSON.stringify({ 'abcd:shinobi': { ...v, id: 80, gold: 11, sala: 'abcd' }, 'wxyz:shinobi': { ...v, id: 81, gold: 12, sala: 'wxyz' }, 'wxyz:ninja': { cls: 'ninja', lvl: 9, gold: 13, wave: 4, sala: 'wxyz' } })); }`);
     const le = () => q.evaluate(() => { const avisos = [], m = msg; msg = (t, ...r) => { if (/Shinobi/.test(t)) avisos.push(t); m(t, ...r); }; const ruins = [], diz = (ok, t) => ok || ruins.push(t);
       for (const t of ['Jogar individual', 'Modo Coop', 'Continuar']) { menu(); const b = [...document.querySelectorAll('#menu button')].find(b => b.textContent.includes(t)); if (b) b.click(); diz(!$('menu').innerText.includes('undefined'), t + ': menu quebrado'); }
@@ -334,7 +334,7 @@ const TESTES = {
       const a = S.gear.arma, e = S.bag.find(i => i.slot == 'elmo'), nin = ARSENAL.catalogo('ninja');
       diz(S.cls == 'ninja' && S.lvl == 34 && S.xp == 77 && S.gold == 4321 && S.wave == 41 && S.base == 3 && S.mat.ferro == 9 && S.def.muro == 2, 'progresso perdido: ' + [S.cls, S.lvl, S.xp, S.gold, S.wave, S.base, S.mat.ferro, S.def.muro]); diz(!Object.keys(S.tal).some(k => S.tal[k]) && S.asc == null, 'talentos não voltaram'); diz(JSON.stringify(S.rn) == JSON.stringify({ fogo: 3 }), 'runas mudaram: ' + JSON.stringify(S.rn));
       diz(a.id == 'ninja_a03' && a.up == 4 && a.r == 2 && a.og == 'i|orc|7' && a.cls == 'ninja' && a.name == nin.find(i => i.id == 'ninja_a03').name && a.st.fis && !a.st.mag, 'arma: ' + JSON.stringify(a)); diz(e.id == 'ninja_elmo4' && e.up == 2 && e.r == 3 && !e.st.mag, 'elmo: ' + JSON.stringify(e));
-      diz(S.gear.amuleto.uid == 'fenix' && S.gear.amuleto.up == 3 && S.gear.amuleto.st.fis == .3 && S.gear.amuleto.st.forca == .2, 'Único: ' + JSON.stringify(S.gear.amuleto)); diz(S.bag.some(i => i.up == 1 && i.st.fis > 0 && !i.st.mag && i.st.hp == .05), 'item antigo perdido: ' + JSON.stringify(S.bag)); diz(S.bag.length == 2, 'mochila mudou de tamanho');
+      diz(S.gear.amuleto.uid == 'fenix' && S.gear.amuleto.up == 3 && S.gear.amuleto.st.fis == .3 && S.gear.amuleto.st.forca == .2, 'Único: ' + JSON.stringify(S.gear.amuleto)); diz(S.bag.some(i => i.up == 1 && i.st.fis > 0 && !i.st.mag && i.st.hp == .05), 'item antigo perdido: ' + JSON.stringify(S.bag)); diz(S.bag.length == 3, 'mochila mudou de tamanho'); { const l = S.bag.find(i => i.slot == 'luvas'), c = nin.find(i => i.id == 'ninja_L2luvas3'); diz(l.id == c.id && l.ln == 2 && l.up == 3 && l.name == c.name && JSON.stringify(l.st) == JSON.stringify(c.st), 'modelo por linha: ' + JSON.stringify(l)); };
       diz(saves.length == 3 && saves.every(s => CLASSES[s.cls]) && saves.find(s => s.id == 78).coop, 'lista de saves'); const o = lidos(); diz(o['abcd:ninja'].gold == 11 && o['wxyz:ninja'].gold == 13 && o['wxyz:ninja2'].gold == 12, 'personagens de convidado: ' + Object.keys(o));
       const g = JSON.parse(localStorage.vigilia_shinobi); diz(g.s77.cls == 'shinobi' && g.s77.tal.m0 == 3 && g.s77.gear.arma.id == 'shinobi_a03' && g['cwxyz:shinobi'].gold == 12, 'o original não foi guardado'); menu(); msg = m; return { ruins, avisos, save: JSON.stringify(saves.find(s => s.id == 77).gear) }; });
     const v1 = await le(); confere(!v1.ruins.length, 'Shinobi: ' + v1.ruins.join('; ')); await q.evaluate(() => load(JSON.parse(JSON.stringify(saves.find(s => s.id == 77))))); await q.waitForTimeout(900);
@@ -434,13 +434,13 @@ const TESTES = {
     await g.evaluate(() => { oficina(); const b = [...inv.querySelectorAll('button')].find(b => /Evoluir para Raro/.test(b.textContent)); window.toca = () => b.click(); }); await h.evaluate(() => { S.cri = 5000; evolui('muro', 2); }); await g.evaluate(() => toca());
     await h.evaluate(() => new Promise(ok => setTimeout(ok, 900))); const f = await h.evaluate(() => [S.def.muro, S.cri].join()); confere(f == '3,' + (5000 - 345), 'dois pedidos ao mesmo tempo cobraram duas vezes: ' + f);
   },
-  // Catálogo: 244 itens por classe, completos, coerentes com o tipo de dano, e raridade menor nunca passa à frente da maior
+  // Catálogo: 734 itens por classe (244 originais e 490 das cinco linhas de modelos), completos, coerentes com o tipo de dano, e raridade menor nunca passa à frente da maior
   async catalogo({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       const ruins = [], ids = new Set();
       for (const cls in CLASSES) {
         load(fresh(cls)); const l = ARSENAL.catalogo(cls), alheio = ARSENAL.tipo(cls) == 'mag' ? ['fis', 'forca'] : ['mag', 'int'];
-        if (l.length != 244 || SHOP.length != 244) ruins.push(`${cls}: ${l.length} itens`);
+        if (l.length != 734 || SHOP.length != 734) ruins.push(`${cls}: ${l.length} itens`);
         for (const it of l) {
           if (ids.has(it.id)) ruins.push('id repetido: ' + it.id); ids.add(it.id);
           for (const c of ['id', 'name', 'slot', 'cls', 'nv', 'price']) if (!it[c]) ruins.push(`${it.id}: sem ${c}`);
@@ -462,6 +462,52 @@ const TESTES = {
       return ruins;
     });
     confere(!r.length, r.length + ' problema(s): ' + r.slice(0, 12).join('; '));
+  },
+
+  // Modelos por classe: no mínimo 6 por espaço e raridade, com nome, foco, forma e ícone próprios, sem mudar o que já existia
+  async modelos({ pagina }) {
+    const p = await pagina(), r = await p.evaluate(async () => {
+      render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t), nomes = new Map(), velhos = [], unicos = [], marcas = new Set();
+      const H = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+      // só a forma: peça e lugar dela no corpo, sem cor nem material
+      const forma = () => { const m = heroiSolto(), l = []; m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) l.push(o.geometry.uuid.slice(0, 8) + o.matrixWorld.elements.map(v => v.toFixed(2)).join()); }); return l.sort().join('|'); };
+      const soma = (a, k) => a[k] = (a[k] || 0) + 1;
+      for (const cls in CLASSES) {
+        load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls); velhos.push(cat.filter(i => !i.ln)); unicos.push(Object.keys(SINGULAR).map(criaUnico)); const nos = {}; for (const i of cat) (nos[i.slot + i.r] = nos[i.slot + i.r] || []).push(i);
+        for (const l of LINHAS.DE[cls]) { diz(!marcas.has(l.n), 'linha repetida: ' + l.n); marcas.add(l.n); } diz(new Set(LINHAS.DE[cls].map(l => l.f)).size == 5, cls + ': focos repetidos');
+        for (const s in SL) for (let r = 0; r < 7; r++) {
+          const l = nos[s + r], novos = l.filter(i => i.ln), base = l.filter(i => !i.ln).sort((a, b) => (a.el != null) - (b.el != null)), onde = `${cls} ${s} ${r}`; diz(novos.length + 1 >= 6 && new Set(novos.map(i => i.ln)).size == 5, onde + ': menos de 6 modelos');
+          for (const i of novos) { diz(!nomes.has(i.name), `nome repetido: ${i.name}`); nomes.set(i.name, i.id); diz(i.price == base[0].price && i.nv == base[0].nv && i.req == base[0].req, i.id + ': preço ou nível diferente do original'); }
+          // focos de verdade: atributos diferentes entre os modelos, e nenhum igual ou melhor que outro em tudo
+          const um = [base[0], ...novos], junta = i => ({ ...i.st, ...(i.el != null ? { elemento: 1 } : {}) }); for (const a of um) for (const b of um) if (a !== b) { const x = junta(a), y = junta(b); if (Object.keys(y).every(k => (x[k] || 0) >= y[k] - 1e-9)) ruins.push(`${a.id} é melhor que ${b.id} em tudo`); }
+          const pod = novos.map(poderItem), teto = Math.max(...base.map(poderItem)); diz(Math.max(...pod) <= teto * 1.05, onde + ': passa do orçamento da raridade');
+        }
+        // forma no corpo e ícone: um modelo por linha, em todos os espaços
+        for (const s in SL) { const r = cls.length % 7, f = new Map(), ic = new Map(), l = nos[s + r].filter((i, n, t) => i.ln || n == t.findIndex(x => !x.ln)); S.gear = {}; const nu = forma(); for (const i of l) { S.gear = { [s]: ARSENAL.copia(i) }; const v = forma(), x = icon(i); diz(v != nu, i.id + ': não aparece no corpo'); diz(!f.has(v), `${i.id}: mesma forma de ${f.get(v)}`); f.set(v, i.id); diz(/^data:image/.test(x) && !ic.has(x), `${i.id}: ícone igual ao de ${ic.get(x)}`); ic.set(x, i.id); } }
+        if (ruins.length > 40) return ruins;
+      }
+      diz(H(JSON.stringify(velhos)) == 'px0l1o', 'um item original mudou de ID, nome ou número'); diz(H(JSON.stringify([unicos, SINGULAR])) == 'ovdlzh', 'um Único mudou');
+      // orçamento do conjunto completo: o melhor caso de dano, vida e defesa fica a no máximo 5% do que já era possível
+      for (const cls of ['guerreiro', 'mago', 'assassino', 'paladino', 'monge']) for (const r of [1, 4, 6]) { load(fresh(cls)); S.lvl = 40; S.gear = {}; const cat = ARSENAL.catalogo(cls).filter(i => i.r == r), vaos = [...Object.keys(SL), 'anel2', 'brinco2'], B_ = k => B(k);
+        for (const [nome, f] of [['dano', power], ['vida', maxHp], ['defesa', () => B_('def')]]) { const melhor = novo => { S.gear = {}; for (let v = 0; v < 2; v++) for (const s of vaos) { let m = -1, q; for (const i of cat) if (i.slot == s.replace('2', '') && (novo || !i.ln)) { S.gear[s] = i; const x = f(); if (x > m) { m = x; q = i; } } S.gear[s] = q; } return f(); }, a = melhor(0), b = melhor(1); diz(b <= a * 1.055 + 1e-9, `${cls} raridade ${r}: ${nome} foi de ${a} para ${b}`); } }
+      // comprar, fabricar, aprimorar, vestir, salvar e abrir de novo
+      load(fresh('guerreiro')); Object.assign(S, { lvl: 40, gold: 1e7, base: 7, cab: 7, forj: 7 }); for (const m in MATER) S.mat[m] = 9999; const c = compraItem('guerreiro_L3elmo5'), a = fabrica('guerreiro_L4arma6'); diz(c && c.ln == 3 && a && a.ln == 4, 'não comprou ou não fabricou'); diz(!compraItem('guerreiro_L1arma1') && !fabrica('guerreiro_L1elmo1'), 'loja errada vendeu');
+      equip(c); equip(a); diz(S.gear.elmo === c && S.gear.arma === a, 'não vestiu'); diz(aprimora('arma') && a.up == 1, 'não aprimorou'); const t = fichaItem(a); diz(t.includes('Linha Aríete') && !/undefined|NaN/.test(t), 'ficha sem a linha'); store(); const antes = JSON.stringify([S.gear, S.bag]); load(JSON.parse(JSON.stringify(saves[saves.length - 1]))); diz(JSON.stringify([S.gear, S.bag]) == antes && S.gear.arma.ln == 4, 'salvar e abrir mudou o item');
+      // o saque traz modelos novos e originais, sempre da classe
+      let nv = 0, vl = 0; for (let i = 0; i < 400; i++) { const it = makeItem(i % 7); it.ln ? nv++ : vl++; if (it.cls != 'guerreiro' || it.r != i % 7) { ruins.push('saque errado: ' + it.id); break; } } diz(nv > 200 && vl > 60, `saque desequilibrado: ${nv} novos e ${vl} originais`);
+      // lojas: um botão por linha filtra a vitrine, e a lista nunca passa de uma linha por vez
+      playing = true; $('menu').hidden = true; S.bag = []; shop({ n: 'Loja' }); let b = [...inv.querySelectorAll('.lin button')]; diz(b.length == 6 && inv.querySelectorAll('.cz').length == 42, 'vitrine: ' + b.length + ' botões'); b[3].click(); b = [...inv.querySelectorAll('.lin button')]; diz(b[3].classList.contains('on') && inv.querySelectorAll('.cz').length == 42 && [...inv.querySelectorAll('.cz img')].every(i => i.alt.includes('da Sentinela')), 'o filtro não mostrou a linha'); inv.querySelector('.vai').click(); diz(S.bag.length == 1 && S.bag[0].ln == 3, 'comprar pela tela');
+      shop({ n: 'Forja' }); const z = inv.querySelectorAll('.cz'); diz(z.length == 56 + 35, 'ferreiro: ' + z.length); z[90].click(); inv.querySelector('.vai').click(); diz(S.bag.length == 2 && S.bag[1].id == 'guerreiro_L5arma7', 'fabricar pela tela'); inv.hidden = true;
+      // conjunto completo: poucas malhas e pacote pequeno
+      for (const cls of ['guerreiro', 'mago', 'berserker', 'fuzileiro']) for (let l = 1; l < 6; l++) { load(fresh(cls)); S.lvl = 40; for (const s of [...Object.keys(SL), 'anel2', 'brinco2']) S.gear[s] = ARSENAL.copia(SHOP.find(i => i.ln == l && i.r == 6 && i.slot == s.replace('2', ''))); changed(); let n = 0; hero.traverse(o => { if (o.isMesh && o.visible && o.material.visible !== false) n++; }); diz(n < 18, `${cls} ${l}: ${n} malhas`); diz(coVisual().length < 1000, 'pacote grande: ' + coVisual().length); }
+      return ruins; });
+    confere(!r.length, `${r.length}: ` + r.slice(0, 10).join('; '));
+    // coop: cada um vê no amigo o mesmo modelo que o dono veste
+    const h = await pagina(), g = await pagina(); for (const q of [h, g]) { await q.route('https://0.peerjs.com/**', x => x.fulfill({ body: 'x' })); await q.evaluate(peerLocal); await q.evaluate(() => {
+      render3d = () => {}; window.vesteL = n => { for (const s of [...Object.keys(SL), 'anel2', 'brinco2']) S.gear[s] = ARSENAL.copia(SHOP.find(i => i.ln == n && i.r == 4 && i.slot == s.replace('2', ''))); S.lvl = 20; changed(); };
+      window.corpo = m => { const l = []; m.traverse(o => { if (!o.isMesh || !o.visible || o.material.visible === false) return; const a = o.geometry.attributes.position; let t = 0; for (let i = 0; i < a.array.length; i++) t += Math.abs(a.array[i]); l.push(a.count + ':' + t.toFixed(0)); }); return l.sort().join(); }; }); }
+    await h.evaluate(() => { coStart('h', 'mode', coData('guerreiro')); }); await h.waitForFunction(() => playing && S && S.coop, null, { timeout: 15000 }); await h.evaluate(() => vesteL(2)); await g.evaluate(() => coStart('g', 'mode', coData('mago'))); await g.waitForFunction(() => coAceito && structs.length > 0, null, { timeout: 15000 }).catch(() => { throw new Error('o convidado não entrou'); }); await g.evaluate(() => vesteL(4));
+    for (const [dono, ve, quem] of [[h, g, 'do host'], [g, h, 'do convidado']]) { const c = await dono.evaluate(() => corpo(hero)); await ve.waitForFunction(c => Object.values(coFig)[0] && corpo(Object.values(coFig)[0].m) == c, c, { timeout: 10000 }).catch(async () => { throw new Error(`o modelo ${quem} ficou diferente na tela do amigo: ${c} contra ${await ve.evaluate(() => Object.values(coFig).map(f => corpo(f.m)).join())}`); }); }
   },
   // Tabela central de drop: chances pedidas, limite da Base, todo item vem do catálogo e Único nunca sai dela
   async drop({ pagina }) {
@@ -554,7 +600,7 @@ const TESTES = {
   async ferreiro({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       const ruins = [], diz = (ok, t) => ok || ruins.push(t), rico = () => { S.gold = 1e6; for (const m in MATER) S.mat[m] = 999; S.base = S.cab = S.forj = 7; S.bag = []; S.lvl = 50; }, foto = () => JSON.stringify([S.gold, S.mat, S.bag.length, S.gear]);
-      for (const cls in CLASSES) { load(fresh(cls)); const l = SHOP.filter(i => i.slot == 'arma' || i.slot == 'secundaria'); diz(l.length == 112, cls + ': receitas'); let ant = 0; for (const it of l) { const rc = receita(it), v = valorM(Object.entries(rc)) + maoDeObra(it); if (!Object.entries(rc).every(([m, q]) => MATER[m] && q > 0 && Number.isInteger(q) && MATER[m][1] <= it.r)) ruins.push(it.id + ': receita pede o que a loja do mesmo nível não vende'); if (it.r && !rc[FRAG[it.el]]) ruins.push(it.id + ': sem o fragmento do elemento'); if (it.slot == 'arma' && it.el == 0) { if (v <= ant) ruins.push(it.id + ': mais barata que a anterior'); ant = v; } } }
+      for (const cls in CLASSES) { load(fresh(cls)); const l = SHOP.filter(i => i.slot == 'arma' || i.slot == 'secundaria'); diz(l.length == 182, cls + ': receitas'); let ant = 0; for (const it of l) { const rc = receita(it), v = valorM(Object.entries(rc)) + maoDeObra(it); if (!Object.entries(rc).every(([m, q]) => MATER[m] && q > 0 && Number.isInteger(q) && MATER[m][1] <= it.r)) ruins.push(it.id + ': receita pede o que a loja do mesmo nível não vende'); if (it.r && !rc[FRAG[it.el ?? it.fr]]) ruins.push(it.id + ': sem o fragmento do elemento'); if (it.slot == 'arma' && it.el == 0) { if (v <= ant) ruins.push(it.id + ': mais barata que a anterior'); ant = v; } } }
       load(fresh('arqueiro')); const it = SHOP.find(i => i.slot == 'arma' && i.r == 3), rc = receita(it);
       rico(); let n = fabrica(it.id); diz(n && n.id == it.id && n.og == 'f' && S.gold == 1e6 - maoDeObra(it) && Object.entries(rc).every(([m, q]) => S.mat[m] == 999 - q) && Object.keys(MATER).every(m => rc[m] || S.mat[m] == 999), 'fabricar não cobrou o certo');
       const nega = (nome, f) => { rico(); f(); const a = foto(); diz(!fabrica(it.id) && a == foto(), 'fabricou ' + nome); };
@@ -643,7 +689,7 @@ const TESTES = {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t);
       const cara = () => { const m = heroiSolto(), l = []; m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) l.push(o.geometry.uuid.slice(0, 6) + o.matrixWorld.elements.map(v => v.toFixed(2)).join() + (o.material.color ? o.material.color.getHex() : '')); }); return l.sort().join('|'); };
-      for (const cls of ['guerreiro', 'mago', 'assassino', 'berserker', 'fuzileiro', 'monge']) { load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls), nu = cara(), vistos = new Map();
+      for (const cls of ['guerreiro', 'mago', 'assassino', 'berserker', 'fuzileiro', 'monge']) { load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls).filter(i => !i.ln), nu = cara(), vistos = new Map(); // as linhas de modelos têm teste próprio
         for (const it of cat) { S.gear = { [it.slot]: ARSENAL.copia(it) }; const c = cara(); if (c == nu) ruins.push(`${cls}: ${it.name} não aparece`); else if (c != nu && vistos.has(c)) ruins.push(`${cls}: ${it.name} igual a ${vistos.get(c)}`); vistos.set(c, it.name); }
         for (const u in SINGULAR) { const it = criaUnico(u); S.gear = { [it.slot]: it }; const c = cara(); if (vistos.has(c) || c == nu) ruins.push(`${cls}: ${it.name} sem aparência própria`); vistos.set(c, it.name); } }
       // trocar muitas vezes dá o mesmo corpo que vestir direto
@@ -935,7 +981,7 @@ const TESTES = {
         let malhas = 0; g.traverse(o => { if (o.isMesh && o.visible) malhas++; }); pior('malhas', malhas, c);
         const cd = Math.max(8, Math.round(CLASSES[c].cd * 60)), bate = f => { if (f % cd == 0) { golpeBasico(++n, [], null, CLASSES[c]); u.swing = .22; } };
         segue(c, g, faz => { faz('parado', 20, 0); faz('anda', 70, 2.4); faz('corre', 80, 6); faz('para', 40, 0); faz('vira', 30, 0, f => { if (!f) g.rotation.y += 2.6; }); faz('vira', 30, 6, f => { if (!f) g.rotation.y -= 2; }); faz('golpe', cd * 6 + 20, 0, bate); faz('golpe', cd * 6 + 20, 6, bate);
-          for (const t of ['desce', 'corteE', 'corteD', 'sobe', 'estoca', 'estocaE', 'duplo', 'gira', 'arco', 'tiro', 'conjura', 'ergue', 'planta', 'comanda', 'arremessa', 'chuta', 'grita', 'medita', 'guarda', 'corre']) faz('habilidade', 26, 0, f => { if (!f) u.pose = { tipo: t, dur: .5, v: 1, t: 0 }; }); faz('para', 40, 0); }); }
+          for (const t of ['desce', 'corteE', 'corteD', 'sobe', 'estoca', 'estocaE', 'duplo', 'gira', 'arco', 'tiro', 'conjura', 'ergue', 'planta', 'comanda', 'arremessa', 'chuta', 'grita', 'medita', 'guarda', 'corre', 'palmas', 'surfa', 'rajada']) faz('habilidade', 26, 0, f => { if (!f) u.pose = { tipo: t, dur: .5, v: 1, t: 0 }; }); faz('para', 40, 0); }); }
       // inimigos e chefes: andam, batem e morrem sem conta inválida
       load(fresh('guerreiro')); playing = true; S.wave = 3; for (const k in ENEMY) { queue = [k + '@2']; spawn(); update(.001); update(.001); const e = enemies.pop(); if (!e) continue; for (const o of enemies) scene.remove(o.m); enemies = []; const g = e.m, u = g.userData; if (!u.cor || !u.limbs || !u.limbs.length) { scene.remove(g); continue; }
         g.rotation.set(0, 0, 0); segue(k, g, faz => { faz('inimigo anda', 50, (e.t.s || e.t.v || 2) * .9); faz('inimigo golpe', 40, 0, f => { if (!f) u.swing = .25; }); }); const q = { m: g, t: 1.6 }; for (let f = 0; f < 60; f++) { q.t -= dt; caiMorto(q, dt); } if (!finito(g) || !Number.isFinite(g.position.y)) ruins.push(k + ': queda inválida'); scene.remove(g); }
