@@ -4737,10 +4737,13 @@ const NOMES={geral:['Volume geral','Tudo o que o jogo toca'],musica:['Música','
 window.configSom=function(){frame('Configurações');abasG(2);const l=el('div',inv,'<b>Som</b><br><small>Vale só para você, neste aparelho.</small>','scroll');
  const li=el('div',l,'<div>Som do jogo</div>','glin'),g=el('div',li,'','gseg');for(const[v,t]of[[true,'Desligado'],[false,'Ligado']])btn(g,t,()=>{mute=v;unlock();configSom()},mute===v);
  for(const k in NOMES){const d=el('div',l,`<div>${NOMES[k][0]}<small>${NOMES[k][1]}</small></div>`,'glin gvol'),r=document.createElement('input'),n=el('b',d,Math.round(V[k]*100)+'%');r.type='range';r.min=0;r.max=100;r.step=5;r.value=Math.round(V[k]*100);r.setAttribute('aria-label',NOMES[k][0]);d.insertBefore(r,n);
-  r.oninput=()=>{V[k]=r.value/100;n.textContent=r.value+'%';if(can)suave(can[k].gain,k=='geral'&&mute?0:V[k])};r.onchange=()=>{guardaV();if(k=='efeitos')toca(GER,'metal');else if(k=='interface'||k=='geral')som('ui_toque')}}
+  r.oninput=()=>{V[k]=r.value/100;n.textContent=r.value+'%';if(can)suave(can[k].gain,k=='geral'&&mute?0:V[k])};// com o celular em pé o jogo é girado e a barra nativa não acompanha o dedo: quem calcula a posição é o jogo
+  const poe=e=>{const q=r.getBoundingClientRect(),v=R?(e.clientY-q.top-10)/(q.height-20):(e.clientX-q.left-10)/(q.width-20);r.value=Math.round(Math.max(0,Math.min(1,v))*20)*5;r.oninput()};
+  r.onpointerdown=e=>{e.preventDefault();r.focus();r.setPointerCapture(e.pointerId);poe(e)};r.onpointermove=e=>{if(r.hasPointerCapture(e.pointerId))poe(e)};r.onpointerup=()=>r.onchange();
+  r.onchange=()=>{guardaV();if(k=='efeitos')toca(GER,'metal');else if(k=='interface'||k=='geral')som('ui_toque')}}
  const e=el('div',l,'<div>Som em 3D para fones<small>Ajuda a perceber de onde vem cada inimigo. Pesa um pouco mais</small></div>','glin'),h=el('div',e,'','gseg');for(const[v,t]of[[0,'Não'],[1,'Sim']])btn(h,t,()=>{V.esp=v;guardaV();configSom()},V.esp===v);
  btn(el('div',inv,'','gpe'),'Restaurar padrão',()=>{Object.assign(V,PADRAO);guardaV();if(can)for(const k in NOMES)suave(can[k].gain,V[k]);configSom()})};
-const est=document.createElement('style');est.textContent='#inv .gvol input{flex:1 1 130px;min-width:110px;max-width:260px;height:32px;accent-color:#c9a030;touch-action:pan-y}#inv .gvol b{min-width:44px;text-align:right}';document.head.append(est);
+const est=document.createElement('style');est.textContent='#inv .gvol input{flex:1 1 130px;min-width:110px;max-width:260px;height:32px;accent-color:#c9a030;touch-action:none}#inv .gvol b{min-width:44px;text-align:right}';document.head.append(est);
 window.SOM={snd:som,toca,ataque,acerto,inicia,corpo,estouro,aviso,chao,V,log:LOG,vozes,cache:G,falhas,pega,situacao,liga,get musica(){return mus&&mus.nome},get ambiente(){return amb&&amb.nome},get pronto(){return!!pode()},get manifesto(){return M},get ajuste(){return ajuste}};
 })();
 </script>

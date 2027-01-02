@@ -947,6 +947,17 @@ const TESTES = {
     confere(/Som/.test(s.abas) && s.barras == 5 && s.salvo == .2 && s.mudo && !s.ruins.length && !s.falhas.length, 'aba Som: ' + JSON.stringify(s));
   },
 
+  // Barras de volume obedecem ao dedo com o celular em pé (jogo girado) e deitado
+  async volumes({ pagina }) {
+    for (const [w, h] of [[393, 672], [844, 390]]) {
+      const p = await pagina(null, { hasTouch: true, isMobile: true, viewport: { width: w, height: h } }), c = await p.context().newCDPSession(p);
+      await p.evaluate(() => { load(fresh('mago')); configSom(); }); await p.waitForTimeout(400); const pe = h > w, r = await p.locator('#inv input[type=range]').first().boundingBox();
+      const em = k => [pe ? r.x + r.width / 2 : r.x + 10 + (r.width - 20) * k, pe ? r.y + 10 + (r.height - 20) * k : r.y + r.height / 2].map(Math.round), t = (type, k) => c.send('Input.dispatchTouchEvent', { type, touchPoints: k == null ? [] : [{ x: em(k)[0], y: em(k)[1] }] });
+      await t('touchStart', .9); for (const k of [.7, .5, .3, .2]) await t('touchMove', k); await t('touchEnd'); await p.waitForTimeout(200);
+      const v = await p.evaluate(() => [SOM.V.geral, JSON.parse(localStorage.vigilia_som).geral]); confere(Math.abs(v[0] - .2) < .06 && v[1] == v[0], `${w}x${h}: o dedo em 20% deixou o volume em ${v}`);
+    }
+  },
+
   // Coop: cada um ouve o amigo, com posição, e o convidado ouve chefes e ataques que só o host decide
   async somcoop({ pagina }) {
     const h = await pagina(), g = await pagina(); for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; unlock(); SOM.liga(); }); }
