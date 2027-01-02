@@ -823,7 +823,7 @@ art('bHeavy','Golpe forte','#ff7a2a','<path d="M32 4l6 15 15-8-6 16 13 6-15 6 6 
 // ===== atualização: balanceamento, talentos por classe, efeitos e seleção =====
 {
 // vida, dano, recarga, alcance
-const BAL={guerreiro:[230,23,.55,2.8],arqueiro:[140,17,.45,12],mago:[130,30,.8,10.5],assassino:[160,18,.38,3],swordmaster:[180,18,.4,3.1],necromante:[140,27,.7,11],fuzileiro:[140,8,.22,12],berserker:[200,20,.45,2.9],ceifador:[185,26,.6,3.4],ninja:[150,12,.26,2.6],ladino:[145,15,.4,11],engenheiro:[170,17,.45,11],paladino:[240,22,.6,2.8],druida:[170,24,.65,10],invocador:[145,25,.7,11],cavaleiro_sombrio:[225,24,.6,3],monge:[170,13,.32,6.5],elementalista:[125,27,.8,11],cavaleiro_arcano:[200,22,.55,3]};
+const BAL={guerreiro:[230,23,.55,2.8],arqueiro:[140,17,.45,12],mago:[130,30,.8,10.5],assassino:[160,18,.38,3],swordmaster:[180,18,.4,3.1],necromante:[140,27,.7,11],fuzileiro:[140,8,.22,12],berserker:[200,20,.45,2.9],ceifador:[185,26,.6,3.4],ninja:[150,12,.26,2.6],ladino:[145,15,.4,11],engenheiro:[170,17,.45,11],paladino:[240,22,.6,2.8],druida:[170,24,.65,10],invocador:[145,25,.7,11],cavaleiro_sombrio:[225,24,.6,3],monge:[175,14,.32,6.5],elementalista:[125,27,.8,11],cavaleiro_arcano:[200,22,.55,3]};
 for(const[k,[h,d,c,r]]of Object.entries(BAL))Object.assign(CLASSES[k],{hp:h,dmg:d,cd:c,range:r});
 Object.assign(SN,{area:'área das habilidades',mana:'energia máxima',mreg:'energia por segundo',inv:'força dos aliados',alc:'alcance'});
 // talentos de classe: nome,ícone,bônus por nível (o 4º é o ápice, nível único)
@@ -928,7 +928,7 @@ const l9=load;load=function(d){V3.forEach(v=>{scene.remove(v.o);solta(v.o)});V3.
 const PIC={};let pr=null,pedir;
 function portrait(k){if(PIC[k])return PIC[k];const oS=S,oh=hero,od=dead;try{if(!pr){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(220,260);const sc=new THREE.Scene(),ca=new THREE.PerspectiveCamera(34,220/260,.1,50);ca.position.set(0,1.7,5.3);ca.lookAt(0,1.3,0);sc.add(new THREE.HemisphereLight(0xfff2d6,0x555577,1.15));pr={r,sc,ca}}
  S={cls:k,lvl:1,tal:{},eq:{},gear:{},inv:[],up:{},runes:{}};hero=null;dead=0;buildHero();const g=hero;g.rotation.y=.45;pr.sc.add(g);pr.r.render(pr.sc,pr.ca);PIC[k]=compose(k,pr.r.domElement);pr.sc.remove(g)}catch(err){console.error(err);PIC[k]=''}finally{S=oS;hero=oh;dead=od}return PIC[k]}
-// semRetrato: as telas antigas do menu montam os 20 cartões e logo são trocadas; sem isto, abrir o jogo desenharia todos à toa
+// semRetrato: as telas antigas do menu montam os 19 cartões e logo são trocadas; sem isto, abrir o jogo desenharia todos à toa
 var semRetrato=true;
 var img=k=>{if(!PIC[k]&&!semRetrato)pedir(k);return`<img decoding="async" data-pic="${k}" ${PIC[k]?`src="${PIC[k]}"`:''} alt="${CLASSES[k].n}">`};
 function detail(k){const m=$('menu'),c=CLASSES[k],[f,a,ar,p,w,h]=LORE[k].split('|');
@@ -1299,7 +1299,7 @@ const DV={slash:[5,3.5],quake:[5,4],rain:[6,4],meteor:[5,5],shots:[14,3.5],storm
 for(const[k,l]of Object.entries(NOVAS))l.split(';').forEach((t,i)=>{const[n,ic,v]=t.split(',');SK[k].push(mkS(n,ic,i?16:11,i?8:3,v,...DV[v]))});
 SK.mago[8][4].roll=1;
 // Monge: o Dragão celeste leva o herói (sem mirar no chão) e o Vendaval de punhos é contínuo e gasta fôlego, a barra verde. Nele, k é a força total com a barra cheia
-Object.assign(SK.monge[7][4],{v:'slash',r:5.5,k:7,aim:false,dash:7});SK.monge[9][2]=2;Object.assign(SK.monge[9][4],{r:5.5,k:10,folego:1});
+Object.assign(SK.monge[7][4],{v:'slash',r:5.5,k:7,aim:false,dash:7});SK.monge[9][2]=2;Object.assign(SK.monge[9][4],{r:5.5,k:20,folego:1});
 for(const[i,id]of[[8,'bHeavy'],[9,'bBlock']]){const b=document.createElement('button');b.id='s'+i;b.className='sk';$('acts').append(b);$(id).hidden=true;let h=0,read=false;const end=()=>{clearTimeout(h);tip.hidden=true};
  b.onpointerdown=()=>{read=false;h=setTimeout(()=>{read=true;tip.innerHTML=explain(i);tip.hidden=false},350)};b.onpointerup=()=>{end();if(!read)skill(i)};b.onpointercancel=b.onpointerleave=end;b.oncontextmenu=e=>e.preventDefault()}
 heavy=function(){};addEventListener('keydown',e=>{if(e.key=='9')skill(8);if(e.key=='0')skill(9)});
@@ -3985,7 +3985,7 @@ function socoChi(g,n,alvo,ate,real,R){const k=1+(n-1)%5,tom=g.userData.rnCor||CO
  const a=alvo?rumo2(P,alvo.m.position):ate?rumo2(P,ate):g.rotation.y,lado=k%2?-.3:.3,de=V(P2(P,a,.75),1.35*g.scale.y);de.x+=Math.cos(a)*lado;de.z-=Math.sin(a)*lado;
  if(!fim){const o=punhoChi(cor,1.25),chao=V(P2(P,a,R*.9),1.15),meta=()=>alvo?peito(alvo):ate?V(ate,1.1):chao,d=de.distanceTo(meta());C.brilho(de,1.1,de.y,.1);
   voo(C,o,de,meta,Math.max(.09,d/28),null,()=>{guardaPunho(o);if(!alvo&&!ate)return;const p=alvo?alvo.m.position:ate;pop(p,'burst','',tom,1.5,.16,1.25);ring(p,.8,cor);if(!real||!alvo)return;
-   strike(alvo,1,'',tom);atordoaChi(alvo);near(alvo.m.position,1.5).filter(e=>e!==alvo).slice(0,2).forEach(e=>strike(e,.5,'',tom))});return}
+   strike(alvo,1,'',tom);atordoaChi(alvo);near(alvo.m.position,1.8).filter(e=>e!==alvo).slice(0,2).forEach(e=>strike(e,.6,'',tom))});return}
  const s=new Set(),larg=1.7,d=R+1,q=P.clone();acao(.07,null,()=>{const b=acao(.3,(v,dt,x)=>{const p=P2(q,a,.6+d*v);m.position.set(p.x,1,p.z);w.position.set(p.x,1.05,p.z);m.material.opacity=.95*(1-v*.5);w.material.opacity=.8*(1-v*.6);l.forEach((o,j)=>{const z=j?-.42:.42;o.position.set(p.x+Math.cos(a)*z,1.15,p.z-Math.sin(a)*z)});if((x.r=(x.r||0)-dt)<=0){x.r=.05;C.brilho(p,2,1,.2)}
    if(real)for(const e of near(new THREE.Vector3(p.x,0,p.z),larg))if(!s.has(e)&&s.size<5){s.add(e);strike(e,2,'FORTE!',tom);atordoaChi(e)}},()=>{l.forEach(guardaPunho);const p=P2(q,a,.6+d);ring(p,1.6,cor);FXB.burst('luz',p,.9,7);if(real&&s.size)runaGolpe([...s].slice(0,4))}),
   m=peca(b,geoArco(2.2),cor,.95,true,q),w=peca(b,geoArco(2),0xffffff,.8,true,q),l=[0,1].map(()=>{const o=punhoChi(cor,1.9);o.rotation.y=a;return corpo(b,o,q)});m.scale.set(larg*1.25,1,larg*1.25);w.scale.set(larg,1,larg);m.rotation.y=w.rotation.y=a},!!real);

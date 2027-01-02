@@ -4,7 +4,7 @@ Entre parênteses, a forma de execução usada por cada habilidade (`FORMAS` no 
 
 ## 1 e 2. Classes analisadas e habilidades reformuladas
 
-As 20 classes, 200 habilidades. Força, área, recarga e nível continuam os de antes: mudou o jeito de executar.
+As 20 classes, 200 habilidades (depois o Shinobi saiu do jogo e o Monge foi refeito: hoje são 19 e 190). Força, área, recarga e nível continuam os de antes: mudou o jeito de executar.
 
 | Classe | Habilidades |
 |---|---|
@@ -24,10 +24,10 @@ As 20 classes, 200 habilidades. Força, área, recarga e nível continuam os de 
 | Druida | Espinhos (espinhos), Lobos (invoca), Seiva (curatempo), Forma de urso (reforco), Raízes (prisao), Fúria da natureza (chuva), Raio da floresta (cadeia), Lobos ancestrais (invoca), Onda de vento (onda), Cipó chicote (corte) |
 | Invocador | Servo (invoca), Enxame (invoca), Elo vital (elo), Portal (vortice), Golem (invoca), Titã (invoca), Chuva de fogo (meteoros), Lobos espirituais (invoca), Raio dos planos (pilar), Prisão astral (prisao) |
 | Cavaleiro das Sombras | Lâmina negra (racha), Pacto (reforco), Avanço sombrio (investida), Aura maligna (campo), Drenar (drenar), Eclipse (implode), Lanças negras (pilar), Explosão sombria (nova), Corte do abismo (onda), Meteoro negro (meteoro) |
-| Monge | Punho (racha), Chute voador (investida), Palma sísmica (aneis), Meditação (curatempo), Espírito (reforco), Cem punhos (milcortes), Onda de luz (onda), Dragão celeste (dragao), Rajada de punhos (salva), Chute giratório (giro) |
+| Monge | Punho (racha), Chute voador (investida), Palma sísmica (aneis), Meditação (curatempo), Espírito (reforco), Cem punhos (milcortes), Onda de luz (onda), Dragão celeste (montadragao), Rajada de punhos (salva), Vendaval de punhos (vendaval, no lugar do Chute giratório) |
 | Elementalista | Fogo (bola), Gelo (nova), Raio (cadeia), Terra (fenda), Vento (tornado), Cataclismo (meteoros), Gêiser de gelo (pilar), Fogo vivo (invoca), Chuva ácida (chuva), Espinhos de pedra (espinhos) |
 | Cavaleiro Arcano | Lâmina rúnica (corte), Lança arcana (perfura), Salto astral (salto), Égide (escudo), Encantar (reforco), Espadas celestes (laminas), Nova arcana (nova), Raio rúnico (feixe), Corte estelar (onda), Cometa arcano (meteoro) |
-| Shinobi | Clone das sombras (nada), Rasengan (execucao), Katon: bola de fogo (bola), Substituição (recua), Chidori (investida), Rasen Shuriken (orbe), Multiclones (nada), Bomba de chakra (meteoro), Suiton: onda (onda), Ninjutsu médico (curaja) |
+| Shinobi (retirado) | Clone das sombras (nada), Rasengan (execucao), Katon: bola de fogo (bola), Substituição (recua), Chidori (investida), Rasen Shuriken (orbe), Multiclones (nada), Bomba de chakra (meteoro), Suiton: onda (onda), Ninjutsu médico (curaja) |
 
 Reforços e invocações da mesma classe dividem a forma, mas têm efeito ou criatura diferente.
 

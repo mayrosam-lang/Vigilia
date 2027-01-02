@@ -4,7 +4,7 @@ Feito em 1º de janeiro de 2027, com o jogo rodando no Chromium sem modificaçõ
 
 ## Situação
 
-Jogo completo e estável. Three.js r128 e JavaScript puro em um `index.html` de 1 MB, sem build. Tem 20 classes com 10 habilidades cada, 18 tipos de inimigo, 32 chefes, 6 construções, 14 espaços de equipamento, 17 runas, 6 eras da base, modo individual e coop para até 6. Todas as classes jogaram uma wave 15 acelerada sem erro no console.
+Jogo completo e estável. Three.js r128 e JavaScript puro em um `index.html` de 1 MB, sem build. Tem 19 classes com 10 habilidades cada, 18 tipos de inimigo, 32 chefes, 6 construções, 14 espaços de equipamento, 17 runas, 6 eras da base, modo individual e coop para até 6. Todas as classes jogaram uma wave 15 acelerada sem erro no console.
 
 ## Problemas encontrados
 
