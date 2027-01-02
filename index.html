@@ -626,11 +626,11 @@ function enemyAI(dt){if((navT-=dt)<=0){navT=.4;nav()}const jog=jogadores(),evo=S
    if(tw&&tw.m.position.distanceTo(p)<3){goal=tw.m.position;target=tw;reach=1.6+t.s*.3}else if(n&&n.s){goal=n;target=n.s;reach=1.6+t.s*.3}else if(n&&Math.hypot(p.x,p.z)>3){goal=n;reach=0}
    if(t.range&&!target&&Math.hypot(p.x,p.z)<t.range){goal={x:0,z:0};reach=t.range}}
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)||.01,ax=p.x,az=p.z;e.m.rotation.y=Math.atan2(dx,dz);
-  if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
+  if(d>reach){const q=Math.min(1,t.sp*e.v*(1+.07*evo)*marcha*(e.slow>0&&!e.marcha?.5:1)*(e.rush>0?3:1)*(e.fila>0?.6:1)*(k<.3&&!t.chefe?.75:1)*(e.furia?1.2:1)*dt/d);p.x+=dx*q;p.z+=dz*q}
   else if((e.posto||e.cac)&&!foca&&!e.marcha);
   else if(e.cd<=0){e.cd=(t.range?1.8:1.1)*(evo?1-.08*evo:1);e.m.userData.swing=.25;if(t.uni)e.obra=target&&target.d?target:null;const eu=target=='jog'&&alvo.eu,outro=target=='jog'&&!alvo.eu;
-   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)danoObra(target,dmg,t.mag||t.orbe||t.fly?'ele':'fis');else if(!target)danoNucleo(dmg)})}
-   else if(eu)hurtHero(dmg);else if(outro);else if(target){const cerco=t.siege||e.boss;danoObra(target,dmg*(cerco?2.5:1),cerco?'esp':'fis');debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd(target.d.t=='muro'?'pedra:stone':'madeira:stone',.8,p)}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){danoNucleo(dmg);debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone',1,p)}
+   if(t.range&&d>2.5){const a=V(p,1.6),to=V(goal,1);launch(t.fly||t.orbe?orb(t.orbe||0xff6a1a):arrow(0x55504a),a,()=>to,d/18,t.fly||t.orbe?'#ff6a1a':'#888888',()=>{if(outro)return;if(eu){if(hero.position.distanceTo(to.clone().setY(0))<1.6)fere(dmg,t.mag)}else if(target&&target.d)danoObra(target,dmg,t.mag||t.orbe||t.fly?'ele':'fis');else if(!target)danoNucleo(e.marcha?dmg*PROVA.forcaMarcha:dmg)})}
+   else if(eu)hurtHero(dmg);else if(outro);else if(target){const cerco=t.siege||e.boss;danoObra(target,dmg*(cerco?2.5:1),cerco?'esp':'fis');debris(target.m.position,BUILD[target.d.t].c,5,4,1);snd(target.d.t=='muro'?'pedra:stone':'madeira:stone',.8,p)}else if(Math.hypot(p.x,p.z)<(t.range||4)+1){danoNucleo(e.marcha?dmg*PROVA.forcaMarcha:dmg);debris({x:p.x*.6,z:p.z*.6},0xb9ae94,5,4,1.5);snd('stone',1,p)}
    if(t.heal)enemies.forEach(o=>{if(!o.dead&&!o.boss&&!o.t.base&&o.m.position.distanceTo(p)<6){o.hp=Math.min(o.max,o.hp+o.max*.05);pop(o.m.position,'glow','','#3ccf7a',1.6,.4)}})}
   // ninguém anda em cima de ninguém
   for(const o of enemies){if(o===e||o.dead||o.t.base)continue;const ox=p.x-o.m.position.x,oz=p.z-o.m.position.z,r=(t.s+o.t.s)*.42,q=ox*ox+oz*oz;if(q<r*r&&q>1e-4){if(ox*dx+oz*dz<0&&o.t.s>t.s*.7)e.fila=.25;const l=Math.sqrt(q),f=(r-l)/l*Math.min(1,dt*8)*(o.t.s>t.s?.8:.35);p.x+=ox*f;p.z+=oz*f}}
@@ -3868,9 +3868,9 @@ let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const 
 // ---------- todos os números deste bloco. Vida e força multiplicam o que a curva DIF já dá ----------
 const PROVA=window.PROVA={
  // luta final de cada base: a escolta sai primeiro, o mega chefe depois de `atraso` segundos (ou `folga` depois de a escolta cair)
- mega:{1:{vida:3.4,forca:1.35},3:{vida:3.4,forca:1.35},2:{vida:3.2,forca:1.3}},escolta:{vida:.85,forca:1},gigante:{vida:1.45,forca:1.15},
+ mega:{1:{vida:4.6,forca:1.35},3:{vida:2.35,forca:1.05},2:{vida:1.6,forca:1}},escolta:{vida:.85,forca:1},gigante:{vida:1.45,forca:1.15},
  // paciência: segundos de duelo antes de o rei largar os heróis e marchar sobre a vila. Cada herói caído encurta a espera
- atraso:22,folga:3,paciencia:{1:150,3:160,2:190},impaciente:12,passoMarcha:1.5,fases:[.7,.35],recarga:[.85,.7,.55],passo:[1.1,1.25,1.45],forcaFase:[1,1.1,1.22],cura:.04,
+ atraso:22,folga:3,paciencia:{1:115,3:110,2:200},impaciente:5,passoMarcha:1.5,forcaMarcha:2.5,fases:[.7,.35],recarga:[.85,.7,.55],passo:[1.1,1.25,1.45],forcaFase:[1,1.1,1.22],cura:.04,
  // poder e nível recomendados antes de cada luta: [super wave, mega chefe]
  reco:{1:{nv:[20,24],poder:[640,900]},3:{nv:[34,38],poder:[1700,2200]},2:{nv:[47,52],poder:[3200,4200]}},
  // inimigos nomeados: quantos por wave, [a partir da wave, quantos]
@@ -3953,7 +3953,7 @@ let vezC=0;
  const f=faseDe(e);if(f>e.fs){const novas=f>0&&e.fs<1?[...t.fase2]:[];if(f>1)novas.push(...t.fase3);e.fs=f;e.furia=f;e.l=[...novas,...e.l];e.hc=[...novas.map((h,i)=>.9+i*2.5),...e.hc];e.gc=Math.max(e.gc,1.3);e.stun=0}
  for(let i=0;i<e.hc.length;i++)e.hc[i]-=dt;e.gc-=dt;if(e.marcha&&e.conj<=0&&e.bv!==0){e.bv=0;e.v=(e.v||1)*PROVA.passoMarcha}if(e.gc>0||e.av||!alvo||alvo.d>(e.marcha?9:24))return;
  for(let i=0;i<e.l.length;i++)if(e.hc[i]<=0){const[n,rec,o]=e.l[i],c=e.conj;e.conj=.5;let usou;try{usou=HAB[n](e,{x:alvo.x,z:alvo.z,d:alvo.d},o||{})}catch(err){console.error(err)}
-  if(usou===false){e.conj=c;continue}if(window.SOM)SOM.aviso(n,e);e.hc[i]=rec*PROVA.recarga[f];e.gc=Math.max([1.6,1.25,.95][f],e.conj)+(e.marcha?3:0);e.m.userData.swing=.3;e.m.rotation.y=Math.atan2(alvo.x-pos(e).x,alvo.z-pos(e).z);return}}}
+  if(usou===false){e.conj=c;continue}if(window.SOM)SOM.aviso(n,e);e.hc[i]=rec*PROVA.recarga[f];e.gc=Math.max([1.6,1.25,.95][f],e.conj)+(e.marcha?6:0);e.m.userData.swing=.3;e.m.rotation.y=Math.atan2(alvo.x-pos(e).x,alvo.z-pos(e).z);return}}}
 // o portão treme, o rei sai
 let megaT=0,megaV=0,megaN=0;
 const cara=r=>CHEFES[MEGA[r]];
