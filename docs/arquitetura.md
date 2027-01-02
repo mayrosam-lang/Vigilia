@@ -9,7 +9,6 @@ Referência comum de todos os agentes. Cita nomes de funções, não números de
 | `index.html` | O jogo inteiro: CSS, Three.js r128, PeerJS e o código (cerca de 300 KB do total de 1 MB) |
 | `sw.js` | Busca sempre a versão nova e guarda cópia para jogar sem internet |
 | `manifest.webmanifest` | Manifesto que o `index.html` usa |
-| `manifest.json` | Manifesto antigo, guardado em cache pelo `sw.js`, mas não referenciado pela página |
 | `tests/` | Verificação rápida, testes no navegador e fotografia dos recursos |
 
 ## A regra mais importante: camadas
@@ -93,10 +92,12 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 
 ## Opções gráficas
 
-Último bloco do `index.html`. `GOP` descreve cada opção (nome, explicação, valores); `GRAF` guarda as escolhas em uso; `aplicaG()` passa para o motor; `configG()` desenha a aba Gráfico.
+O jogador vê uma chave só, **Otimização automática** (`configG`, aba Gráfico). `GDEF` lista os valores de cada opção do motor, `GRAF` guarda o que vale agora e `aplicaG()` passa para o motor.
 
-- Salvas por aparelho em `vigilia_graficos`, só ao tocar em SALVAR CONFIGURAÇÕES. Valor desconhecido volta ao padrão. Sem nada salvo, vale o estado em que o motor começa (`doMotor`, e `coLeve` no coop).
-- **Otimização automática**: `TETO` é a escolha do jogador e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS`, e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa. Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
+- **Ligada** (padrão): `TETO` é o melhor que o aparelho mostra e `GRAF` o que vale agora. `medeA` mede os quadros em jogo; se caem, `poeNivel` desce um passo de `DEGRAUS` (até três de uma vez se estiver muito lento), e sobe de novo quando há folga, esperando cada vez mais se a subida não deu certo. O degrau fica em `vigilia_auto`; aparelho fraco que nunca jogou começa no 6. O último passo fixa 30 quadros. Nunca corta habilidades, avisos de perigo, equipamentos nem enfeites do mapa.
+- **Desligada**: `cheioG(0)`, tudo no máximo e sem ajuste.
+- Salva na hora em `vigilia_graficos` (`v:2`). Os salvamentos `v:1`, de quando havia vinte opções, são ignorados e a chave começa ligada. No coop com a chave ligada o teto é mais baixo (`coLeve`).
+- Para mudar gráficos por código, atribua `GRAF={...}` e chame `aplicaG()`.
 - `dono` diz de quem é o efeito em desenho: `eu`, `out` (amigos), `ini` (inimigos), `tor` (torres). `como(dono, fn)` troca o dono durante `fn`; projéteis guardam o seu em `q.dono`.
 - Todo efeito novo deve passar por `ring`, `pop`, `smoke`, `debris`, `decal`, `shell`, `part2` ou perguntar a `podeFx(posição, tipo)`. Regra de jogo nunca depende de `podeFx`.
 - Avisos de golpe (`golpeLocal`) não passam por `podeFx`: o perigo sempre aparece.
@@ -143,3 +144,9 @@ Os seis últimos blocos `<script>` do `index.html`, nesta ordem: mapa, bases e g
 ## Menu inicial
 
 Último bloco do `index.html`. `menu` chama as camadas antigas (que limpam o estado) e depois `casaM()`. `detail(k)` e `coDetalhe(k)` abrem `escolheM(k, modo)`. `PALCO` põe heróis na cena 3D: monta um por quadro, só depois de a página carregar, e vira imagem parada em aparelho lento. `comHeroi(classe, equipamento, fn)` empresta `S` para consultar uma classe sem tocar na partida.
+
+- **Escolha de herói**: `escolheM` monta a ficha em `.rol` (rola) e o botão fora dela (`.ac`), para nunca cobrir texto. A fileira `.fita` passa por `rolaX`: o dedo usa a rolagem do navegador, o mouse arrasta ou gira a roda, e as setas só aparecem quando há mais heróis para aquele lado.
+- **Celular em pé**: o jogo é girado 90 graus (`R`), mas `touch-action` vale para a tela do aparelho, então `pan-x` e `pan-y` ficam trocados. A classe `vira` em `#g` libera as duas direções. Lista nova que rola precisa entrar nessa regra (perto de `vira`).
+- **Inventário**: estilos em `cssI`. Cada espaço tem `data-k`; `acendeInv([espaços])` faz brilhar onde o escolhido entra, e só quando `travaEquipar` deixa.
+- **Lojas**: fundo das fichas em `--ficha` e cores de raridade em `--r0` a `--r7` (`RTX`), com um conjunto para o tema claro e outro para o escuro. Não use cor fixa de texto nessas telas.
+- **Habilidades não escrevem o próprio nome na tela.** Ficam só as palavras de impacto e os avisos (sem energia, nível, escudo). O teste `telas` cobra isso.

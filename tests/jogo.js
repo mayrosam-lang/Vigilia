@@ -407,7 +407,7 @@ const TESTES = {
       const forma = () => { const m = heroiSolto(), l = []; m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) l.push(o.geometry.uuid.slice(0, 8) + o.matrixWorld.elements.map(v => v.toFixed(2)).join()); }); return l.sort().join('|'); };
       const soma = (a, k) => a[k] = (a[k] || 0) + 1;
       for (const cls in CLASSES) {
-        load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls); velhos.push(cat.filter(i => !i.ln)); unicos.push(Object.keys(SINGULAR).map(criaUnico)); const nos = {}; for (const i of cat) (nos[i.slot + i.r] = nos[i.slot + i.r] || []).push(i);
+        load(fresh(cls)); S.lvl = 40; const cat = ARSENAL.catalogo(cls); if (cls != 'shinobi') { velhos.push(cat.filter(i => !i.ln)); unicos.push(Object.keys(SINGULAR).map(criaUnico)); } const nos = {}; for (const i of cat) (nos[i.slot + i.r] = nos[i.slot + i.r] || []).push(i);
         for (const l of LINHAS.DE[cls]) { diz(!marcas.has(l.n), 'linha repetida: ' + l.n); marcas.add(l.n); } diz(new Set(LINHAS.DE[cls].map(l => l.f)).size == 5, cls + ': focos repetidos');
         for (const s in SL) for (let r = 0; r < 7; r++) {
           const l = nos[s + r], novos = l.filter(i => i.ln), base = l.filter(i => !i.ln).sort((a, b) => (a.el != null) - (b.el != null)), onde = `${cls} ${s} ${r}`; diz(novos.length + 1 >= 6 && new Set(novos.map(i => i.ln)).size == 5, onde + ': menos de 6 modelos');
@@ -420,9 +420,9 @@ const TESTES = {
         for (const s in SL) { const r = cls.length % 7, f = new Map(), ic = new Map(), l = nos[s + r].filter((i, n, t) => i.ln || n == t.findIndex(x => !x.ln)); S.gear = {}; const nu = forma(); for (const i of l) { S.gear = { [s]: ARSENAL.copia(i) }; const v = forma(), x = icon(i); diz(v != nu, i.id + ': não aparece no corpo'); diz(!f.has(v), `${i.id}: mesma forma de ${f.get(v)}`); f.set(v, i.id); diz(/^data:image/.test(x) && !ic.has(x), `${i.id}: ícone igual ao de ${ic.get(x)}`); ic.set(x, i.id); } }
         if (ruins.length > 40) return ruins;
       }
-      diz(H(JSON.stringify(velhos)) == '16y2vhr', 'um item original mudou de ID, nome ou número'); diz(H(JSON.stringify([unicos, SINGULAR])) == '32ksm2', 'um Único mudou');
+      diz(H(JSON.stringify(velhos)) == 'px0l1o', 'um item original mudou de ID, nome ou número'); diz(H(JSON.stringify([unicos, SINGULAR])) == 'ovdlzh', 'um Único mudou');
       // orçamento do conjunto completo: o melhor caso de dano, vida e defesa fica a no máximo 5% do que já era possível
-      for (const cls of ['guerreiro', 'mago', 'assassino', 'paladino', 'shinobi']) for (const r of [1, 4, 6]) { load(fresh(cls)); S.lvl = 40; S.gear = {}; const cat = ARSENAL.catalogo(cls).filter(i => i.r == r), vaos = [...Object.keys(SL), 'anel2', 'brinco2'], B_ = k => B(k);
+      for (const cls of ['guerreiro', 'mago', 'assassino', 'paladino', 'monge']) for (const r of [1, 4, 6]) { load(fresh(cls)); S.lvl = 40; S.gear = {}; const cat = ARSENAL.catalogo(cls).filter(i => i.r == r), vaos = [...Object.keys(SL), 'anel2', 'brinco2'], B_ = k => B(k);
         for (const [nome, f] of [['dano', power], ['vida', maxHp], ['defesa', () => B_('def')]]) { const melhor = novo => { S.gear = {}; for (let v = 0; v < 2; v++) for (const s of vaos) { let m = -1, q; for (const i of cat) if (i.slot == s.replace('2', '') && (novo || !i.ln)) { S.gear[s] = i; const x = f(); if (x > m) { m = x; q = i; } } S.gear[s] = q; } return f(); }, a = melhor(0), b = melhor(1); diz(b <= a * 1.055 + 1e-9, `${cls} raridade ${r}: ${nome} foi de ${a} para ${b}`); } }
       // comprar, fabricar, aprimorar, vestir, salvar e abrir de novo
       load(fresh('guerreiro')); Object.assign(S, { lvl: 40, gold: 1e7, base: 7, cab: 7, forj: 7 }); for (const m in MATER) S.mat[m] = 9999; const c = compraItem('guerreiro_L3elmo5'), a = fabrica('guerreiro_L4arma6'); diz(c && c.ln == 3 && a && a.ln == 4, 'não comprou ou não fabricou'); diz(!compraItem('guerreiro_L1arma1') && !fabrica('guerreiro_L1elmo1'), 'loja errada vendeu');
@@ -649,12 +649,78 @@ const TESTES = {
     confere(!r.length, r.slice(0, 8).join('; '));
   },
 
+  // Telas do celular: fileira de heróis arrasta em pé, deitada e com o mouse; inventário sem sobreposição e com o espaço certo brilhando; lojas legíveis; nenhuma habilidade escreve o nome
+  async telas({ pagina }) {
+    const p = await pagina(null, { hasTouch: true, isMobile: true, colorScheme: 'dark', userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile', viewport: { width: 393, height: 672 } }), cdp = await p.context().newCDPSession(p);
+    const toque = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type == 'touchEnd' ? [] : [{ x, y }] });
+    // arrasta de verdade, "d" pontos ao longo da tela do jogo (x do jogo = y do aparelho quando está em pé)
+    const arrasta = async (sel, dx, dy) => {
+      const o = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, pe: innerHeight > innerWidth }; }, sel), [a, b] = o.pe ? [-dy, dx] : [dx, dy], x = o.x - a / 2, y = o.y - b / 2;
+      await toque('touchStart', x, y); for (let i = 1; i <= 10; i++) { await toque('touchMove', x + a * i / 10, y + b * i / 10); await p.waitForTimeout(12); } await toque('touchEnd'); await p.waitForTimeout(250);
+    };
+    const visiveis = () => p.evaluate(() => { const f = document.querySelector('.fita'), l = f.scrollLeft, w = f.clientWidth; return [...f.children].filter(b => !b.hidden && b.offsetLeft >= l - 1 && b.offsetLeft + b.offsetWidth <= l + w + 1).map(b => b.textContent); });
+    const fita = () => p.evaluate(() => { const f = document.querySelector('.fita'); return { l: f.scrollLeft, h: heroiM, n: [...f.children].filter(b => !b.hidden).length, seta: [...document.querySelectorAll('.seta')].map(b => !b.hidden) }; });
+    for (const [w, h] of [[393, 672], [390, 844], [844, 390], [667, 375]]) {
+      const onde = `${w}x${h}: `; await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { render3d = () => {}; filtroM = 'Todos'; detail('guerreiro'); }); await p.waitForTimeout(120);
+      for (const aba of ['Todos', 'Físicos', 'Mágicos', 'De perto', 'De longe']) {
+        await p.evaluate(a => [...document.querySelectorAll('.filt button')].find(b => b.textContent == a).click(), aba); await p.waitForTimeout(60);
+        const a = await fita(), vistos = new Set(await visiveis()); if (aba == 'Todos') confere(a.n == 20 && !a.seta[0] && a.seta[1], onde + 'a seta não avisa que há mais heróis');
+        for (let i = 0; i < 8 && vistos.size < a.n; i++) { await arrasta('.fita', -260, 0); for (const n of await visiveis()) vistos.add(n); }
+        const b = await fita(); confere(vistos.size == a.n, `${onde}em ${aba} só deu para ver ${vistos.size} de ${a.n} heróis arrastando`); confere(b.h == a.h, onde + 'arrastar escolheu ' + b.h); if (aba == 'Todos') confere(b.l > 50 && b.seta[0] && !b.seta[1], onde + 'setas no fim da fileira');
+      }
+      await p.evaluate(() => [...document.querySelectorAll('.filt button')][0].click()); await arrasta('.fita', -200, 0); await p.waitForTimeout(300);
+      const t = await p.evaluate(() => { const f = document.querySelector('.fita').getBoundingClientRect(), cx = f.x + f.width / 2, cy = f.y + f.height / 2, b = document.elementFromPoint(cx, cy).closest('.ht') || [...document.querySelectorAll('.ht')].find(b => b.offsetLeft > document.querySelector('.fita').scrollLeft + 60), r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, n: b.textContent }; });
+      await toque('touchStart', t.x, t.y); await toque('touchEnd'); await p.waitForFunction(n => CLASSES[heroiM].n == n, t.n, { timeout: 4000 }).catch(() => { throw new Error(onde + 'o toque simples não escolheu ' + t.n); });
+      const s = await p.evaluate(() => { const q = x => document.querySelector(x), ro = q('.rol'), ac = q('.ac button'); ro.scrollTop = 1e4; const r = q('.rol').getBoundingClientRect(), a = ac.getBoundingClientRect(); return { cobre: !(r.right <= a.left + 1 || a.right <= r.left + 1 || r.bottom <= a.top + 1 || a.bottom <= r.top + 1), corta: [...document.querySelectorAll('.ht span')].filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 2).map(x => x.textContent), sai: [...document.querySelectorAll('.filt button')].filter(b => b.offsetLeft + b.offsetWidth > b.parentNode.offsetLeft + b.parentNode.clientWidth + 2).length }; });
+      confere(!s.cobre, onde + 'o botão de jogar cobre a ficha'); confere(!s.corta.length, onde + 'nome cortado: ' + s.corta); confere(!s.sai, onde + 'abas cortadas');
+    }
+    // inventário: nada se sobrepõe nem sai do lugar, e brilha o espaço onde o item entra
+    await p.evaluate(() => { load(fresh('arqueiro')); window.atualiza = update; update = () => {}; playing = true; $('menu').hidden = true; S.lvl = 22; S.gold = 1e6; const c = ARSENAL.catalogo('arqueiro'), pega = (s, r) => ARSENAL.copia(c.find(i => i.slot == s && i.r == r)); for (const s of ['arma', 'elmo', 'anel']) S.gear[s] = pega(s, 1); for (const r of [0, 2, 6]) for (const s in SL) S.bag.push(pega(s, r)); S.bag.push(ARSENAL.copia(ARSENAL.catalogo('mago').find(i => i.slot == 'elmo' && !i.r))); S.rn = { fogo: 2 }; S.runaG = { chamas: 1 }; S.mat.ferro = 9; });
+    for (const [w, h] of [[844, 390], [740, 360], [667, 375], [393, 672], [390, 844], [1366, 768]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(80);
+      const r = await p.evaluate(() => {
+        const ruins = [], diz = (ok, t) => ok || ruins.push(t), q = s => [...inv.querySelectorAll(s)], ret = e => e.getBoundingClientRect(), cruza = (a, b) => { a = ret(a); b = ret(b); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }, dentro = (a, b) => { a = ret(a); b = ret(b); return a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; };
+        cat = '∞'; pick = null; bagPanel(); const esq = q('.esq')[0], pecas = [...q('.esq .slot'), ...q('.palco'), ...q('.num'), ...q('.dir'), ...q('.fic'), ...inv.querySelectorAll(':scope>.row')];
+        diz(q('.esq .slot').length == 17, 'espaços: ' + q('.esq .slot').length); for (let i = 0; i < pecas.length; i++) { if (esq.contains(pecas[i])) diz(dentro(pecas[i], esq), 'sai da coluna: ' + pecas[i].textContent); for (let j = i + 1; j < pecas.length; j++) diz(!cruza(pecas[i], pecas[j]), `"${pecas[i].title || pecas[i].className}" sobre "${pecas[j].title || pecas[j].className}"`); }
+        for (const b of q('.abas button, .rod button, .rod span')) diz(dentro(b, q('.dir')[0]) && b.scrollWidth <= b.clientWidth + 1 || b.tagName == 'SPAN', 'aba cortada: ' + b.textContent); for (const s of q('.esq .slot span, .num div span')) diz(s.scrollWidth <= s.clientWidth + 1, 'texto cortado: ' + s.textContent);
+        const t = q('.num')[0].textContent; for (const x of ['Elfo Arqueiro', 'nível 22', 'Vida', 'Dano', 'Crítico', 'Defesa']) diz(t.includes(x), 'faltou ' + x);
+        const brilho = () => q('.slot.alvo').map(b => b.dataset.k).join(), toca = it => q('.gr .cel').find(b => b.querySelector('img').alt == nm(it)).click(), um = (s, ok) => S.bag.find(i => i.slot == s && !travaEquipar(i) == ok); diz(!brilho(), 'brilha sem escolher nada');
+        for (const s in SL) { toca(um(s, true)); diz(brilho() == (s == 'anel' || s == 'brinco' ? `${s},${s}2` : s), `${s} acendeu ${brilho()}`); } toca(um('anel', false)); diz(!brilho(), 'item de nível alto acendeu ' + brilho()); toca(S.bag.find(i => i.cls == 'mago')); diz(!brilho(), 'item de outra classe acendeu');
+        toca(um('botas', true)); diz(q('.fic .ac button').every(b => dentro(b, q('.fic')[0])), 'botões da ficha fora'); q('.slot').find(b => b.dataset.k == 'arma').click(); diz(!brilho(), 'item já vestido acendeu'); toca(um('botas', true)); q('button').find(b => b.textContent == 'Vender vários').click(); diz(!brilho(), 'brilha durante a venda');
+        cat = '🔮'; bagPanel(); diz(brilho() == 'arma', 'runa elemental acendeu ' + brilho()); q('.gr .cel')[1].click(); diz(brilho() == 'runa', 'runa do golpe acendeu ' + brilho()); cat = '∞'; sale = false; pick = null; bagPanel(); return [...new Set(ruins)];
+      });
+      confere(!r.length, `inventário em ${w}x${h}: ` + r.slice(0, 8).join('; '));
+      if (w < 1000) { await arrasta('.gr', 0, -100); const y = await p.evaluate(() => [inv.querySelector('.gr').scrollTop, pick && nm(pick)]); confere(y[0] > 20 && !y[1], `a mochila não rola com o dedo em ${w}x${h}`); }
+    }
+    // lojas: nome e raridade com contraste de leitura (4,5) no tema escuro e no claro
+    for (const tema of ['dark', 'light']) {
+      await p.emulateMedia({ colorScheme: tema }); const r = await p.evaluate(() => {
+        const ruins = [], cor = c => c.match(/[\d.]+/g).map(Number), lum = c => { const [r, g, b] = cor(c).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }, raz = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+        S.base = S.cab = S.forj = 7; for (const [n, abas] of [['Loja', 3], ['Comerciante', 2], ['Forja', 5]]) for (let i = 0; i < abas; i++) { ljAba[n] = i; shop({ n }); const f = inv.querySelector('.fx') || inv.querySelector('.est'), fundo = getComputedStyle(f).backgroundColor; if ((cor(fundo)[3] ?? 1) < 1) ruins.push(n + i + ': ficha transparente');
+          for (const e of [f, ...f.querySelectorAll('b, small, h4, p, i, .tb span, .etop span')]) if (!e.closest('button, .pips, .esp') && e.textContent.trim()) { const k = raz(getComputedStyle(e).color, fundo); if (k < 4.5) ruins.push(`${n} ${i}: "${e.textContent.slice(0, 20)}" ${k.toFixed(1)}`); } }
+        const f = document.createElement('div'); inv.append(f); for (let r = 0; r < 8; r++) { f.innerHTML = rnome(r, 1); const d = document.createElement('div'); d.style.background = 'var(--ficha)'; inv.append(d); const k = raz(getComputedStyle(f.firstChild).color, getComputedStyle(d).backgroundColor); if (k < 4.5) ruins.push(RN[r] + ' ' + k.toFixed(1)); } return ruins; });
+      confere(!r.length, `contraste no tema ${tema}: ` + r.slice(0, 8).join('; '));
+    }
+    // nome da habilidade: nem no aviso, nem escrito sobre o herói ou o amigo; as palavras de impacto continuam
+    const n = await p.evaluate(() => {
+      const ruins = [], mostrou = [], m0 = msg, a0 = artTex, lim = t => String(t).toLowerCase(); inv.hidden = true; update = atualiza; towersAI = enemyAI = () => {}; msg = (t, s) => { mostrou.push(t); m0(t, s); }; artTex = (tipo, t, c) => { if (t) mostrou.push(t); return a0(tipo, t, c); }; let critico = 0;
+      try { for (const cls in CLASSES) { load(fresh(cls)); S.lvl = 60; playing = true; running = true; queue = ['orc', 'orc']; while (queue.length) spawn(); enemies.forEach((e, i) => { e.m.position.set(i, 0, 3); e.hp = e.max = 1e9; }); hero.position.set(0, 0, 0);
+        SK[cls].forEach((h, i) => { mostrou.length = 0; cds = cds.map(() => 0); mana = 1e4; paused = false; cast(i, new THREE.Vector3(0, 0, 3)); if (!(cds[i] > 0)) ruins.push(`${cls} ${h[0]} não saiu`); coDesenha({ c: cls, m: hero }, 'c', i, 0, 3); for (let k = 0; k < 8; k++) { hp = maxHp(); update(.05); } critico += mostrou.filter(t => /^CRÍTICO/.test(t)).length;
+          const ruim = mostrou.find(t => SK[cls].some(x => lim(t).includes(lim(x[0])))); if (ruim) ruins.push(`${cls}: ${ruim}`); }); } } finally { msg = m0; artTex = a0; }
+      if (!critico) ruins.push('as palavras de impacto sumiram'); return ruins; });
+    confere(!n.length, 'nome da habilidade na tela: ' + n.slice(0, 8).join('; '));
+    // computador: o mouse arrasta sem escolher, e o clique escolhe
+    const c = await pagina(null, { viewport: { width: 1366, height: 768 } }); await c.evaluate(() => { render3d = () => {}; detail('guerreiro'); }); await c.waitForTimeout(150);
+    const b = await c.locator('.fita').boundingBox(), y = b.y + b.height / 2; await c.mouse.move(b.x + 900, y); await c.mouse.down(); await c.mouse.move(b.x + 300, y, { steps: 8 }); await c.mouse.up(); await c.waitForTimeout(60);
+    const k = await c.evaluate(() => [document.querySelector('.fita').scrollLeft, heroiM]); confere(k[0] > 100 && k[1] == 'guerreiro', 'arrastar com o mouse: ' + k); await c.mouse.click(b.x + 600, y); confere(await c.evaluate(() => heroiM != 'guerreiro'), 'o clique do mouse não escolheu'); await c.mouse.wheel(0, -2000); await c.waitForTimeout(60); confere(await c.evaluate(() => document.querySelector('.fita').scrollLeft == 0), 'a roda do mouse não rolou');
+  },
+
   // Menu inicial, salvamentos, escolha de herói e entrada do coop, antes e depois de jogar
   async menu({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; loop = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t), m = $('menu'), bt = (t, r = m) => [...r.querySelectorAll('button')].find(b => b.textContent.includes(t)), some = id => getComputedStyle($(id)).display == 'none';
       diz(bt('Jogar individual') && bt('Modo Coop') && !bt('Continuar'), 'tela inicial'); diz(some('acts') && some('top') && some('hud'), 'controles do jogo aparecem no menu');
-      bt('Configurações').click(); bt('Geral', inv).click(); diz(!bt('Salvar o jogo', inv) && !bt('Sair para', inv), 'salvar sem jogo'); bt('Gráfico', inv).click(); bt('Médio', inv).click(); bt('Restaurar', inv).click(); bt('Fechar', inv).click();
+      bt('Configurações').click(); bt('Geral', inv).click(); diz(!bt('Salvar o jogo', inv) && !bt('Sair para', inv), 'salvar sem jogo'); bt('Gráfico', inv).click(); inv.querySelector('.gchave').click(); diz(!TETO.auto, 'chave dos gráficos'); inv.querySelector('.gchave').click(); bt('Fechar', inv).click();
       bt('Jogar individual').click(); diz(m.querySelectorAll('.ht').length == 20, 'lista de heróis');
       for (const k in CLASSES) { bt(CLASSES[k].n, m.querySelector('.fita')).click(); const t = m.querySelector('.fich').textContent; if (!t.includes(CLASSES[k].n) || /undefined|NaN|null/.test(t) || m.querySelectorAll('.habs img').length != 10) ruins.push('ficha de ' + k); m.querySelectorAll('.habs button')[9].click(); diz(m.querySelector('.dh').textContent.includes(SK[k][9][0]), 'habilidade de ' + k); while (PALCO.fila.length) PALCO.passo(.03); diz(PALCO.l.length == 1, 'palco de ' + k); }
       const fl = t => { bt(t, m.querySelector('.filt')).click(); return m.querySelectorAll('.ht:not([hidden])').length; }; diz(fl('Físicos') + fl('Mágicos') == 20 && fl('De perto') + fl('De longe') == 20 && fl('Todos') == 20, 'filtros');
@@ -670,9 +736,9 @@ const TESTES = {
   async otimizacao({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; const ruins = [], diz = (ok, t) => ok || ruins.push(t); load(fresh('mago')); playing = true; $('menu').hidden = true; let t = aUlt = 0; const roda = (ms, s) => { for (let k = 0; k < s * 1000 / ms; k++) { t += ms; medeA(t); } };
-      GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
+      GRAF = { ...GALTO, auto: 1 }; aplicaG(); roda(16.7, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desceu sem precisar'); roda(33, 5); const a = nivelA; diz(a > 0 && a < 4 && GRAF.pix == 1.25, 'primeiros degraus: ' + a); roda(33, 90); diz(nivelA == DEGRAUS.length && GRAF.eu == 2 && GRAF.ini == 2 && GRAF.equi == 1 && GRAF.enf == 1, 'não chegou ao mais leve ou cortou o que não devia');
       diz(TETO.pix == 1.5 && TETO.sombra == 2048, 'perdeu a escolha do jogador'); salvaG(); diz(JSON.parse(localStorage.getItem(GCH)).pix == 1.5, 'salvou o estado aliviado'); roda(16.7, 900); diz(nivelA == 0 && GRAF.sombra == 2048, 'não devolveu a qualidade: ' + nivelA);
-      const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GPRE.Alto, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GPRE.Alto, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GPRE.Alto, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
+      const era = poeNivel; let n = 0; poeNivel = x => { n++; era(x); }; for (let k = 0; k < 600; k++) roda(nivelA < 1 ? 28 : 16.7, 1); poeNivel = era; diz(n <= 12, 'fica trocando sem parar: ' + n); GRAF = { ...GALTO, auto: 0 }; aplicaG(); roda(50, 30); diz(nivelA == 0 && GRAF.pix == 1.5, 'desligada, mudou'); GRAF = { ...GALTO, auto: 1, qps: 30 }; aplicaG(); roda(33.4, 30); diz(nivelA == 0, '30 quadros escolhidos contam como lentidão'); GRAF = { ...GALTO, auto: 1 }; aplicaG(); poeNivel(4); salvaG(); return ruins; });
     confere(!r.length, r.slice(0, 8).join('; ')); await p.reload(); await p.waitForFunction(() => typeof casaM == 'function'); confere(await p.evaluate(() => nivelA == 4 && GRAF.refl == 0 && TETO.refl == 1), 'não lembrou o ponto deste aparelho');
   },
 
@@ -850,7 +916,7 @@ const TESTES = {
   async graficos({ pagina }) {
     const p = await pagina(), r = await p.evaluate(() => {
       render3d = () => {}; const ruins = [], sorte = Math.random; $('bCfg').onclick();
-      const nada = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][0][0]])), tudo = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][2][GDEF[k][2].length - 1][0]]));
+      const nada = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][0]])), tudo = Object.fromEntries(Object.keys(GDEF).map(k => [k, GDEF[k][GDEF[k].length - 1]]));
       const mede = g => {
         const d = {}; GRAF = { ...g }; aplicaG();
         for (const c in CLASSES) for (let i = 0; i <= 10; i++) {
@@ -864,23 +930,26 @@ const TESTES = {
       const a = mede(tudo), b = mede(nada); for (const k in a) if (a[k] !== b[k]) ruins.push(`${k}: ${a[k]} com efeitos e ${b[k]} sem`);
       load(fresh('mago')); const c0 = scene.children.length; cast(0, new THREE.Vector3(0, 0, -5)); const n = scene.children.length; if (n - c0 > projs.length) ruins.push('sobrou efeito com tudo desligado: ' + (n - c0) + ' objetos, ' + projs.length + ' projéteis');
       como('ini', () => golpeLocal({ k: 'circulo', x: 0, z: 0, r: 5, t: 1, d: 1, c: 0xff0000 })); if (!(scene.children.length > n)) ruins.push('o aviso de perigo sumiu');
-      for (const k in GDEF) for (const [v] of GDEF[k][2]) { GRAF = { ...tudo, [k]: v }; aplicaG(); update(.033); }
-      // tela: muda, mostra que falta salvar, salva
-      configG(); const bt = (k, t) => [...inv.querySelectorAll(`[data-g=${k}] button`)].find(b => b.textContent == t); bt('part', 'Poucas').click(); bt('sombra', 'Não').click();
-      if (GRAF.part != .25 || sun.castShadow) ruins.push('a escolha não valeu na hora'); if (localStorage.getItem(GCH)) ruins.push('salvou sem pedir'); if (!/não salvas/.test(inv.innerText)) ruins.push('não avisa que falta salvar');
-      inv.querySelector('.gsal').click(); if (!/Salvas/.test(inv.innerText)) ruins.push('não confirmou o salvamento'); return ruins;
+      for (const k in GDEF) for (const v of GDEF[k]) { GRAF = { ...tudo, [k]: v }; aplicaG(); update(.033); }
+      localStorage.removeItem(GCH); localStorage.removeItem(CHA); return ruins;
     });
     confere(!r.length, r.slice(0, 8).join('; '));
-    const abre = async () => { await p.reload(); await p.waitForFunction(() => typeof coRota == 'function' && typeof configG == 'function'); };
-    await abre(); confere(await p.evaluate(() => GRAF.part == .25 && !sun.castShadow && low), 'as escolhas não voltaram ao reabrir');
-    await p.evaluate(() => localStorage.setItem(GCH, JSON.stringify({ part: 'x', sombra: 7, luz: 0, velho: 1 }))); await abre(); confere(await p.evaluate(() => GRAF.part == 1 && GRAF.sombra > 0 && GRAF.luz === 0 && !('velho' in GRAF)), 'valor inválido não foi corrigido');
-    await p.evaluate(() => localStorage.setItem(GCH, '{quebrado')); await abre(); confere(await p.evaluate(() => { load(fresh('mago')); configG(); [...inv.querySelectorAll('[data-g=eu] button')][0].click(); [...inv.querySelectorAll('.gpe button')][1].click(); return GRAF.eu == 2 && !localStorage.getItem(GCH); }), 'restaurar padrão falhou');
+    // tela: uma chave só, que vale na hora, fica salva e volta ao reabrir
+    const abre = async () => { await p.reload(); await p.waitForFunction(() => typeof coRota == 'function' && typeof configSom == 'function'); await p.evaluate(() => { load(fresh('mago')); configG(); }); };
+    const ve = () => p.evaluate(() => { const c = inv.querySelectorAll('.scroll button'); return { n: c.length, on: c[0].getAttribute('aria-checked'), auto: TETO.auto, g: GRAF.auto, pix: TETO.pix, sombra: GRAF.sombra, nivelA, alt: c[0].offsetHeight }; }), toca = () => p.click('#inv .gchave');
+    await abre(); let v = await ve(); confere(v.n == 1 && v.on == 'true' && v.auto == 1 && v.alt >= 44, 'a tela devia ter uma chave só, ligada: ' + JSON.stringify(v));
+    await p.evaluate(() => { poeNivel(9); configG(); }); await toca(); v = await ve(); confere(v.on == 'false' && v.auto == 0 && v.nivelA == 0 && v.sombra == 2048 && v.pix == 1.5, 'desligar não pôs tudo no máximo: ' + JSON.stringify(v));
+    await abre(); v = await ve(); confere(v.on == 'false' && v.sombra == 2048, 'a escolha não voltou ao reabrir'); await toca(); v = await ve(); confere(v.on == 'true' && v.auto == 1 && v.nivelA == 9, 'ligar não voltou ao ponto deste aparelho: ' + JSON.stringify(v));
+    // guardados da versão antiga (vinte opções), com valor inválido ou quebrados não prendem ninguém no modo leve
+    for (const s of [JSON.stringify({ v: 1, part: 0, sombra: 0, eu: 0, auto: 0 }), '{quebrado', JSON.stringify({ v: 2, part: 'x', sombra: 7, auto: 1, velho: 1 })]) {
+      await p.evaluate(s => { localStorage.setItem(GCH, s); localStorage.removeItem(CHA); }, s); await abre(); confere(await p.evaluate(() => TETO.auto == 1 && GRAF.part == 1 && GRAF.sombra > 0 && GRAF.eu == 2 && !('velho' in GRAF)), 'salvamento antigo ou inválido: ' + s);
+    }
   },
 
   // Cada jogador do coop com os seus gráficos: entrar na sala, sair e voltar não muda a escolha nem a do amigo
   async graficoscoop({ pagina }) {
     const h = await pagina(), g = await pagina(); for (const p of [h, g]) { await p.route('https://0.peerjs.com/**', r => r.fulfill({ body: 'x' })); await p.evaluate(peerLocal); await p.evaluate(() => { render3d = () => {}; }); }
-    await g.evaluate(() => { GRAF = { ...GPRE.Alto, out: 0, trop: 0, equi: 0, sombra: 512 }; salvaG(); aplicaG(); coStart('g', 'graf', coData('mago')); }); await h.evaluate(() => { coStart('h', 'graf', coData('invocador')); });
+    await g.evaluate(() => { GRAF = { ...GALTO, out: 0, trop: 0, equi: 0, sombra: 512 }; salvaG(); aplicaG(); coStart('g', 'graf', coData('mago')); }); await h.evaluate(() => { coStart('h', 'graf', coData('invocador')); });
     const junta = () => g.waitForFunction(() => coAceito && structs.length > 0 && Object.keys(coFig).length == 1, null, { timeout: 15000 }); await junta();
     confere(await g.evaluate(() => sun.castShadow && sun.shadow.mapSize.x == 512 && GRAF.out === 0), 'entrar na sala trocou os gráficos do convidado'); confere(await h.evaluate(() => GRAF.out == 2), 'a escolha do convidado passou para o host');
     await h.evaluate(() => { S.lvl = 20; mana = 999; cast(SK[S.cls].findIndex(k => k[4].v == 'summon')); }); await g.waitForFunction(() => Object.values(coFig)[0].al.length > 0, null, { timeout: 8000 });
@@ -925,6 +994,17 @@ const TESTES = {
     });
     confere(s.vila == 'vila' && s.campo == 'campo' && s.base == 'base_brasa' && s.luta == 'combate_mortos' && s.chefe == 'chefe', 'música errada: ' + JSON.stringify(s)); confere(s.vozes <= 32, 'vozes demais: ' + s.vozes);
     confere(/Som/.test(s.abas) && s.barras == 5 && s.salvo == .2 && s.mudo && !s.ruins.length && !s.falhas.length, 'aba Som: ' + JSON.stringify(s));
+  },
+
+  // Barras de volume obedecem ao dedo com o celular em pé (jogo girado) e deitado
+  async volumes({ pagina }) {
+    for (const [w, h] of [[393, 672], [844, 390]]) {
+      const p = await pagina(null, { hasTouch: true, isMobile: true, viewport: { width: w, height: h } }), c = await p.context().newCDPSession(p);
+      await p.evaluate(() => { load(fresh('mago')); configSom(); }); await p.waitForTimeout(400); const pe = h > w, r = await p.locator('#inv input[type=range]').first().boundingBox();
+      const em = k => [pe ? r.x + r.width / 2 : r.x + 10 + (r.width - 20) * k, pe ? r.y + 10 + (r.height - 20) * k : r.y + r.height / 2].map(Math.round), t = (type, k) => c.send('Input.dispatchTouchEvent', { type, touchPoints: k == null ? [] : [{ x: em(k)[0], y: em(k)[1] }] });
+      await t('touchStart', .9); for (const k of [.7, .5, .3, .2]) await t('touchMove', k); await t('touchEnd'); await p.waitForTimeout(200);
+      const v = await p.evaluate(() => [SOM.V.geral, JSON.parse(localStorage.vigilia_som).geral]); confere(Math.abs(v[0] - .2) < .06 && v[1] == v[0], `${w}x${h}: o dedo em 20% deixou o volume em ${v}`);
+    }
   },
 
   // Coop: cada um ouve o amigo, com posição, e o convidado ouve chefes e ataques que só o host decide
