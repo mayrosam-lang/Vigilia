@@ -1456,7 +1456,7 @@ placa('SHOPPING',10,1.85,6.4,2.8);
 const npcs=[];
 {const f=figure(0x6b4226,1.05,0x222222);f.position.set(-11,0,5.8);f.rotation.y=Math.PI/2;const a=f.userData.limbs[3];part(CYL,0x6b4a2a,.09,.7,.09,0,-.7,.3,a).rotation.x=Math.PI/2;part(BOX,0x555a66,.24,.34,.22,0,-.7,.68,a);
  mesh(BOX,0x6a4a30,.6,.5,.5,-10,.25,5.8);mesh(BOX,0x333333,.9,.22,.45,-10,.62,5.8);mesh(CONE,0x333333,.25,.4,.25,-9.4,.62,5.8).rotation.z=-Math.PI/2;
- let t=0;npcs.push(()=>{t+=.05;a.rotation.x=-.5-Math.abs(Math.sin(t*2))*1.4})}
+ let t=0;npcs.push(()=>{t+=.05;const x=-.5-Math.abs(Math.sin(t*2))*1.4,c=f.userData.cor;if(!c){a.rotation.x=x;return}c.gira(c.o.indexOf(a),x,0,0);c.monta()})}
 {mesh(BOX,0x8a5a2b,3,.7,1.8,.8,1,12);mesh(BOX,0xd8c8a0,2.4,1,1.7,1,2.2,12);mesh(BOX,0xa8362a,2.6,.15,1.9,1,2.75,12);
  for(const x of[-.2,1.8])for(const z of[11,13])mesh(CYL,0x3a2618,1.1,.18,1.1,x,.55,z).rotation.x=Math.PI/2;
  mesh(BOX,0x6a4a30,1.1,.12,.12,-1,.9,12);mesh(BOX,0x7a4a2a,1.6,.8,.7,-2.2,1.2,12);mesh(BOX,0x7a4a2a,.45,1,.45,-3,1.8,12).rotation.z=.5;mesh(BOX,0x7a4a2a,.8,.45,.42,-3.5,2.25,12);mesh(BOX,0x2a1a10,.18,.8,.5,-2.8,2,12).rotation.z=.5;
