@@ -767,7 +767,7 @@ const MURA={vida:[1,1.7,2.6,3.6,4.8,6.2,7.8],fis:[0,.05,.1,.15,.2,.25,.3],ele:[0
 const nMura=()=>Math.max(1,Math.min(7,(S&&S.def||{}).muro||1)),ehMuro=t=>t=='muro'||t=='portao',vidaObra=d=>BUILD[d.t].hp*(ehMuro(d.t)?MURA.vida[Math.min(7,d.l||1)-1]:1+((d.l||1)-1)*.5);
 // todo golpe em construção ou no núcleo passa por aqui. tipo: fis (corpo e flecha), ele (magia), esp (máquina de cerco e chefe)
 function danoObra(s,d,tipo){s.hp-=d*(1-MURA[tipo][nMura()-1])}
-function danoNucleo(d){S.core-=d*pesoNucleo()*(1-MURA.nucleo[nMura()-1])}
+function danoNucleo(d){S.core-=d*pesoNucleo()*(1-DIF.garra[0]*garraN())*(1-MURA.nucleo[nMura()-1])}
 const PM=(c,m,r)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r}),TM=[PM(0x8a5a2b,0,.9),PM(0x9b968c,0,.85),PM(0x7d8794,.8,.35),PM(0x6fd8e8,.5,.2)],MNAME=['madeira','pedra','metal','cristal'];
 BUILD.portao={n:'Portão',g:40,hp:550,c:0x6b4a2a};
 const solid=(x,z)=>structs.find(s=>(s.d.t=='muro'||s.d.t=='portao')&&s.d.x==x&&s.d.z==z),vizinho=(x,z)=>structs.find(s=>s.d.t!='armadilha'&&s.d.x==x&&s.d.z==z);
@@ -3753,6 +3753,8 @@ const DIF=window.DIF={vida:[.75,.116,10],forca:[.5,.138,9],vidaC:[.75,.09,6],for
  // um golpe só: o que passa desta parte da vida do herói dói menos (protege as classes frágeis nas waves altas, sem mudar nada para quem aguenta)
  golpe:[.45,.7],
  // invocações: vida em partes da vida do dono e quanto do golpe elas sentem
+ // garra: a cada derrota numa wave, até a vila passar dela: alívio no núcleo, alívio no herói e quantas derrotas contam
+ garra:[.12,.05,5],
  inv:{dano:.35,pequena:.4,enxame:.3,grande:1,clone:.3,torreta:.6}};
 // heroi: peso a mais só nos golpes contra o jogador; o núcleo não sente
 {const antes=hurtHero;hurtHero=function(d){antes(d*curvaD('heroi'))}}
@@ -3877,6 +3879,13 @@ let recuo=1;{const antes=update;update=function(dt){antes(dt);let a=1;for(const 
 // (dois caracteres por inimigo, na ordem de 'e': dono e invocação). A vida vai no campo 'al': um algarismo de 1 a 9 e a letra que identifica a invocação.
 // ---------- golpe no herói: teto suave ----------
 const amacia=q=>{const[k,f]=DIF.golpe,l=maxHp()*k;return q>l?l+(q-l)*f:q};
+// ---------- garra: quem perde volta mais preparado ----------
+// S.garra = {w: wave mais alta em que perdeu, n: derrotas seguidas}. Vale até passar dessa wave; não vale nos desafios das bases, que pedem evolução de verdade
+const normalW=()=>!(etapaLider()||etapaSuper()||etapaInvade()),garraN=()=>{const g=S.garra;return g&&g.n>0&&S.wave<=g.w&&normalW()?Math.min(DIF.garra[2],g.n):0};
+{const a=fail;fail=function(){if(S.camp&&normalW()){const n=garraN();S.garra={w:n?Math.max(S.garra.w,S.wave):S.wave,n:Math.min(DIF.garra[2],n+1)}}a()}}
+{const a=load;load=function(d){const g=d.garra;d.garra=g&&g.w>0&&g.n>0?{w:+g.w,n:+g.n}:{w:0,n:0};a(d)}}
+{const a=hurtHero;hurtHero=function(d){a(d*(1-DIF.garra[1]*garraN()))}}
+{const b=$('start'),a=b.onclick;b.onclick=()=>{const foi=running;a();const n=garraN();if(!foi&&running&&n)msg(`Wave ${S.wave} · 🔥 Garra ${n}: a vila aprendeu com a derrota. Núcleo ${Math.round(100*DIF.garra[0]*n)}% e herói ${Math.round(100*DIF.garra[1]*n)}% mais resistentes`,4.5)}}
 // ---------- alvos ----------
 let quadroA=0,focados=0;const JOGS=new Map(),SERVOS=[];
 // a mesma ficha por jogador do começo ao fim: o inimigo guarda a referência em e.al. st = quadro em que o alvo ainda existia
@@ -3946,8 +3955,8 @@ function ordenaServos(f,l){if(f.al.length<2)return;const novo=[],sobra=f.al.slic
 function miraEmMim(e){if(e.tg===undefined)return true;if(!coEu||e.tg[0]!==coEu)return null;if(e.tg[1]=='.')return true;for(const a of meusServos())if(a.sid===e.tg[1]&&a.v>0)return a;return null}
 let coEu='';
 {const a=window.coExtraPacote;window.coExtraPacote=me=>{a(me);if(coRole!='h')return;const ix=k=>k=='eu'?'0':String(coAceitos.indexOf(k)+1);
- me.tg=enemies.filter(e=>!e.dead&&e.id).slice(0,50).map(e=>{const a=e.foco&&emFoco(e);return!a?'..':a.dono?ix(a.dono.k)+a.sid:ix(a.k)+'.'}).join('')}}
-{const a=coApply;coApply=function(h){a(h);const i=String(h.ok||'').split(',').indexOf(coUid);coEu=i<0?'':String(i+1);if(typeof h.tg!='string'||typeof h.e!='string'){for(const e of enemies)e.tg=undefined;return}
+ const gn=garraN();if(gn)me.ga=gn;me.tg=enemies.filter(e=>!e.dead&&e.id).slice(0,50).map(e=>{const a=e.foco&&emFoco(e);return!a?'..':a.dono?ix(a.dono.k)+a.sid:ix(a.k)+'.'}).join('')}}
+{const a=coApply;coApply=function(h){a(h);S.garra=h.ga>0?{w:S.wave,n:+h.ga}:{w:0,n:0};const i=String(h.ok||'').split(',').indexOf(coUid);coEu=i<0?'':String(i+1);if(typeof h.tg!='string'||typeof h.e!='string'){for(const e of enemies)e.tg=undefined;return}
  const m=new Map(enemies.map(e=>[e.id,e]));h.e.split(';').forEach((s,j)=>{const e=m.get(parseInt(s,36));if(e)e.tg=h.tg.substr(j*2,2)||'..'})}}
 </script>
 <script>
